@@ -70,6 +70,12 @@ class StairDesign:
     run: float
     width: float
     lane_width: float  # centerline width of one stair lane in the core
+    # Half-turn variant (layout@1.17.0): plan length (first flight + landing) and landing depth.
+    turn_run: float = 0.0
+    turn_landing: float = 0.0
+    turn_risers: int = 0  # even: both flights equal
+    turn_riser: float = 0.0
+    turn_tread: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,9 @@ class Skeleton:
     hall_x1: float
     hall_side: Literal["west", "east"]  # side of the hall part relative to the core
     garage_side: Literal["west", "east"] | None
+    # Stair core (layout@1.17.0): one straight flight per storey in its own lane, or a stacked
+    # half-turn stair (two lanes, the same on every storey, docs/3d-engine.md §16.20).
+    core: Literal["straight", "half_turn"] = "straight"
     # L / T topology (single storey): a wing of `wing_depth` rooms plus a gallery corridor (C)
     # beside them, reaching `wing_length` beyond the main bar's garden facade. L: the wing at
     # the `wing_side` end, its rooms on the outer side. T: the wing starts at x = `wing_x0`
@@ -335,6 +344,14 @@ class Segment:
             and self.a0 - 1e-4 <= other.a0
             and other.a1 <= self.a1 + 1e-4
         )
+
+
+def core_faces(sk: Skeleton, exterior: float, interior: float) -> tuple[float, float]:
+    """Inner wall faces (west, east) of the whole stair core."""
+    t_ext, t_int = exterior, interior
+    west = sk.core_x0 + (t_ext if abs(sk.core_x0) < EPS else t_int) / 2
+    east = sk.core_x1 - (t_ext if abs(sk.core_x1 - sk.W) < EPS else t_int) / 2
+    return west, east
 
 
 def lane_faces(

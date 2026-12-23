@@ -28,13 +28,33 @@ export function stairProfile(risers: number, riserH: number, treadD: number): [n
   return pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
 }
 
-/** Straight flight: the side profile extruded across the stair width (local +y). */
+/** Risers per flight: [n] for a straight stair, [ceil(n/2), floor(n/2)] for a half turn. */
+export function flightRisers(stair: Stair): number[] {
+  const n = stair.properties.risers;
+  return stair.properties.stair_type === "half_turn" ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n];
+}
+
+/**
+ * Straight flight: the side profile extruded across the stair width (local +y).
+ * Half turn (schema 1.5.0): the first flight on y 0..w up to a landing that spans both flights,
+ * then the second flight back along -x on y w..2w, arriving beside the start.
+ */
 export function buildStair(stair: Stair, ctx: BuildContext): RenderDescriptor[] {
   assertDimensions(stair);
-  const { risers, riser_height: r, tread_depth: t } = stair.properties;
+  const { riser_height: r, tread_depth: t } = stair.properties;
+  const w = stair.dimensions.width;
   const material = stair.material_id ?? "__missing__";
   const key = contentKey("stair", stair.dimensions, stair.properties, material);
+  const [n1, n2] = flightRisers(stair);
   return part(ctx, stair, "body", key, elementMatrix(stair, ctx.index), (mb) => {
-    mb.extrudeXZ(stairProfile(risers, r, t), 0, stair.dimensions.width, material);
+    mb.extrudeXZ(stairProfile(n1, r, t), 0, w, material);
+    if (n2 === undefined) return;
+    const f = (n1 - 1) * t;
+    const landing = stair.dimensions.landing_depth ?? w;
+    const top = n1 * r;
+    const thick = r + WAIST;
+    mb.box([landing, 2 * w, thick], [f + landing / 2, w, top - thick / 2], material);
+    const second = stairProfile(n2, r, t).map(([x, z]) => [f - x, z + top] as [number, number]);
+    mb.extrudeXZ(second, w, 2 * w, material);
   });
 }

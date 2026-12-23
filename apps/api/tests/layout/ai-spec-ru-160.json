@@ -1,0 +1,160 @@
+{
+ "schema_version": "1.3.0",
+ "building_type": "single_family_house",
+ "name": "Two-storey brick family house",
+ "description": "A 160 m² two-storey family house with four bedrooms upstairs, an open kitchen-living room with a garden terrace on the ground floor, an attached single garage, a hip roof and beige facing brick.",
+ "targets": {
+  "gross_floor_area_m2": 160.0,
+  "storeys": 2,
+  "floor_to_floor_height_m": 3.0,
+  "max_footprint_width_m": null,
+  "max_footprint_depth_m": null
+ },
+ "site": null,
+ "style": {
+  "architectural_style": "classic",
+  "interior_style": null,
+  "roof": {
+   "type": "hip",
+   "pitch_deg": null,
+   "overhang_m": null
+  },
+  "window_style": "standard",
+  "facade_material": "brick",
+  "interior_finish_level": "standard",
+  "design_system": null
+ },
+ "rooms": [
+  {
+   "key": "open_kitchen_living",
+   "type": "open_kitchen_living",
+   "name": "Кухня-гостиная",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  },
+  {
+   "key": "wc",
+   "type": "wc",
+   "name": "Гостевой санузел",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  },
+  {
+   "key": "bedroom",
+   "type": "bedroom",
+   "name": "Спальня",
+   "count": 4,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  },
+  {
+   "key": "bathroom",
+   "type": "bathroom",
+   "name": "Ванная",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  }
+ ],
+ "features": {
+  "garage": {
+   "cars": 1
+  },
+  "balconies": [],
+  "terrace": {
+   "attached_to": "open_kitchen_living",
+   "width_m": null,
+   "depth_m": 3.0
+  }
+ },
+ "design": {
+  "facade_color": "warm_beige",
+  "windows": null,
+  "priorities": [],
+  "footprint_shape": null,
+  "facade_finishes": [],
+  "frame_finish": null,
+  "massing": null
+ },
+ "budget": null,
+ "requirements": [],
+ "assumptions": [
+  {
+   "path": "/rooms/0/level",
+   "value": 0,
+   "reason": "Living spaces are placed on the ground floor in a two-storey house."
+  },
+  {
+   "path": "/rooms/2/level",
+   "value": 1,
+   "reason": "Bedrooms are placed upstairs in a two-storey house."
+  },
+  {
+   "path": "/rooms/3",
+   "value": "bathroom",
+   "reason": "No bathrooms were specified; one bathroom upstairs serves the bedrooms."
+  },
+  {
+   "path": "/rooms/1",
+   "value": "wc",
+   "reason": "No bathrooms were specified; a guest WC on the ground floor is a safe residential default."
+  },
+  {
+   "path": "/style/architectural_style",
+   "value": "classic",
+   "reason": "A hip roof with facing brick suggests a classic style."
+  },
+  {
+   "path": "/style/window_style",
+   "value": "standard",
+   "reason": "No window wishes were stated."
+  },
+  {
+   "path": "/features/terrace/attached_to",
+   "value": "open_kitchen_living",
+   "reason": "The terrace is reached from the main living space."
+  }
+ ],
+ "open_questions": [
+  "How many bathrooms do you need, and should any bedroom have an en-suite?",
+  "Do you need a study, laundry or storage room?"
+ ]
+}

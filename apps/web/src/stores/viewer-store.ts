@@ -30,6 +30,10 @@ interface ViewerState {
   showGrid: boolean;
   /** Site context (V2): paving, fence, trees and shrubs around the building. */
   showSite: boolean;
+  /** Dusk lighting: low sun, warm facade uplights on (1.4.0 site). */
+  dusk: boolean;
+  /** Set by the canvas: renders the current view at `width` x `height` as a PNG. */
+  exportImage: ((width: number, height: number) => Promise<Blob | null>) | null;
 
   /** Floor navigation: isolates a level and frames it; "all" keeps the current camera. */
   selectFloor: (filter: LevelFilter) => void;
@@ -44,6 +48,8 @@ interface ViewerState {
   setEffects: (effects: boolean) => void;
   setShowGrid: (showGrid: boolean) => void;
   setShowSite: (showSite: boolean) => void;
+  setDusk: (dusk: boolean) => void;
+  setExportImage: (fn: ViewerState["exportImage"]) => void;
   /** Back to defaults for a newly loaded model; the 3D / plan choice and render options are kept. */
   reset: () => void;
 }
@@ -66,6 +72,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   effects: true,
   showGrid: false,
   showSite: true,
+  dusk: false,
+  exportImage: null,
   selectFloor: (filter) =>
     set(
       filter === "all"
@@ -83,6 +91,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   setEffects: (effects) => set({ effects }),
   setShowGrid: (showGrid) => set({ showGrid }),
   setShowSite: (showSite) => set({ showSite }),
+  setDusk: (dusk) => set({ dusk }),
+  setExportImage: (exportImage) => set({ exportImage }),
   reset: () => set({ ...INITIAL, cameraRequest: request("exterior", false) }),
 }));
 

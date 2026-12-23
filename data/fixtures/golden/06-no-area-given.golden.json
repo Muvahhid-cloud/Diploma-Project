@@ -1,5 +1,5 @@
 {
-  "engine_version": "layout@1.15.0",
+  "engine_version": "layout@1.17.0",
   "seed": 0,
   "footprint_m": [
     5.8,
@@ -9,17 +9,17 @@
     "storeys": 2,
     "gross_floor_area_m2": 132.2,
     "net_floor_area_m2": 94.8,
-    "rooms": 6,
+    "rooms": 7,
     "bedrooms": 3,
     "bathrooms": 1,
     "wcs": 1,
     "garage": false,
     "balconies": 0,
     "terraces": 0,
-    "walls": 16,
-    "doors": 8,
+    "walls": 17,
+    "doors": 9,
     "windows": 18,
-    "elements": 77,
+    "elements": 78,
     "facade_colors": [],
     "windows_by_facade": {
       "front": {
@@ -40,7 +40,7 @@
         "room:bathroom",
         "room:bedroom_3",
         "room:hall_0",
-        "room:wc"
+        "room:wc:store"
       ],
       "left": [
         "room:bedroom_2",
@@ -60,19 +60,20 @@
         "room:corridor_0",
         "room:corridor_1",
         "room:kitchen_living",
-        "room:wc"
+        "room:wc",
+        "room:wc:store"
       ]
     }
   },
   "element_counts": {
-    "door": 8,
-    "furniture": 20,
+    "door": 9,
+    "furniture": 18,
     "railing": 1,
     "roof": 1,
-    "room": 9,
+    "room": 10,
     "slab": 3,
     "stair": 1,
-    "wall": 16,
+    "wall": 17,
     "window": 18
   },
   "rooms": [
@@ -98,7 +99,13 @@
       "level": 0,
       "key": "room:wc",
       "type": "wc",
-      "area_m2": 11.27
+      "area_m2": 2.6
+    },
+    {
+      "level": 0,
+      "key": "room:wc:store",
+      "type": "storage",
+      "area_m2": 8.67
     },
     {
       "level": 1,
@@ -132,6 +139,6 @@
     }
   ],
   "warnings": [],
-  "model_sha256": "10536826efaaca9f4747eb001c7b446059849d169e7a842c88f255e4f08f294e",
-  "geometry_sha256": "a47eb871526e479d053be4d1de32c8f55093cd6e976bddce4ef0cdc33d8f1521"
+  "model_sha256": "1174c4977450e15f1fd9a1e03a9e3c14cb3583d1bc2c9a7659f792698a83c459",
+  "geometry_sha256": "d4ef168bbd20cc28cf8820d8de567ee5d6623b57452607ae66a2cbb763cba396"
 }

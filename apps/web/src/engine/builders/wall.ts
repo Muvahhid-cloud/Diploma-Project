@@ -7,10 +7,14 @@ import { wallPanels } from "./wall-layout";
 
 const MISSING = "__missing__";
 
+/** How far a plinth band stands proud of the wall's outer face (m). */
+export const PLINTH_RELIEF = 0.03;
+
 /**
  * Wall = panels around its hosted openings (no CSG). Local frame: u along the axis, v across
  * the thickness (+v = left face), z up. Box faces: ±u ends/reveals use the core material,
- * +v the left finish, -v the right finish.
+ * +v the left finish, -v the right finish. A plinth (1.5.0) draws the right (outer) face from
+ * the foot up to `plinth_height` in its material, as a band `PLINTH_RELIEF` proud of the face.
  */
 export function buildWall(wall: Wall, ctx: BuildContext): RenderDescriptor[] {
   assertDimensions(wall);
@@ -40,14 +44,33 @@ export function buildWall(wall: Wall, ctx: BuildContext): RenderDescriptor[] {
     pz: core,
     nz: core,
   };
+  const plinth = wall.properties.plinth_height ?? 0;
+  const band = wall.properties.plinth_material_id ?? core;
   const key = contentKey("wall", wall.dimensions, wall.properties, core, join, spans);
   return part(ctx, wall, "body", key, elementMatrix(wall, ctx.index), (mb) => {
     for (const p of wallPanels(-join.start, length + join.end, height, spans)) {
-      mb.box(
-        [p.u1 - p.u0, v1 - v0, p.z1 - p.z0],
-        [(p.u0 + p.u1) / 2, (v0 + v1) / 2, (p.z0 + p.z1) / 2],
-        faces,
-      );
+      const split = Math.min(Math.max(plinth, p.z0), p.z1);
+      if (split > p.z0) {
+        // The part of the panel behind the band (its outer face is the band's material).
+        mb.box(
+          [p.u1 - p.u0, v1 - v0, split - p.z0],
+          [(p.u0 + p.u1) / 2, (v0 + v1) / 2, (p.z0 + split) / 2],
+          { ...faces, ny: band },
+        );
+        // The band itself, proud of the outer face.
+        mb.box(
+          [p.u1 - p.u0, PLINTH_RELIEF, split - p.z0],
+          [(p.u0 + p.u1) / 2, v0 - PLINTH_RELIEF / 2, (p.z0 + split) / 2],
+          { px: band, nx: band, py: band, ny: band, pz: band, nz: band },
+        );
+      }
+      if (p.z1 > split) {
+        mb.box(
+          [p.u1 - p.u0, v1 - v0, p.z1 - split],
+          [(p.u0 + p.u1) / 2, (v0 + v1) / 2, (split + p.z1) / 2],
+          faces,
+        );
+      }
     }
   });
 }

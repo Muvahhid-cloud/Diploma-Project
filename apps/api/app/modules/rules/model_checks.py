@@ -16,7 +16,7 @@ from shapely import box
 
 from app.modules.building.elements import Door, Element, Railing, Room, Stair, Wall, Window
 from app.modules.building.enums import DoorKind, RelationshipKind, RoomType, WallKind, Zone
-from app.modules.building.geometry import Point, to_absolute, wall_axis
+from app.modules.building.geometry import Point, flight_risers, to_absolute, wall_axis
 from app.modules.building.issues import Issue
 from app.modules.building.model import BuildingModel
 from app.modules.building.primitives import EPS
@@ -249,7 +249,8 @@ class _Evaluator:
                 level = self.levels.get(el.level_id) if el.level_id else None
                 sill = el.position.z
                 upper = level is not None and level.index > 0
-                if upper and sill + TOLERANCE < windows.guard_required_below_sill_m:
+                guarded = el.properties.guard is not None  # a built-in glass guard (1.5.0)
+                if upper and not guarded and sill + TOLERANCE < windows.guard_required_below_sill_m:
                     self.warn(
                         el,
                         "RULE_WINDOW_GUARD",
@@ -295,10 +296,17 @@ class _Evaluator:
                     "stairs.comfort_rule",
                 ),
                 (
-                    el.properties.risers <= s.max_risers_per_flight,
+                    (most := max(flight_risers(el))) <= s.max_risers_per_flight,
                     "RULE_STAIR_RISERS",
-                    f"{el.properties.risers} risers in one flight (max {s.max_risers_per_flight})",
+                    f"{most} risers in one flight (max {s.max_risers_per_flight})",
                     "stairs.max_risers_per_flight",
+                ),
+                (
+                    el.dimensions.landing_depth is None
+                    or el.dimensions.landing_depth + TOLERANCE >= s.landing_min_depth_m,
+                    "RULE_STAIR_LANDING",
+                    f"landing {el.dimensions.landing_depth} m deep (min {s.landing_min_depth_m})",
+                    "stairs.landing_min_depth_m",
                 ),
                 (
                     el.dimensions.width + TOLERANCE >= s.min_width_m,

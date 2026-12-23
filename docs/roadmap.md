@@ -216,6 +216,8 @@ User workflow (decision 19): **describe with AI → 2D plan → select and edit 
 | V5 — Bay grid (inserted 2026-11-01) | equal bays per facade line (3.0–4.2 m, LayoutConfig), windows on bay axes with one width per facade and storey; the chosen design re-laid on whole bays where minimums, area ranges and MUSTs hold and the design score does not drop; side facades of habitable rooms in the bay rhythm (not on excluded facades, not with a privacy priority); windows on a bay axis 8/149 → 71/181, upper windows on a window below 58/86 → 75/105 (01, 04–09); benchmark unchanged; layout@1.11.0. Details: [3d-engine.md §16.15](3d-engine.md) | ☑ 2026-11-01 (merged to `main` 2026-11-02, Diploma-Project PR #2); next: bay-aware search, circulation windows on bays, cluster cleanup |
 | V6 — Window consistency (inserted 2026-11-01) | no two windows of one room in one bay (merged on the bay axis or the extra dropped, glazing kept; same-room pairs 26 → 0); one main window width per wall and storey (habitable widths per wall 1.52 → 1.20); stair, hall and corridor windows on bay axes; one window head per storey (3.0 → 1.08); benchmark unchanged; layout@1.14.0. Details: [3d-engine.md §16.16](3d-engine.md) | ☑ 2026-11-01 (merged to `main` 2026-11-02, Diploma-Project PR #2); next: service width snapping, pairs of different rooms |
 | V7 — Bay-aware rooms (inserted 2026-11-01) | step 1 done: service windows at the facade's main width, windows of two rooms in one bay separated (3 → 1), upper stair windows stacked (04), widths per facade and storey 2.03 → 1.85, stacked upper windows 70 %; layout@1.15.0. Step 2 (rooms sized to whole bays in the search) tried and not adopted: twins on bay lines never win the design evaluation (23 → 24/162 partitions on bay lines even with a score tolerance) — needs bay-multiple skeletons and integer-bay band subdivision. Details: [3d-engine.md §16.17](3d-engine.md) | ☑ 2026-11-01 (merged to `main` 2026-11-02, Diploma-Project PR #2); next: bay-multiple skeletons, integer-bay bands |
+| UI — Web app redesign (inserted 2026-11-10) | presentation only (apps/web): design tokens with light and dark themes (header toggle, default = system), self-hosted Inter, lucide icons, component kit in `src/components/ui`, new landing hero, generation card on the real stages, editor with collapsible panels, floating glass view toolbar, status bar with key hints, skeletons and toasts; drawers, spec form and auth in the same style; no feature, backend, schema or engine change. Details: [3d-engine.md §24](3d-engine.md) | ◐ 2026-11-10 (branch `ui-redesign`, awaiting review) |
+| Build reveal (inserted 2026-11-11) | viewer effect only: a calm blueprint state in the canvas area while a design is generated (ground grid, scanning line, real stage labels), then the construction assembly — the ground-floor plan draws itself and the model assembles from small instanced pieces in construction order (storey by storey; pieces rise from the base of their own element; seeded by the model hash), each real mesh fading in when its pieces have landed, with a slow camera orbit ending on the exterior view; any interaction or Esc skips, "Replay build animation" in the toolbar, off with reduced motion; only the changed elements re-assemble after Apply in Modify with AI; floating toolbar no longer cut off by an open drawer. Details: [3d-engine.md §25](3d-engine.md) | ◐ 2026-11-11 (branch `construction-reveal`, awaiting review; replaces the particle version of `generation-reveal`) |
 | D4 — DXF export | the drawing as DXF for CAD tools | ☐ optional |
 
 **D1 checklist** (verified 2026-10-26, Windows dev machine):
@@ -317,6 +319,18 @@ Original scope:
 - Compare view: element diff coloring in 3D + quantity/cost deltas
 - **Exit**: "make the kitchen 2 m wider and add a window to the master bedroom" → preview diff → accept → v2 with updated cost; compare v1/v2
 
+## Floor-plan import (inserted 2026-11-15) ◐
+
+Upload a 2D floor plan → recognised walls, doors, windows, rooms → BuildingModel version → 3D
+(docs/plan-import.md, ADR-017). Geometry from a deterministic recognizer, never from an AI.
+
+| Step | Content | Status |
+|---|---|---|
+| I1 | DXF (CAD) import: recognizer, builder, DXF adapter (ezdxf), API (preview / import), web "From a drawing" with plan preview and construction | ☑ 2026-11-15 |
+| I2 | Image/PDF plans: AI reading → deterministic fitter (decision 21) | ☑ 2026-11-15 |
+| I3 | Scans and photos | ☐ |
+| I4 | Several floors (one drawing per level), stairs | ☐ |
+
 ## Phase 6 — MEP layers ☐
 - Plumbing (fixtures, stack, drain/supply routing), electrical (board, outlets, lights, switches, circuits), HVAC (split or ducted)
 - Systems, discipline palette, x-ray, isolate/trace system
@@ -334,6 +348,77 @@ Original scope:
 - Rate limits/budgets, observability (structured logs, error tracking), backups
 - Security review, accessibility pass, onboarding/demo project
 - **Exit**: closed beta
+
+## Shell-first from pictures (decision 25, planned 2026-12-22)
+
+The house is read from the picture as its outside shell first; the rooms are fitted into it.
+Each step is usable on its own and measured on the picture test set.
+
+| # | Step | Content | Status |
+|---|---|---|---|
+| S1 | Shell language + builder | `BuildingSpecification.shell`: volumes (position, size, storeys, roof per volume: type, pitch, ridge, overhang), attached parts (roof bands / skirts, porches, balconies, garage door), skins and window patterns per face; deterministic builder: volumes -> storey outlines, exterior walls, slabs, roofs (joins between roofs), validated; shown as the outside shell before rooms | ☑ 2026-12-22 |
+| S2 | Shell reading | sheet reading and the text prompt answer with a shell (every view, the aerial view for roofs); seen / estimated / guessed per part; one known size (optional) scales it | ◐ 2026-12-23 |
+| S3 | Rooms inside any outline | a planner for any rectilinear storey outline (not only rect / L / T): zones, corridor, stair, rooms on the requested program, reaching every room; the existing engine stays for plain rectangles | ☐ |
+| S4 | Openings from the picture | windows and doors placed where the picture shows them on each facade (fractions of the facade), adjusted only for the rooms behind | ◐ 2026-12-23 |
+| S5 | Render and compare | render the shell from the picture's camera angle; a deterministic silhouette / edge score; the AI corrects the shell, kept only when the score rises (2–3 rounds) | ◐ 2026-12-23 |
+| S6 | Fidelity test set | the user's pictures with checklists and the score, run after every step (manual, paid AI) | ◐ tooling 2026-12-23 |
+
+Continued from the N4 work above: roof per volume, porches, covered balconies, base band, gable
+cladding, projections and the integrated garage become shell parts. Still open from that list:
+ground-floor roof band (part of S1), roof windows / dormers, a hipped garage.
+
+**S1 done (2026-12-22, `shell@1`, spec 1.6.0, BuildingModel 1.6.0; docs/3d-engine.md §16.27):**
+`shell.volumes` (position, size, storeys, base storey, roof, garage), `bands` (roof bands),
+`faces` (skin + opening pattern per volume, facade and storey), `entrance`; the deterministic
+builder in `layout/shell.py` (walls split per box, slabs, one roof per exposed box rectangle with
+abut / join rules, cross-gable joins, a hip with a gable end against the house = the hipped
+garage, merged flat roofs, roof bands, entrance / garage / inside doors, windows per pattern),
+open floors with a straight stair until S3; the porch, frames, base band and gable cladding
+reuse the existing steps. Six reference shells (`data/fixtures/shells`) build valid, reachable
+and rules-clean; a Hypothesis property over random multi-box shells (stacked, cantilevered,
+garages, bands) never yields an invalid model. Not in S1: balconies (they attach to rooms, S3),
+cladding of a gable triangle alone (a face skin on the top storey carries up into its gable),
+dormers / roof windows, courtyards, half-turn stairs in a shell.
+
+**S6 tooling (2026-12-23):** checklists version 2 (`apps/api/evals/checklist.py`: storeys,
+footprint, size, main roof and ridge, roof types and volumes, roof bands, garage (under the upper
+storey, door facade), entrance, porch, balconies, chimney, plinth, set-back / cantilever per
+facade, skins per facade and storey, floor glass, ribbon windows, windows per facade), each with
+a weight; the fidelity score (0-100) is measured on the built model (`evals/fidelity_facts.py
+measure_house`), never on the reading. `evals/picture_batch.py read` (paid, refuses without
+`--yes`) saves each reading; `replay` (free) rebuilds from the saved readings with the current
+engine — run after every step; `history.jsonl` keeps every run. Open: the user's pictures and
+their checklists (`apps/api/evals/pictures/README.md`), then the first paid read = the baseline.
+
+**S2 (2026-12-23, `sheet-reading@12`):** for sheets without a floor plan the reading answers
+`building.shell` (volumes in metres in the street frame, a roof each, bands, faces, cross gables,
+chimneys, entrance) with `shell_evidence` (seen / estimated / guessed per part); invalid parts
+are left out one by one (`sanitize_shell`, `shell_dropped`), never the whole reading. The import
+builds the shell first (`from_picture.spec_from_shell` -> `generate_layout`), the facts-based
+design is the fallback and says why; `known_width_m` (the user's one known size) scales the
+shell. The 11 user pictures (six-view sheets) have checklists; the baseline (`@10`, rooms
+first) and the shell readings are measured with `evals/picture_batch.py`.
+
+## Next — self-design product (planned 2026-12-15, not started)
+
+Product direction (user decision 23): the user designs their own house and the AI helps them;
+BuildAI is the best first step of a house project and hands over cleanly to professional tools.
+Agreed order, to start only when the user says so:
+
+| # | Feature | Content | Status |
+|---|---|---|---|
+| N1 | Design options (was "#3") | For a generated design, 3–5 genuinely different alternative plans (other footprint, room arrangement or stair core) with a comparison (area, footprint, design score, unmet wishes, small plan thumbnail); preview each in 3D; "Use this option" saves it as a new version. Approach: `generate_layout(..., option=k)` picks the k-th best *distinct* valid candidate (only those meeting every MUST) and finishes it with the same steps; deterministic, so the server recomputes any option from the version's stored spec + seed (nothing large stored). The engine already builds several valid candidates and reports them (`LayoutResult.candidates`) | ☐ |
+| N2 | Drawing set (was "#4") | Elevations, sections, door/window schedules and room area tables derived from the model (`engine/drawing`, like the plans), as a PDF sheet set | ☐ |
+| N3 | Export (was "#1") | GLB (3ds Max, Twinmotion, Lumion) → DXF (AutoCAD) → IFC (ArchiCAD, Revit): "start in BuildAI, finish in ArchiCAD" | ☐ |
+
+| N4 | Core: open design language (started 2026-12-15, decision 24; **step 1 done 2026-12-16**: spec 1.4.0 `design.composition` built by the engine, prompt @9; **step 2 done 2026-12-16**: sheet reading @8 returns the composition, applied to imported houses (docs/plan-import.md §6.10) ; **steps 3-5 done 2026-12-16**: CC0 facade textures, AI self-check against the picture (`…/imports/refine`), picture test set `evals/picture_batch.py` (docs/plan-import.md §6.11) ; **step 6 done 2026-12-21**: one roof per volume — spec 1.5.0 `composition.roofs` (main, wing, garage: type, pitch, ridge, covering), `layout/roofs.py`, prompts generation@10 / sheet-reading@9 / composition-check@2 (docs/3d-engine.md §16.22); **2026-12-22**: pitched porch roofs (gable/lean-to, timber/stone/metal posts) and covered balconies on posts, read from pictures too (§16.23); stone/brick base band and gable cladding (§16.24); front wings and bays with their own roof (`composition.projections`, §16.25); garage inside the house with a room above it (`features.garage.integrated`, §16.26); each import's review kept with its version — next: a ground-floor roof band (skirt / wrap-around porch roof), roof windows, a hipped garage, cross gables, two-storey wings, more pictures in the test set, upper floors designed from the render when the plan is valid) | The root cause of "it can't make new things": the spec is a closed list of features, so anything outside it is dropped ("Differences from the request") and every new idea needs new code. Proposal: a small set of composable blocks — **volumes** (boxes with size and offset: stacked, cantilevered, set back, wings, garage), **skins per face and storey** (glass wall, concrete panels, wood slats, plaster, brick, stone), **openings as patterns** (glass share + rhythm: floor-to-ceiling, ribbon, punched, shopfront, corner), **roof per volume** (type, overhang, fascia), **attachments** (balcony, canopy, fins, pergola, terrace, railing). The AI describes a house as a combination; the engine validates, plans rooms and builds; existing features become special cases. Needs a user decision: the AI may give volume sizes/offsets in metres (a scoped exception to rule 2, like decision 21) while the engine keeps all wall/window geometry and every check. Then: picture import reads renders into the same language (today a render gives only colours; glazing, volumes and materials are lost, and a missing upper floor becomes one open room); more CC0 assets (ambientCG/Poly Haven materials, Poly Haven/Kenney objects, HDRI); an AI self-check comparing a screenshot of the result with the uploaded picture (1-2 rounds); a test set of the user's example pictures with a fidelity checklist. Floor-plan datasets (RPLAN, CubiCasa5k) are research/non-commercial licences: not for a commercial product | ☐ |
+
+Not chosen for now: architect/builder marketplace (rejected 2026-12-15), cost estimate in KZT
+(Phase 4, still removed), Kazakhstan rules profile. Ideas for further plan families (after the
+half-turn core of layout@1.17.0): central living-hall plan without a long corridor, the
+half-turn core for ordinary houses when it plans better, split-zone plan. Open engine item:
+honour an "elongated, roughly 12 x 10 m" footprint proportion (the AI passes only maximum
+sizes, so the engine may choose a square).
 
 ## Later / backlog
 IFC export · GLB fixture catalog · multiple cost regions & user-editable catalogs · sharing & comments · real-time collaboration · non-rectilinear walls · basements · energy estimates · worker queue (arq/Redis) when scaling
@@ -363,6 +448,10 @@ IFC export · GLB fixture catalog · multiple cost regions & user-editable catal
 | 18 | Plan drawings first (2026-10-26) | Phase 3.6 (plan drawings, draft → accept, plan editing) is inserted before K4. The drawing is a derived rendering of the BuildingModel like the 3D view; plan edits will be typed operations validated by the API and saved as new versions, never edits of the drawing. Door opening direction is a drawing convention (into the `connects` room) until the model stores it |
 | 19 | Edit before accepting (2026-10-26) | The plan is edited before the design is accepted and shown in 3D. Edits are typed operations replayed and validated by the API on the stored base version (the client holds only the operation list); an edit that would introduce a model error, a rules-profile finding or a corridor below the corridor minimum is refused with its reason. Saving creates a new immutable version (source `manual`). Exterior walls are not editable yet. PDF stays English in this milestone |
 | 20 | Phase 4 removed from the active roadmap (2026-11-02) | Quantities and cost estimation (incl. KZT catalogs and cost/m²) are not developed for now; Phase 5 (AI-assisted modification & comparison) is next. Phase numbers stay unchanged |
+| 21 | 2026-11-15 | Floor-plan import from images/PDFs: **AI reads, code builds** — the AI returns a structured plan reading (rooms, written sizes, approximate boxes in image fractions, doors, window sides), a deterministic fitter makes the geometry, the model is validated and reviewed before import; a recorded, scoped exception to rule 2 (CLAUDE.md) | User decision; marketing-style plans (furniture, labels) defeat pure line recognition |
+| 23 | 2026-12-15 | Product direction: self-design with AI help; next features design options → drawing set → export (see "Next"); no architect marketplace for now | User decision |
+| 24 | 2026-12-15 | Open design language (N4): **the AI may give building volume sizes and offsets in metres** (and per-face skins, opening patterns, roof edges, attachments) — a scoped exception to rule 2, like decision 21. The engine still owns every wall, opening, stair and room geometry and every check; an impossible composition is built as the closest valid one and every change is reported | User decision |
+| 25 | 2026-12-22 | **Shell-first from pictures** (S1–S6): the outside shape read from a picture decides the house and the rooms are fitted inside it (was: rooms first, the look added on top and refused when the plan did not allow it). **The AI may also give each volume's position in metres** (plus its size, storeys and roof) — a scoped extension of decision 24. The engine still places every wall, opening, stair and room, validates everything, and a shell part it cannot build is reported, never silently dropped. Progress is measured on a picture test set with a fidelity score, not by eye | User decision |
 | 13 | Default model suggestion (2026-09-28) | `.env.example` suggests `claude-opus-5`; any model is a configuration change, never a code change |
 
 ## Open decisions

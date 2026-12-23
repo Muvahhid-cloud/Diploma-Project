@@ -221,9 +221,86 @@ class _Checks:
                     suggestion="Balconies need at least two storeys.",
                 )
             self._attached(balcony.attached_to, pointer("features", "balconies", i), balcony.level)
+            self._outdoor_depth(
+                balcony.depth_m, "balcony", pointer("features", "balconies", i, "depth_m")
+            )
         terrace = self.spec.features.terrace
         if terrace is not None:
             self._attached(terrace.attached_to, "/features/terrace", 0)
+            self._outdoor_depth(terrace.depth_m, "terrace", "/features/terrace/depth_m")
+
+    def shell(self) -> None:
+        """shell (1.6.0, S1): its storeys are the house's storeys; a garage box needs the
+        garage feature's car count to fit (checked by the builder) — here only the count."""
+        shell = self.spec.shell
+        if shell is None:
+            return
+        if shell.storeys != self.spec.targets.storeys:
+            self.add(
+                "error",
+                "SPEC_SHELL_STOREYS",
+                "/targets/storeys",
+                _shell_storeys_message(self.spec.targets.storeys, shell.storeys),
+                suggestion="Make targets.storeys the number of storeys of the tallest volume.",
+            )
+        for i, room in enumerate(self.spec.rooms):
+            if room.level is not None and room.level >= shell.storeys:
+                self.add(
+                    "error",
+                    "SPEC_SHELL_STOREYS",
+                    f"/rooms/{i}/level",
+                    f"{room.key} is on storey {room.level + 1}, above the shell",
+                )
+
+    def composition(self) -> None:
+        """design.composition (1.4.0, N4): offsets need an upper storey; the main volume must
+        fit the buildable part of the plot (outer wall faces) when one is given."""
+        comp = self.spec.design.composition
+        if comp is None:
+            return
+        if comp.upper and self.spec.targets.storeys < 2:
+            self.add(
+                "warning",
+                "SPEC_COMPOSITION_ONE_STOREY",
+                "/design/composition/upper",
+                "Upper-volume offsets need two storeys; they are ignored",
+            )
+        site = self.spec.site
+        if comp.main is None or site is None:
+            return
+        for size, plot, setbacks, label in (
+            (comp.main.width_m, site.plot_width_m, 2 * site.setback_side_m, "width"),
+            (
+                comp.main.depth_m,
+                site.plot_depth_m,
+                site.setback_front_m + site.setback_rear_m,
+                "depth",
+            ),
+        ):
+            if plot is not None and size > plot - setbacks + 1e-9:
+                self.add(
+                    "error",
+                    "SPEC_VOLUME_EXCEEDS_PLOT",
+                    f"/design/composition/main/{label}_m",
+                    f"The main volume's {label} {size:g} m exceeds the buildable "
+                    f"{plot - setbacks:g} m of the plot",
+                    suggestion="Make the volume smaller or the plot larger.",
+                )
+
+    def _outdoor_depth(self, depth: float, kind: str, path: str) -> None:
+        """A balcony or terrace is as deep as its clear width: at least the profile's minimum
+        width (2026-12-15: a 0.8 m balcony the spec schema allows was built below the 0.9 m
+        rule, a rules finding on a generated model)."""
+        low = self.profile.room(kind).min_width_m
+        if depth + 1e-9 < low:
+            self.add(
+                "error",
+                "SPEC_OUTDOOR_TOO_SHALLOW",
+                path,
+                f"A {kind} {depth:g} m deep is below the {low:g} m minimum width",
+                suggestion=f"Make it at least {low:g} m deep.",
+                rule=f"rooms.{kind}.min_width_m",
+            )
 
     def _attached(self, key: str | None, path: str, level: int) -> None:
         if key is None:
@@ -277,6 +354,13 @@ class _Checks:
             )
 
 
+def _shell_storeys_message(storeys: int, shell_storeys: int) -> str:
+    return (
+        f"The shell has {shell_storeys} storey{'s' if shell_storeys != 1 else ''} but the "
+        f"targets ask for {storeys}"
+    )
+
+
 def check_spec(
     spec: BuildingSpecification, profile: BuildingRulesProfile, *, floor_structure_m: float
 ) -> list[Issue]:
@@ -287,6 +371,8 @@ def check_spec(
     checks.program()
     checks.structure(floor_structure_m)
     checks.features()
+    checks.composition()
+    checks.shell()
     gfa = spec.targets.gross_floor_area_m2
     checks.site(gfa / spec.targets.storeys if gfa is not None else None)
     # Design intent that is invalid on its own (K3). The selected design system is checked

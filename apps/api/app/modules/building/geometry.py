@@ -13,8 +13,11 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from shapely import LineString
+from shapely.geometry.base import BaseGeometry
+
 from app.modules.building.elements import Railing, Roof, Stair, Wall
-from app.modules.building.enums import RoofType, WallAlignment
+from app.modules.building.enums import RoofType, StairType, WallAlignment
 from app.modules.building.primitives import EPS, Rotation, Vec2, Vec3
 
 Point = tuple[float, float]
@@ -163,37 +166,93 @@ def wall_frame(wall: Wall) -> WallFrame:
 # --- Stairs -----------------------------------------------------------------------------------
 
 
-def stair_region(stair: Stair, x0: float = 0.0, x1: float | None = None) -> list[Point]:
-    """CCW plan rectangle of a flight between local x0..x1 along its run (default: all of it).
-    The flight runs along local +x from the first riser and spans local +y by its width."""
-    end = stair.dimensions.run_length if x1 is None else x1
+def is_half_turn(stair: Stair) -> bool:
+    return stair.properties.stair_type == StairType.HALF_TURN
+
+
+def flight_risers(stair: Stair) -> tuple[int, ...]:
+    """Risers per flight: (n,) for a straight stair; (ceil(n/2), floor(n/2)) for a half turn."""
+    n = stair.properties.risers
+    return (math.ceil(n / 2), n // 2) if is_half_turn(stair) else (n,)
+
+
+def stair_breadth(stair: Stair) -> float:
+    """Plan size across the run (local y): one flight wide, or two for a half turn."""
     w = stair.dimensions.width
+    return 2 * w if is_half_turn(stair) else w
+
+
+def _local_rect(stair: Stair, x0: float, y0: float, x1: float, y1: float) -> list[Point]:
     return to_absolute(
-        [Vec2(x=x0, y=0), Vec2(x=end, y=0), Vec2(x=end, y=w), Vec2(x=x0, y=w)],
+        [Vec2(x=x0, y=y0), Vec2(x=x1, y=y0), Vec2(x=x1, y=y1), Vec2(x=x0, y=y1)],
         stair.position,
         stair.rotation,
     )
 
 
-def stair_point(stair: Stair, along: float) -> Point:
-    """Plan point on the flight's centre line at local x = `along` (may lie beyond the flight)."""
+def _local_point(stair: Stair, x: float, y: float) -> Point:
     c, s = math.cos(stair.rotation.z), math.sin(stair.rotation.z)
-    half = stair.dimensions.width / 2
-    return (
-        stair.position.x + along * c - half * s,
-        stair.position.y + along * s + half * c,
-    )
+    return (stair.position.x + x * c - y * s, stair.position.y + x * s + y * c)
 
 
-def stair_rises_above(stair: Stair, height: float) -> float | None:
-    """Local x from which the flight's treads are higher than `height` above its base, or None
-    if no tread is. Tread j (1-based) spans [(j-1)·T, j·T] at height j·R; the last riser, at
-    x = run, rises to the arrival floor (docs/3d-engine.md §9)."""
-    p = stair.properties
-    j = math.floor((height + DERIVED_TOLERANCE) / p.riser_height) + 1
-    if j > p.risers - 1:
-        return None
-    return (j - 1) * p.tread_depth
+def stair_region(stair: Stair, x0: float = 0.0, x1: float | None = None) -> list[Point]:
+    """CCW plan rectangle of the stair between local x0..x1 along its run (default: all of
+    it), across its whole breadth. A flight runs along local +x from the first riser and spans
+    local +y by its width; a half turn spans two flights (docs/building-model.md)."""
+    end = stair.dimensions.run_length if x1 is None else x1
+    return _local_rect(stair, x0, 0.0, end, stair_breadth(stair))
+
+
+def stair_point(stair: Stair, along: float) -> Point:
+    """Plan point on the first flight's centre line at local x = `along` (may lie beyond it)."""
+    return _local_point(stair, along, stair.dimensions.width / 2)
+
+
+def stair_start(stair: Stair, probe: float) -> Point:
+    """Where the stair is entered: `probe` before its first riser, on the first flight's axis."""
+    return stair_point(stair, -probe)
+
+
+def stair_arrival(stair: Stair, probe: float) -> Point:
+    """Where the stair arrives on the upper floor, `probe` beyond its last riser: past the end
+    of a straight flight; beside the start (on the second flight's axis) for a half turn."""
+    p, w = stair.properties, stair.dimensions.width
+    if not is_half_turn(stair):
+        return stair_point(stair, stair.dimensions.run_length + probe)
+    n1, n2 = flight_risers(stair)
+    end = (n1 - 1) * p.tread_depth - (n2 - 1) * p.tread_depth
+    return _local_point(stair, end - probe, 1.5 * w)
+
+
+def stair_high_regions(stair: Stair, height: float) -> list[list[Point]]:
+    """Plan rectangles of the stair whose treads or landing are higher than `height` above its
+    base (docs/3d-engine.md §9). Tread j (1-based) of a flight is j risers above the flight's
+    start; a half turn's landing is ceil(n/2) risers up, its second flight continues from it."""
+    p, w = stair.properties, stair.dimensions.width
+    r, t = p.riser_height, p.tread_depth
+    first = math.floor((height + DERIVED_TOLERANCE) / r) + 1  # first riser count above height
+    if not is_half_turn(stair):
+        if first > p.risers - 1:
+            return []
+        return [stair_region(stair, (first - 1) * t)]
+    n1, n2 = flight_risers(stair)
+    f = (n1 - 1) * t  # the first flight's run; the landing follows it
+    out: list[list[Point]] = []
+    if first <= n1 - 1:  # treads of the first flight
+        out.append(_local_rect(stair, (first - 1) * t, 0.0, f, w))
+    if first <= n1:  # the landing
+        out.append(_local_rect(stair, f, 0.0, stair.dimensions.run_length, 2 * w))
+    j = max(1, first - n1)  # first tread of the second flight above `height`
+    if j <= n2 - 1:
+        out.append(_local_rect(stair, f - (n2 - 1) * t, w, f - (j - 1) * t, 2 * w))
+    return out
+
+
+def stair_flight_run(stair: Stair) -> float:
+    """Plan length of the (first) flight: run_length, less the landing of a half turn."""
+    if not is_half_turn(stair):
+        return stair.dimensions.run_length
+    return (flight_risers(stair)[0] - 1) * stair.properties.tread_depth
 
 
 # --- Roofs ------------------------------------------------------------------------------------
@@ -211,11 +270,53 @@ def roof_underside(roof: Roof, p: Point) -> float:
     y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
     to_x_eaves = min(p[1] - y0, y1 - p[1])  # distance to the eaves running along x
     to_y_eaves = min(p[0] - x0, x1 - p[0])
-    if roof.properties.roof_type == RoofType.HIP:
+    if roof.properties.roof_type == RoofType.SHED:
+        # One plane rising from the low eaves to the high side.
+        d = {
+            "N": p[1] - y0,
+            "S": y1 - p[1],
+            "E": p[0] - x0,
+            "W": x1 - p[0],
+        }[roof.properties.high_side or "N"]
+    elif roof.properties.roof_type == RoofType.HIP:
+        # A gable end (1.6.0) has no eaves: the hip planes rise from the other three sides.
+        end = roof.properties.gable_end
+        if end == "E":
+            to_y_eaves = p[0] - x0
+        elif end == "W":
+            to_y_eaves = x1 - p[0]
+        elif end == "N":
+            to_x_eaves = p[1] - y0
+        elif end == "S":
+            to_x_eaves = y1 - p[1]
         d = min(to_x_eaves, to_y_eaves)
     else:
         d = to_x_eaves if roof.properties.ridge_axis == "x" else to_y_eaves
     return base + math.tan(math.radians(roof.properties.pitch_deg)) * d
+
+
+def abutting_sides(
+    bounds: tuple[float, float, float, float], walls: Sequence[BaseGeometry]
+) -> set[str]:
+    """Sides ("west", "east", "south", "north") of an axis-aligned roof outline `bounds`
+    (x0, y0, x1, y1) that run along the outer face of `walls` — exterior walls that do not
+    support the roof (a lean-to, a garage or wing roof against the house) — over at least half
+    their length: there the roof meets the wall instead of overhanging it (1.4.0). Shared by
+    the geometric check (`roof.overhang`) and the layout engine's per-volume roofs (1.5.0)."""
+    x0, y0, x1, y1 = bounds
+    edges = {
+        "west": LineString([(x0, y0), (x0, y1)]),
+        "east": LineString([(x1, y0), (x1, y1)]),
+        "south": LineString([(x0, y0), (x1, y0)]),
+        "north": LineString([(x0, y1), (x1, y1)]),
+    }
+    out = set()
+    for side, edge in edges.items():
+        band = edge.buffer(0.01)
+        touching = sum(w.intersection(band).area / 0.01 for w in walls)  # one-sided: length
+        if touching >= 0.5 * edge.length:
+            out.add(side)
+    return out
 
 
 def shared_boundary_length(a: Sequence[Point], b: Sequence[Point]) -> float:

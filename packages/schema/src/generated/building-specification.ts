@@ -2,6 +2,15 @@
  * Do not edit by hand - run `pnpm schema` from the repo root. */
 
 /**
+ * Semantic facade of the house (building/facades.py). The street is on the model's south
+ * side (-y): front = street/entrance side, rear = garden/backyard side, left/right as seen
+ * from the street.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FacadeSide".
+ */
+export type FacadeSide = "front" | "rear" | "left" | "right";
+/**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
  * via the `definition` "ArchitecturalStyle".
  */
@@ -25,7 +34,19 @@ export type InteriorStyle =
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
  * via the `definition` "RoofType".
  */
-export type RoofType = "flat" | "gable" | "hip";
+export type RoofType = "flat" | "gable" | "hip" | "shed";
+/**
+ * Pitched-roof covering (1.3.0); LayoutConfig maps each to a library material.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "RoofCovering".
+ */
+export type RoofCovering =
+  | "tiles_anthracite"
+  | "tiles_brown"
+  | "tiles_terracotta"
+  | "standing_seam_graphite"
+  | "standing_seam_black";
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
  * via the `definition` "WindowStyle".
@@ -71,14 +92,13 @@ export type SpecRoomType =
  */
 export type RoomFeature = "en_suite" | "walk_in_closet";
 /**
- * Semantic facade of the house (building/facades.py). The street is on the model's south
- * side (-y): front = street/entrance side, rear = garden/backyard side, left/right as seen
- * from the street.
+ * How a room's outside windows are made (1.3.0); applied after the layout, kept only
+ * where the rules profile stays met (guard sills on upper floors are never lowered).
  *
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
- * via the `definition` "FacadeSide".
+ * via the `definition` "RoomGlazing".
  */
-export type FacadeSide = "front" | "rear" | "left" | "right";
+export type RoomGlazing = "standard" | "floor_to_ceiling" | "shopfront" | "ribbon";
 /**
  * What the client cares about most (1.2.0). Each one raises the weight of the matching
  * criterion in candidate evaluation (building/evaluation.py) and can select layout patterns;
@@ -100,6 +120,36 @@ export type DesignPriority =
  */
 export type FootprintShape = "rectangular" | "l_shape" | "t_shape" | "u_shape" | "courtyard";
 /**
+ * A visible facade finish a zone of the facade can be clad in (1.3.0). Appearance only:
+ * the wall core keeps `style.facade_material`; LayoutConfig maps each to a library id.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FacadeFinish".
+ */
+export type FacadeFinish =
+  | "white_plaster"
+  | "graphite_concrete_panels"
+  | "exposed_concrete"
+  | "light_oak_cladding"
+  | "timber_cladding"
+  | "brick"
+  | "dark_metal"
+  | "stone";
+/**
+ * Window/door frames and exterior metalwork (railings, canopy) (1.3.0).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FrameFinish".
+ */
+export type FrameFinish = "anthracite" | "black" | "white" | "brown";
+/**
+ * How the openings of a face are made (1.4.0, design.composition.faces).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "OpeningPattern".
+ */
+export type OpeningPattern = "punched" | "ribbon" | "glass_wall" | "solid";
+/**
  * MUST = mandatory: a candidate that misses it is rejected and generation fails with the
  * reason rather than relaxing it. SHOULD = preference: scored, reported when missed.
  *
@@ -114,7 +164,7 @@ export type Priority = "must" | "should";
 export type RequirementOrigin = "user_text" | "form" | "assumption";
 
 export interface BuildingSpecification {
-  schema_version?: "1.0.0" | "1.1.0" | "1.2.0";
+  schema_version?: "1.0.0" | "1.1.0" | "1.2.0" | "1.3.0" | "1.4.0" | "1.5.0" | "1.6.0";
   building_type?: "single_family_house";
   name: string;
   description?: string;
@@ -129,6 +179,7 @@ export interface BuildingSpecification {
   features?: Features;
   design?: DesignIntent;
   budget?: Budget | null;
+  shell?: Shell | null;
   /**
    * @maxItems 60
    */
@@ -166,6 +217,22 @@ export interface Site {
   setback_rear_m?: number;
   setback_side_m?: number;
   region_code?: string | null;
+  pond?: Pond | null;
+  parking?: boolean;
+  trees?: number | null;
+  facade_uplights?: boolean;
+}
+/**
+ * A pond on the plot (1.3.0): on which side of the house, how far from its facade.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "Pond".
+ */
+export interface Pond {
+  side: FacadeSide;
+  distance_m?: number;
+  width_m?: number;
+  depth_m?: number;
 }
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -187,6 +254,8 @@ export interface Style {
 export interface RoofSpec {
   type?: RoofType;
   pitch_deg?: number | null;
+  overhang_m?: number | null;
+  covering?: RoofCovering | null;
 }
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -218,6 +287,9 @@ export interface RoomRequirement {
    * @maxItems 8
    */
   separate_from?: string[];
+  glazing?: RoomGlazing | null;
+  own_entrance?: boolean;
+  fireplace?: boolean;
 }
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -230,6 +302,7 @@ export interface Features {
    */
   balconies?: Balcony[];
   terrace?: Terrace | null;
+  porch?: Porch | null;
 }
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -237,6 +310,7 @@ export interface Features {
  */
 export interface Garage {
   cars: number;
+  integrated?: boolean;
 }
 /**
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -248,6 +322,21 @@ export interface Balcony {
   side?: "garden" | "street";
   width_m?: number | null;
   depth_m?: number;
+  covered?: BalconyCover | null;
+}
+/**
+ * A roof over a balcony on posts that stand on the ground (1.5.0): flat, or a lean-to
+ * (`shed`) rising toward the house. The balcony must be on the top storey (below it, the
+ * storey above already covers it) and the roof stays below the main roof's eaves.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "BalconyCover".
+ */
+export interface BalconyCover {
+  roof?: "flat" | "shed";
+  pitch_deg?: number | null;
+  covering?: RoofCovering | null;
+  posts?: "metal" | "timber" | "stone";
 }
 /**
  * Ground-level terrace on the garden side, reached from a living space.
@@ -259,6 +348,23 @@ export interface Terrace {
   attached_to?: string | null;
   width_m?: number | null;
   depth_m?: number;
+}
+/**
+ * A covered porch over the main entrance (1.3.0): a roof on posts in front of the door.
+ * 1.5.0: the roof's type — flat, `gable` (its gable end facing out, the ridge running from
+ * the house wall) or `shed` (a lean-to rising toward the house) — pitch and covering, and
+ * the posts' material.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "Porch".
+ */
+export interface Porch {
+  width_m?: number | null;
+  depth_m?: number;
+  roof?: "flat" | "gable" | "shed";
+  pitch_deg?: number | null;
+  covering?: RoofCovering | null;
+  posts?: "metal" | "timber" | "stone";
 }
 /**
  * Explicit visual/directional design requests (1.1.0). Null = not requested.
@@ -274,6 +380,13 @@ export interface DesignIntent {
    */
   priorities?: DesignPriority[];
   footprint_shape?: FootprintShape | null;
+  /**
+   * @maxItems 6
+   */
+  facade_finishes?: FacadeZoneRequest[];
+  frame_finish?: FrameFinish | null;
+  composition?: Composition | null;
+  massing?: MassingIntent | null;
 }
 /**
  * Where the emphasised (large/panoramic) windows go. Facades not listed keep
@@ -295,6 +408,173 @@ export interface WindowIntent {
   excluded_facades?: FacadeSide[];
 }
 /**
+ * One zone of the facade (1.3.0): a finish on some storeys and some facades.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FacadeZoneRequest".
+ */
+export interface FacadeZoneRequest {
+  finish: FacadeFinish;
+  storeys?: "all" | "ground" | "upper";
+  /**
+   * @maxItems 4
+   */
+  facades?: FacadeSide[];
+}
+/**
+ * The house as combinable parts (1.4.0, N4, decision 24): sizes in metres from the AI or
+ * the user; the engine still places every wall, opening, stair and room, and builds the
+ * closest valid composition, reporting every difference.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "Composition".
+ */
+export interface Composition {
+  main?: VolumeSize | null;
+  /**
+   * @maxItems 4
+   */
+  upper?: VolumeOffset[];
+  /**
+   * @maxItems 12
+   */
+  faces?: FaceDesign[];
+  roof_edge?: RoofEdge | null;
+  /**
+   * @maxItems 3
+   */
+  roofs?: VolumeRoof[];
+  plinth?: PlinthDesign | null;
+  /**
+   * @maxItems 2
+   */
+  projections?: Projection[];
+  gable_skin?: FacadeFinish | null;
+}
+/**
+ * Plan size of the main volume (1.4.0): wall axes, metres. The engine keeps as close to it
+ * as the rooms and rules allow and reports the size it built.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "VolumeSize".
+ */
+export interface VolumeSize {
+  width_m: number;
+  depth_m: number;
+}
+/**
+ * The upper storeys' facade moved relative to the storey below (1.4.0): `offset_m` > 0
+ * projects beyond it (a cantilever), < 0 recedes from it (a set-back, the ground storey's roof
+ * shows).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "VolumeOffset".
+ */
+export interface VolumeOffset {
+  facade: FacadeSide;
+  offset_m: number;
+}
+/**
+ * How faces of the house look (1.4.0): a skin and an opening pattern on some facades and
+ * storeys. Later entries win where they overlap.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FaceDesign".
+ */
+export interface FaceDesign {
+  /**
+   * @maxItems 4
+   */
+  facades?: FacadeSide[];
+  storeys?: "all" | "ground" | "upper";
+  skin?: FacadeFinish | null;
+  openings?: OpeningPattern | null;
+}
+/**
+ * The edge of a flat or shed roof (1.4.0): how far it overhangs the walls, and the finish
+ * of its fascia band (None = the roof trim).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "RoofEdge".
+ */
+export interface RoofEdge {
+  overhang_m?: number;
+  fascia?: FacadeFinish | null;
+}
+/**
+ * The roof of one volume (1.5.0, N4 step 6): the main block, the wing of an L/T plan and
+ * the attached garage can each have their own roof. `ridge` turns a gable or hip ridge (or a
+ * shed's slope) along or across the street facade — across = the gable end faces the street.
+ * Null = the engine's choice (the main roof's pitch and covering, the ridge along the longer
+ * side; a garage's ridge runs away from the house wall it stands against).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "VolumeRoof".
+ */
+export interface VolumeRoof {
+  volume: "main" | "wing" | "garage";
+  type: RoofType;
+  pitch_deg?: number | null;
+  ridge?: ("along_street" | "across_street") | null;
+  covering?: RoofCovering | null;
+}
+/**
+ * A base band along the foot of the ground storey's outside walls (1.5.0): `skin` from the
+ * ground up to `height_m`, slightly proud of the wall finish (a stone or brick plinth).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "PlinthDesign".
+ */
+export interface PlinthDesign {
+  height_m?: number;
+  skin?: FacadeFinish;
+  /**
+   * @maxItems 4
+   */
+  facades?: FacadeSide[];
+}
+/**
+ * A part of a facade brought forward (1.5.0): a front wing or bay with its own roof. The
+ * engine moves that stretch of the facade out by `depth_m` on the storeys asked for, the
+ * rooms behind it grow into it, and it gets its own roof (`roof` null = the house's roof
+ * type; a gable's end faces out). `place` is along the facade as seen from outside.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "Projection".
+ */
+export interface Projection {
+  facade?: FacadeSide;
+  place?: "left" | "centre" | "right";
+  width_m?: number | null;
+  depth_m?: number;
+  storeys?: "all" | "ground";
+  roof?: RoofType | null;
+  pitch_deg?: number | null;
+  covering?: RoofCovering | null;
+}
+/**
+ * Two offset volumes (1.3.0). `cantilever`: the ground storey's facade is set back, so
+ * the upper storey projects over it (a covered strip under the overhang). `upper_setback`:
+ * the upper storey's facade is set back, so the ground storey projects (a flat roof strip).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "MassingIntent".
+ */
+export interface MassingIntent {
+  cantilever?: FacadeOffset | null;
+  upper_setback?: FacadeOffset | null;
+}
+/**
+ * One storey's facade moved inward (1.3.0, layout/massing.py).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "FacadeOffset".
+ */
+export interface FacadeOffset {
+  facade: FacadeSide;
+  depth_m: number;
+}
+/**
  * A constraint recorded with the spec. Nothing is costed from it in Phase 2.
  *
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
@@ -303,6 +583,165 @@ export interface WindowIntent {
 export interface Budget {
   amount: number | string;
   currency: string;
+}
+/**
+ * The house as its outside shell (1.6.0, S1, decision 25): what a picture shows. The AI
+ * may state each volume's position and size in metres; the engine builds every wall, slab
+ * and roof from it, validates the result and reports every part it could not build.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "Shell".
+ */
+export interface Shell {
+  /**
+   * @minItems 1
+   * @maxItems 8
+   */
+  volumes: ShellVolume[];
+  /**
+   * @maxItems 8
+   */
+  bands?: RoofBand[];
+  /**
+   * @maxItems 16
+   */
+  faces?: ShellFace[];
+  /**
+   * @maxItems 8
+   */
+  gables?: CrossGable[];
+  /**
+   * @maxItems 3
+   */
+  chimneys?: ShellChimney[];
+  /**
+   * @maxItems 80
+   */
+  openings?: ShellOpening[];
+  plinth?: PlinthDesign | null;
+  entrance?: string | null;
+}
+/**
+ * One box of the outside shell (1.6.0, decision 25). Plan position in metres in the
+ * street frame: `x_m` along the street facade from the left (as seen from the street), `y_m`
+ * back from the street; the first volume's front-left corner is usually (0, 0). Sizes are wall
+ * axes. The box stands on storey `base_storey` (0 = the ground; higher = it rests on, or
+ * projects beyond, the storey below) and has `storeys` storeys and its own roof.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "ShellVolume".
+ */
+export interface ShellVolume {
+  key: string;
+  x_m: number;
+  y_m: number;
+  width_m: number;
+  depth_m: number;
+  storeys?: number;
+  base_storey?: number;
+  roof: ShellRoof;
+  garage?: boolean;
+}
+/**
+ * The roof of one shell volume (1.6.0). `ridge` as in VolumeRoof; `high_side` is the facade
+ * a shed rises toward (None = the engine's choice). Null numbers = the style's or engine's.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "ShellRoof".
+ */
+export interface ShellRoof {
+  type: RoofType;
+  pitch_deg?: number | null;
+  ridge?: ("along_street" | "across_street") | null;
+  high_side?: FacadeSide | null;
+  overhang_m?: number | null;
+  covering?: RoofCovering | null;
+}
+/**
+ * A narrow lean-to roof along faces of a volume at the top of a storey (1.6.0): the skirt
+ * roof between the ground and the upper storey. It hangs on the wall's outer face, rising
+ * toward it.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "RoofBand".
+ */
+export interface RoofBand {
+  volume: string;
+  /**
+   * @maxItems 4
+   */
+  facades?: FacadeSide[];
+  storey?: number;
+  depth_m?: number;
+  pitch_deg?: number | null;
+  covering?: RoofCovering | null;
+}
+/**
+ * How faces of the shell look (1.6.0): a skin and an opening pattern on some facades and
+ * storeys of one volume (`volume` null = every volume). Later entries win where they
+ * overlap.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "ShellFace".
+ */
+export interface ShellFace {
+  volume?: string | null;
+  /**
+   * @maxItems 4
+   */
+  facades?: FacadeSide[];
+  storeys?: "all" | "ground" | "upper";
+  skin?: FacadeFinish | null;
+  openings?: OpeningPattern | null;
+  color?: string | null;
+}
+/**
+ * A gable rising from a facade into the volume's pitched roof (1.6.0): the facade wall
+ * goes up into a triangle and a gabled roof runs back into the main roof (a cross gable, a
+ * wall dormer). `center` is along the facade as seen from outside (0 = its left end).
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "CrossGable".
+ */
+export interface CrossGable {
+  volume: string;
+  facade: FacadeSide;
+  center?: number;
+  width_m: number;
+  pitch_deg?: number | null;
+  skin?: FacadeFinish | null;
+}
+/**
+ * A chimney stack on the outside of a facade (1.6.0), from the ground up past the roof.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "ShellChimney".
+ */
+export interface ShellChimney {
+  volume: string;
+  facade: FacadeSide;
+  center?: number;
+  skin?: FacadeFinish | null;
+}
+/**
+ * A window, glass door or the entrance door where the picture shows it (1.6.0, S4): on
+ * `facade` of `volume`, storey `storey` (0 = ground), its middle at `center` along that facade
+ * as seen from outside (0 = the left end). Where a facade's storey lists openings they
+ * replace the face's opening pattern there; the builder keeps margins, clearances and guard
+ * sills and reports what it cannot place.
+ *
+ * This interface was referenced by `BuildingSpecification`'s JSON-Schema
+ * via the `definition` "ShellOpening".
+ */
+export interface ShellOpening {
+  volume: string;
+  facade: FacadeSide;
+  storey?: number;
+  center: number;
+  width_m: number;
+  height_m?: number | null;
+  sill_m?: number | null;
+  kind?: "window" | "glass_door" | "entrance";
 }
 /**
  * Priority and origin of one spec value (1.2.0), so each design decision can be traced

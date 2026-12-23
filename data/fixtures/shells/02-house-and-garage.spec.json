@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Hipped house with a garage",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "main",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 12,
+        "depth_m": 9,
+        "storeys": 2,
+        "roof": {
+          "type": "hip",
+          "pitch_deg": 30
+        }
+      },
+      {
+        "key": "garage",
+        "x_m": 12,
+        "y_m": 0,
+        "width_m": 6,
+        "depth_m": 7,
+        "storeys": 1,
+        "garage": true,
+        "roof": {
+          "type": "hip",
+          "pitch_deg": 25
+        }
+      }
+    ]
+  },
+  "features": {
+    "garage": {
+      "cars": 1
+    }
+  }
+}

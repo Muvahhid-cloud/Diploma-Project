@@ -55,14 +55,15 @@ def test_hosted_by_matches_the_model_invariant() -> None:
 def test_unbound_classes_introduce_no_model_types() -> None:
     """K1 adds vocabulary only: concepts like foundations stay unbound until a phase models them."""
     classes = real_registry().classes()
-    for class_id in ("class.foundation", "class.lintel", "class.column", "class.pipeline"):
+    # class.column is bound since BuildingModel 1.4.0 (posts under terrace roofs).
+    for class_id in ("class.foundation", "class.lintel", "class.pipeline"):
         assert classes[class_id].model_binding is None
 
 
 def test_editorial_only_objects_are_drafts() -> None:
     registry = real_registry()
     kinds = {s: src.kind for s, src in registry.sources.items()}
-    core = registry.packs["core@1"]
+    core = registry.packs["core@2"]
     objects: list[OntologyClass | RelationshipDefinition | Term] = [
         *core.classes,
         *core.relationships,

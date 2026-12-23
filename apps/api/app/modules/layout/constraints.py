@@ -21,7 +21,7 @@ from app.modules.building.specification import BuildingSpecification
 from app.modules.building.types import TypeSet
 from app.modules.layout.build import door_sizes
 from app.modules.layout.config import LayoutConfig
-from app.modules.layout.plan import EPS, Skeleton, StairDesign, lane_faces, rnd
+from app.modules.layout.plan import EPS, Skeleton, StairDesign, core_faces, lane_faces, rnd
 from app.modules.layout.program import WET, Program
 from app.modules.rules.profile import BuildingRulesProfile
 
@@ -38,7 +38,11 @@ def flights_fit_lanes(sk: Skeleton, stair: StairDesign, config: LayoutConfig) ->
     """Every flight, centred between the faces of the walls that bound its lane, keeps the stair
     clearance on both sides. On the facade a lane is bounded by the exterior wall, thicker than
     the interior lane walls the lane width is designed for; skeletons() widens such lanes, and a
-    skeleton whose flights still do not fit is not buildable."""
+    skeleton whose flights still do not fit is not buildable. A half-turn core holds both
+    flights side by side between the faces of the core (layout@1.17.0)."""
+    if sk.core == "half_turn":
+        west, east = core_faces(sk, config.exterior_wall_thickness, config.interior_wall_thickness)
+        return (east - west - 2 * stair.width) / 2 >= config.stair_clearance - EPS
     for flight in range(sk.lanes):
         west, east, _ = lane_faces(
             sk, flight, config.exterior_wall_thickness, config.interior_wall_thickness

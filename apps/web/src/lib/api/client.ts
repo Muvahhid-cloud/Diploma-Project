@@ -11,6 +11,7 @@ type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export interface RequestOptions {
   method?: Method;
+  /** JSON-serialised, or sent as multipart when it is a `FormData` (file uploads). */
   body?: unknown;
   /** Attach the access token and retry once after refreshing on 401. Default true. */
   auth?: boolean;
@@ -55,13 +56,20 @@ export function refreshSession(): Promise<boolean> {
 
 function send(path: string, opts: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  // Multipart bodies get their Content-Type (with the boundary) from the browser.
+  const form = typeof FormData !== "undefined" && opts.body instanceof FormData;
+  if (opts.body !== undefined && !form) headers["Content-Type"] = "application/json";
   const token = useAuthStore.getState().accessToken;
   if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`;
   return fetch(`${API_BASE}${path}`, {
     method: opts.method ?? "GET",
     headers,
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    body:
+      opts.body === undefined
+        ? undefined
+        : form
+          ? (opts.body as FormData)
+          : JSON.stringify(opts.body),
     credentials: "same-origin",
     signal: opts.signal,
   });

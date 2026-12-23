@@ -15,6 +15,8 @@ const texturesSchema = z.object({
   tile_size_m: z.tuple([z.number().positive(), z.number().positive()]),
   /** Color multiplied with the albedo map (the flat `color` is used only without a map). */
   tint: z.string().regex(HEX_COLOR).optional(),
+  /** Measured average color of the albedo map: a K3 display color is applied relative to it. */
+  average: z.string().regex(HEX_COLOR).optional(),
 });
 
 const presetSchema = z.object({

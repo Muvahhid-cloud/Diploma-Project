@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Bungalow with a lean-to extension",
+  "targets": {
+    "storeys": 1
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 0
+    },
+    {
+      "key": "bedroom_2",
+      "type": "bedroom",
+      "level": 0
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 0
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 0
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "main",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 12,
+        "depth_m": 9,
+        "storeys": 1,
+        "roof": {
+          "type": "gable",
+          "pitch_deg": 30
+        }
+      },
+      {
+        "key": "annex",
+        "x_m": -4,
+        "y_m": 2,
+        "width_m": 4,
+        "depth_m": 5,
+        "storeys": 1,
+        "roof": {
+          "type": "shed"
+        }
+      }
+    ]
+  }
+}

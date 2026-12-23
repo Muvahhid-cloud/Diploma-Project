@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "source": "The user's AI-made concept sheet (2026-12-15): a ground-floor plan with garbled labels and a render of a two-storey modern house: flat roofs with deep overhangs, an attached garage, floor-to-ceiling glass on both storeys, light concrete/plaster and warm timber cladding.",
+  "expect": {
+    "importable": true,
+    "storeys": 2,
+    "garage": true,
+    "main_roof": ["flat"],
+    "roof_types": ["flat"],
+    "floor_glass": [0, 1],
+    "skins": [
+      {"any_of": ["concrete", "concrete_panel_graphite", "exterior_wall"]},
+      {"any_of": ["cladding_oak_light", "cladding_timber"]}
+    ]
+  }
+}

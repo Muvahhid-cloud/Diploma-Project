@@ -37,7 +37,13 @@ system is usable (explicit colors, window placement and room orientation work wi
 6. **The building model stays canonical.** The ontology *binds to* the Pydantic vocabulary and
    never replaces it (CLAUDE.md rule 7).
 7. **Versioned and locked.** Packs are immutable once used (new `.v<n>` directory for changes);
-   every data change needs `pnpm knowledge:lock`.
+   every data change needs `pnpm knowledge:lock`. A new version declares `supersedes: <id>@<n>`
+   (2026-11-16, first use: `core@2` supersedes `core@1`, binding `class.column` and adding
+   `class.chimney` for BuildingModel 1.4.0): only the newest version is loaded; the earlier one
+   stays on disk and in the lock, and every reference to it (other packs' `depends_on`, region
+   `knowledge_packs`, stored data) resolves to the newer one (`KnowledgeRegistry.resolve`), so
+   dependents need no new versions of their own. A pack may only supersede an earlier version
+   of itself (`PACK_SUPERSEDES_INVALID`).
 
 ## 2. Sources
 

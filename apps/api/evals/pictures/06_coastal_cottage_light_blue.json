@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "source": "Six-view render sheet (front, rear, left, right, aerial, front three-quarter) of a raised coastal cottage in light-blue lap siding with a silver standing-seam metal side-gabled roof, dormers in the roof, a covered front porch with white railings and stairs, a covered rear deck, a lighter base band at the bottom and a front-facing garage door at the right of the raised base level.",
+  "expect": {
+    "main_roof": ["gable"],
+    "main_ridge": "along_street",
+    "roof_types": ["gable", "shed"],
+    "garage": true,
+    "garage_under_upper": true,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "porch": true,
+    "chimney": false,
+    "plinth": true,
+    "skins": [{"any_of": ["cladding_timber", "exterior_wall"]}],
+    "windows_min": {"front": 4, "rear": 4, "left": 4, "right": 3}
+  }
+}

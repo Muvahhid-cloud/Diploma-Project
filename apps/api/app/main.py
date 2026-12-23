@@ -21,6 +21,7 @@ from app.modules.health.router import router as health_router
 from app.modules.jobs.repository import JobRepository
 from app.modules.jobs.router import router as jobs_router
 from app.modules.modification.router import router as modification_router
+from app.modules.plan_import.router import router as plan_import_router
 from app.modules.projects.router import router as projects_router
 from app.modules.versions.router import project_router as versions_project_router
 from app.modules.versions.router import router as versions_router
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     v1.include_router(ai_router)
     v1.include_router(ai_project_router)
     v1.include_router(demo_router)
+    v1.include_router(plan_import_router)
     app.include_router(v1)
     return app
 

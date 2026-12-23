@@ -86,7 +86,9 @@ def generation_context(
     profile: BuildingRulesProfile,
     design_systems: DesignCatalog | None = None,
 ) -> GenerationContext:
+    # Balconies and terraces too: their depth is the profile's minimum width (2026-12-15).
     room_types = [t.value for t in SpecRoomType] + ["en_suite", "walk_in_closet"]
+    room_types += ["balcony", "terrace"]
     return GenerationContext(
         region_code=region_code,
         currency=currency,

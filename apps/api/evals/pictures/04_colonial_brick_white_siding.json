@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "source": "Six-view render sheet (front, rear, left, right, aerial, front three-quarter) of a two-storey colonial house with a red-brick ground storey and white lap siding above, black shutters, a hipped main roof (the side views draw gable ends), a gabled entrance portico on white columns, a brick chimney on the left side and a lower one-storey garage wing at the right with its door on the front.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["hip", "gable"],
+    "main_ridge": "along_street",
+    "roof_types": ["gable"],
+    "roof_volumes": {"min": 2},
+    "garage": true,
+    "garage_under_upper": false,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "porch": true,
+    "balconies": {"min": 0, "max": 0},
+    "chimney": true,
+    "skins": [
+      {"facade": "front", "storey": 0, "any_of": ["brick"]},
+      {"facade": "front", "storey": 1, "any_of": ["cladding_timber", "exterior_wall"]},
+      {"facade": "rear", "storey": 0, "any_of": ["brick"]},
+      {"facade": "rear", "storey": 1, "any_of": ["cladding_timber", "exterior_wall"]}
+    ],
+    "windows_min": {"front": 7, "rear": 5, "left": 4, "right": 4}
+  }
+}

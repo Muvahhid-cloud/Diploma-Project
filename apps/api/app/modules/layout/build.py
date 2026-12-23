@@ -17,6 +17,7 @@ from shapely import Polygon as ShapelyPolygon
 from shapely import box, unary_union
 from shapely.geometry.polygon import orient
 
+from app.modules.building.composition import facade_zone_requests
 from app.modules.building.design import (
     DesignRecord,
     DesignSystemSnapshot,
@@ -96,7 +97,15 @@ from app.modules.building.types import (
 from app.modules.layout.bays import Bays, facade_lines
 from app.modules.layout.config import LayoutConfig
 from app.modules.layout.furnish import furnish
-from app.modules.layout.plan import Rect, Region, Segment, envelope, lane_faces, rnd
+from app.modules.layout.plan import (
+    Rect,
+    Region,
+    Segment,
+    core_faces,
+    envelope,
+    lane_faces,
+    rnd,
+)
 from app.modules.layout.program import HABITABLE, WET
 from app.modules.layout.regions import (
     LevelRegions,
@@ -369,6 +378,27 @@ def facade_zones(
     return FacadeZones(style, main, plinth, accent)
 
 
+_SIDE_OF: dict[str, str] = {"front": "S", "rear": "N", "left": "W", "right": "E"}
+
+
+def requested_finish(
+    spec: BuildingSpecification, config: LayoutConfig, level: int, side: str, main: str
+) -> str:
+    """Facade finish of the exterior wall on `side` (S/E/N/W, possibly suffixed) of storey
+    `level` under design.facade_finishes (1.3.0): the last zone that covers it, else `main`."""
+    finish = main
+    letter = side[:1]
+    for zone in facade_zone_requests(spec):
+        if zone.storeys == "ground" and level != 0:
+            continue
+        if zone.storeys == "upper" and level == 0:
+            continue
+        if zone.facades and letter not in {_SIDE_OF[str(f)] for f in zone.facades}:
+            continue
+        finish = config.facade_zone_finishes[zone.finish]
+    return finish
+
+
 def _walls(ctx: _Context) -> None:
     sk, cfg = ctx.plan.skeleton, ctx.config
     facade = cfg.facade_materials[ctx.spec.style.facade_material]
@@ -377,9 +407,15 @@ def _walls(ctx: _Context) -> None:
     top = sk.storeys - 1
     pitched = ctx.spec.style.roof.type != RoofType.FLAT
     zones = facade_zones(ctx.spec, ctx.system, cfg, sk.storeys, color)
+    requested = facade_zone_requests(ctx.spec)
     for lv in range(sk.storeys):
         face = zones.plinth if lv == 0 and zones.plinth else zones.main
         for side, start, end, roof in envelope(sk, pitched):
+            right, right_color = face, color
+            if requested:
+                right = requested_finish(ctx.spec, cfg, lv, side, zones.main)
+                # A requested colour tints the main finish only, never a clad zone.
+                right_color = color if right == zones.main else None
             ctx.walls.append(
                 WallPlan(
                     key=f"wall:ext:L{lv}:{side}",
@@ -391,9 +427,9 @@ def _walls(ctx: _Context) -> None:
                     thickness=cfg.exterior_wall_thickness,
                     material=facade,
                     left=finishes.interior_wall,
-                    right=face,
+                    right=right,
                     supports=[f"slab:L{lv + 1}"] if lv < top else [roof],
-                    right_color=color,
+                    right_color=right_color,
                 )
             )
         if lv == 0 and ctx.plan.garage is not None:
@@ -2272,7 +2308,14 @@ def _slabs(ctx: _Context, levels: list[Level]) -> list[Element]:
     for lv in range(1, sk.storeys):
         holes = []
         void = ctx.plan.levels[lv].get(f"void_{lv}")
-        if void is not None:
+        if sk.core == "half_turn":
+            # Stacked half turns: no floor in the core on any upper storey (§16.20); the walls
+            # beside it keep their bearing, the corridor side is open.
+            t_w = _wall_thickness_at(ctx, lv, sk.core_x0, 0.0, sk.Ds) / 2
+            t_e = _wall_thickness_at(ctx, lv, sk.core_x1, 0.0, sk.Ds) / 2
+            x0, x1 = rnd(sk.core_x0 + t_w), rnd(sk.core_x1 - t_e)
+            holes.append([(x0, half), (x1, half), (x1, sk.Ds), (x0, sk.Ds)])
+        elif void is not None:
             r = void.rects[0]
             t_w = _wall_thickness_at(ctx, lv, r.x0, r.y0, r.y1) / 2
             t_e = _wall_thickness_at(ctx, lv, r.x1, r.y0, r.y1) / 2
@@ -2330,7 +2373,9 @@ def _stairs_and_railings(
     out: list[Element] = []
     f2f = ctx.spec.targets.floor_to_floor_height_m
     rail_h = max(cfg.stair_railing_height, ctx.profile.railings.min_height_m)
-    if stair is not None:
+    if stair is not None and sk.core == "half_turn":
+        out += _half_turn_stairs(ctx, levels, rooms, rail_h)
+    elif stair is not None:
         for k in range(sk.storeys - 1):
             # Centred between the lane's wall faces (the lane middle unless it is on the facade).
             _, _, xm = lane_faces(sk, k, cfg.exterior_wall_thickness, cfg.interior_wall_thickness)
@@ -2422,6 +2467,86 @@ def _stairs_and_railings(
     return out
 
 
+def _half_turn_stairs(
+    ctx: _Context, levels: list[Level], rooms: dict[tuple[int, str], Room], rail_h: float
+) -> list[Element]:
+    """Stacked half-turn stairs (layout@1.17.0, docs/3d-engine.md §16.20): every flight pair
+    starts at the corridor edge of the core (y = Ds), climbs towards the street to the landing
+    and comes back, arriving beside its start one storey up. The first flight takes the core's
+    west half. Railings: the open side of the ground-floor flight facing the hall, and the top
+    floor's stair void along the corridor where no flight arrives."""
+    sk, cfg, stair = ctx.plan.skeleton, ctx.config, ctx.plan.stair
+    assert stair is not None  # noqa: S101 - called with a stair only
+    out: list[Element] = []
+    f2f = ctx.spec.targets.floor_to_floor_height_m
+    west, east = core_faces(sk, cfg.exterior_wall_thickness, cfg.interior_wall_thickness)
+    mid = (west + east) / 2
+    w = stair.width
+    risers, riser, tread = stair.turn_risers, stair.turn_riser, stair.turn_tread
+    n1 = risers // 2
+    flight = rnd((n1 - 1) * tread)
+    for k in range(sk.storeys - 1):
+        host = rooms.get((k, "hall_0" if k == 0 else f"stair_{k}"))
+        out.append(
+            Stair(
+                id=ctx.ids(f"stair:flight_{k}"),
+                name=f"Stair {k + 1}-{k + 2}",
+                layer=Layer.STRUCTURE,
+                level_id=levels[k].id,
+                position=Vec3(x=rnd(mid - w), y=sk.Ds, z=0),
+                rotation=Rotation(z=-HALF_PI),  # runs towards the street (-y), turns east
+                material_id="wood",
+                relationships=[_rel(RelationshipKind.LOCATED_IN, host.id)] if host else [],
+                origin=Origin.GENERATED,
+                semantic_key=f"stair:flight_{k}",
+                dimensions=StairDimensions(
+                    width=w,
+                    run_length=stair.turn_run,
+                    rise_total=f2f,
+                    landing_depth=stair.turn_landing,
+                ),
+                properties=StairProperties(
+                    stair_type=StairType.HALF_TURN,
+                    risers=risers,
+                    riser_height=riser,
+                    tread_depth=tread,
+                    from_level_id=levels[k].id,
+                    to_level_id=levels[k + 1].id,
+                ),
+            )
+        )
+    hall = rooms.get((0, "hall_0"))
+    if sk.hall_side == "west":  # the first flight's west side is open to the hall
+        start = (rnd(mid - w + 0.03), sk.Ds, rnd(riser))
+        rise = rnd((n1 - 1) * riser)
+        out.append(
+            _railing(
+                ctx, "railing:stair_0", "Stair railing", levels[0].id, start, -HALF_PI,
+                flight, rail_h, rise, RailingKind.BARS, hall,
+            )
+        )  # fmt: skip
+    else:  # the second flight's east side, from the landing back up to the corridor
+        n2 = risers - n1
+        start = (rnd(mid + w - 0.03), rnd(sk.Ds - flight), rnd((n1 + 1) * riser))
+        out.append(
+            _railing(
+                ctx, "railing:stair_0", "Stair railing", levels[0].id, start, HALF_PI,
+                rnd((n2 - 1) * tread), rail_h, rnd((n2 - 1) * riser),
+                RailingKind.BARS, hall,
+            )
+        )  # fmt: skip
+    top = sk.storeys - 1
+    corridor = rooms.get((top, f"corridor_{top}"))
+    out.append(
+        _railing(
+            ctx, "railing:stair_void", "Stair void railing", levels[top].id,
+            (rnd(west), rnd(sk.Ds + 0.03), 0.0), 0.0, rnd(mid - west), rail_h, 0.0,
+            RailingKind.BARS, corridor,
+        )
+    )  # fmt: skip
+    return out
+
+
 def _railing(
     ctx: _Context,
     key: str,
@@ -2461,12 +2586,17 @@ def _roofs(ctx: _Context, levels: list[Level]) -> list[Element]:
     out: list[Element] = []
     top = levels[-1].id
     t = cfg.roof_thickness
+    composition = ctx.spec.design.composition
+    edge = composition.roof_edge if composition is not None else None
     if roof_spec.type == RoofType.FLAT:
+        # A requested roof edge (1.4.0, N4): the slab overhangs the walls by `overhang_m`
+        # without a parapet, its edge a fascia band `fascia_depth` deep.
+        e = half + (edge.overhang_m if edge is not None else 0.0)
         outline = [
-            (-half, -half),
-            (sk.W + half, -half),
-            (sk.W + half, sk.D + half),
-            (-half, sk.D + half),
+            (-e, -e),
+            (sk.W + e, -e),
+            (sk.W + e, sk.D + e),
+            (-e, sk.D + e),
         ]
         if sk.has_wing:  # one flat roof over the whole L or T (outer wall faces)
             x0, x1 = sk.wing_x
@@ -2485,20 +2615,36 @@ def _roofs(ctx: _Context, levels: list[Level]) -> list[Element]:
                 "Roof",
                 top,
                 outline,
-                rnd(wall_h + t),
+                rnd(wall_h + (cfg.fascia_depth if edge is not None else t)),
                 RoofType.FLAT,
                 0.0,
-                0.0,
+                rnd(edge.overhang_m) if edge is not None else 0.0,
                 "x",
-                cfg.parapet_height,
+                0.0 if edge is not None else cfg.parapet_height,
+                thickness=cfg.fascia_depth if edge is not None else None,
+                fascia=(
+                    cfg.fascia_finish(edge.fascia)
+                    if edge is not None and edge.fascia is not None
+                    else None
+                ),
             )
         )
     else:
-        pitch = roof_spec.pitch_deg or cfg.roof_pitch_deg
-        over = cfg.roof_overhang
+        shed = roof_spec.type == RoofType.SHED
+        default_pitch = cfg.shed_pitch_deg if shed else cfg.roof_pitch_deg
+        pitch = roof_spec.pitch_deg or default_pitch
+        over = (
+            edge.overhang_m
+            if edge is not None and edge.overhang_m > 0
+            else roof_spec.overhang_m or cfg.roof_overhang
+        )
         e = half + over
         outline = [(-e, -e), (sk.W + e, -e), (sk.W + e, sk.D + e), (-e, sk.D + e)]
         eave_z = rnd(wall_h - over * math.tan(math.radians(pitch)) + t)
+        ridge: Literal["x", "y"] = "x" if sk.W >= sk.D else "y"
+        high = _shed_high_side(ctx.spec, ridge) if shed else None
+        if high is not None:
+            ridge = "x" if high in ("N", "S") else "y"
         out.append(
             _roof(
                 ctx,
@@ -2510,8 +2656,9 @@ def _roofs(ctx: _Context, levels: list[Level]) -> list[Element]:
                 roof_spec.type,
                 pitch,
                 over,
-                "x" if sk.W >= sk.D else "y",
+                ridge,
                 0.0,
+                high_side=high,
             )
         )
         if sk.has_wing:
@@ -2531,8 +2678,9 @@ def _roofs(ctx: _Context, levels: list[Level]) -> list[Element]:
                     roof_spec.type,
                     pitch,
                     over,
-                    "y" if wy1 - wy0 >= x1 - x0 + 2 * e else "x",
+                    "x" if shed else ("y" if wy1 - wy0 >= x1 - x0 + 2 * e else "x"),
                     0.0,
+                    high_side="N" if shed else None,  # rising away from the main bar
                 )
             )
     if ctx.plan.garage is not None:
@@ -2569,6 +2717,10 @@ def _roof(
     overhang: float,
     ridge: Literal["x", "y"],
     parapet: float,
+    *,
+    high_side: Literal["N", "S", "E", "W"] | None = None,
+    thickness: float | None = None,
+    fascia: str | None = None,
 ) -> Roof:
     pts = [(rnd(x), rnd(y)) for x, y in outline]
     (ox, oy), rel = _polygon_rel(pts)
@@ -2579,16 +2731,43 @@ def _roof(
         level_id=level,
         position=Vec3(x=ox, y=oy, z=z),
         rotation=Rotation(),
-        material_id=ctx.config.roof_materials[roof_type],
+        material_id=(
+            ctx.config.roof_coverings[ctx.spec.style.roof.covering]
+            if roof_type != RoofType.FLAT and ctx.spec.style.roof.covering is not None
+            else ctx.config.roof_materials[roof_type]
+        ),
         relationships=[],
         origin=Origin.GENERATED,
         semantic_key=key,
-        dimensions=RoofDimensions(thickness=ctx.config.roof_thickness, overhang=overhang),
+        dimensions=RoofDimensions(
+            thickness=thickness if thickness is not None else ctx.config.roof_thickness,
+            overhang=overhang,
+        ),
         properties=RoofProperties(
             roof_type=roof_type,
             outline=rel,
             pitch_deg=pitch,
             ridge_axis=ridge,
             parapet_height=rnd(parapet),
+            high_side=high_side,
+            fascia_material_id=fascia,
         ),
     )
+
+
+def _shed_high_side(
+    spec: BuildingSpecification, ridge: Literal["x", "y"]
+) -> Literal["N", "S", "E", "W"]:
+    """A mono-pitch roof rises toward the facade the design emphasises (the view: large
+    windows), else toward the garden (north) — the tall side is the glazed one."""
+    windows = spec.design.windows if spec.design is not None else None
+    sides: dict[str, Literal["N", "S", "E", "W"]] = {
+        "rear": "N",
+        "front": "S",
+        "left": "W",
+        "right": "E",
+    }
+    if windows is not None:
+        for facade in windows.preferred_facades:
+            return sides[str(facade)]
+    return "N" if ridge == "x" else "E"

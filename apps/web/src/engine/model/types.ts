@@ -1,6 +1,8 @@
 // Engine-facing aliases over the GENERATED building-model types (@buildai/schema).
 import type {
   BuildingModel,
+  Chimney,
+  Column,
   Door,
   Furniture,
   Layer,
@@ -18,6 +20,8 @@ import type {
 
 export type {
   BuildingModel,
+  Chimney,
+  Column,
   Door,
   Furniture,
   Layer,

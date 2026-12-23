@@ -71,7 +71,19 @@ class KnowledgeRegistry:
     sources: Mapping[str, Source]
     packs: Mapping[str, LoadedPack]  # by pack ref, sorted
     regions: Mapping[str, RegionProfile]  # by region ref, sorted
+    #: Superseded pack ref -> the active pack that replaces it (manifest `supersedes`).
+    superseded: Mapping[str, str] = field(default_factory=dict)
     _items: dict[str, RegistryItem] = field(default_factory=dict, repr=False)
+
+    def resolve(self, ref: str) -> str:
+        """The active pack ref for `ref` (itself, or the version that supersedes it)."""
+        seen = {ref}
+        while ref in self.superseded:
+            ref = self.superseded[ref]
+            if ref in seen:
+                break
+            seen.add(ref)
+        return ref
 
     def __post_init__(self) -> None:
         for pack in self.packs.values():

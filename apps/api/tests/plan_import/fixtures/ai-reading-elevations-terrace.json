@@ -1,0 +1,249 @@
+{
+  "sheet": {
+    "is_architectural": true,
+    "views": [
+      {
+        "ref": "V1",
+        "kind": "elevation",
+        "title": "Фасад в осях 7-1",
+        "box": {
+          "x0": 0.11,
+          "y0": 0.02,
+          "x1": 0.44,
+          "y1": 0.58
+        },
+        "summary": "Two-storey hipped-roof brick house elevation with a single-storey covered terrace, chimney and dimension axes 7-1 (8580).",
+        "storey_index": null,
+        "main_building": true
+      },
+      {
+        "ref": "V2",
+        "kind": "elevation",
+        "title": "Фасад в осях И-А",
+        "box": {
+          "x0": 0.47,
+          "y0": 0.02,
+          "x1": 0.95,
+          "y1": 0.58
+        },
+        "summary": "Side elevation, axes И-А (14770), showing terrace roof at left, two-storey main block, tall stair window and a canopy at right.",
+        "storey_index": null,
+        "main_building": true
+      },
+      {
+        "ref": "V3",
+        "kind": "render",
+        "title": "Аксонометрия фасада",
+        "box": {
+          "x0": 0.1,
+          "y0": 0.62,
+          "x1": 0.43,
+          "y1": 0.96
+        },
+        "summary": "Axonometric render of the house showing light brick walls, dark hipped roofs, chimney and glazed covered terrace.",
+        "storey_index": null,
+        "main_building": true
+      },
+      {
+        "ref": "V4",
+        "kind": "notes",
+        "title": null,
+        "box": {
+          "x0": 0.54,
+          "y0": 0.84,
+          "x1": 0.99,
+          "y1": 0.98
+        },
+        "summary": "Title block with sheet name, stage П, sheet 07, company Дом да Винчи.",
+        "storey_index": null,
+        "main_building": true
+      }
+    ],
+    "building": {
+      "storeys": 2,
+      "floor_to_floor_m": null,
+      "ceiling_height_m": null,
+      "roof_type": "hip",
+      "roof_pitch_deg": null,
+      "garage": false,
+      "facade_materials": [
+        "brick"
+      ],
+      "roof_material": null,
+      "facts": [
+        "Eaves level +6.300.",
+        "Ridge level +8.811.",
+        "Upper floor level approx. +2.800/+2.635 marks shown.",
+        "Ground floor level +0.075, ground -0.400.",
+        "Overall width in axes 7-1 is 8580 mm.",
+        "Overall length in axes И-А is 14770 mm.",
+        "Chimney top +8.800."
+      ],
+      "plan_front_side": null,
+      "facade_material": "brick",
+      "facade_color": "#d9d3cd",
+      "roof_color": "#4a4a4d",
+      "window_frame_color": "#3a3a3c",
+      "architectural_style": "contemporary",
+      "estimated_width_m": 8.58,
+      "estimated_depth_m": 14.77,
+      "estimated_bedrooms": 4
+    },
+    "elevations": [
+      {
+        "view": "V1",
+        "facade": "front",
+        "storeys": 2,
+        "openings": [
+          {
+            "storey": 1,
+            "kind": "window",
+            "span": {
+              "u0": 0.14,
+              "u1": 0.36
+            }
+          },
+          {
+            "storey": 1,
+            "kind": "window",
+            "span": {
+              "u0": 0.59,
+              "u1": 0.79
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "door",
+            "span": {
+              "u0": 0.42,
+              "u1": 0.52
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "door",
+            "span": {
+              "u0": 0.59,
+              "u1": 0.81
+            }
+          }
+        ],
+        "garage": null,
+        "garage_storeys": null,
+        "width_m": 8.58,
+        "parts": [
+          {
+            "span": {
+              "u0": 0.0,
+              "u1": 1.0
+            },
+            "storeys": 2,
+            "kind": "enclosed",
+            "use": null,
+            "railing": false
+          },
+          {
+            "span": {
+              "u0": 0.0,
+              "u1": 0.95
+            },
+            "storeys": 1,
+            "kind": "covered_terrace",
+            "use": null,
+            "railing": true
+          }
+        ],
+        "canopies": [],
+        "chimneys": [
+          {
+            "u0": 0.05,
+            "u1": 0.3
+          }
+        ]
+      },
+      {
+        "view": "V2",
+        "facade": "right",
+        "storeys": 2,
+        "openings": [
+          {
+            "storey": 0,
+            "kind": "door",
+            "span": {
+              "u0": 0.09,
+              "u1": 0.15
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "door",
+            "span": {
+              "u0": 0.41,
+              "u1": 0.47
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "tall_window",
+            "span": {
+              "u0": 0.57,
+              "u1": 0.62
+            }
+          }
+        ],
+        "garage": null,
+        "garage_storeys": null,
+        "width_m": 14.77,
+        "parts": [
+          {
+            "span": {
+              "u0": 0.0,
+              "u1": 0.23
+            },
+            "storeys": 1,
+            "kind": "covered_terrace",
+            "use": null,
+            "railing": true
+          },
+          {
+            "span": {
+              "u0": 0.23,
+              "u1": 0.87
+            },
+            "storeys": 2,
+            "kind": "enclosed",
+            "use": null,
+            "railing": false
+          },
+          {
+            "span": {
+              "u0": 0.87,
+              "u1": 1.0
+            },
+            "storeys": 2,
+            "kind": "enclosed",
+            "use": null,
+            "railing": false
+          }
+        ],
+        "canopies": [
+          {
+            "storey": 0,
+            "span": {
+              "u0": 0.86,
+              "u1": 1.0
+            }
+          }
+        ],
+        "chimneys": []
+      }
+    ],
+    "notes": [
+      "No floor plan on this sheet; dimensions taken from axes on elevations.",
+      "Facade 7-1 is labelled front by default; with its terrace and large glazed doors it may actually be the garden/rear side.",
+      "Tall stair window in V2 crosses the floor line; lower part is a dark panel."
+    ]
+  },
+  "plans": [],
+  "notes": []
+}

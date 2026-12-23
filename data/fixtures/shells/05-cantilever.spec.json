@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Modern house with a cantilevered upper storey",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "ground",
+        "x_m": 0,
+        "y_m": 2,
+        "width_m": 10,
+        "depth_m": 8,
+        "storeys": 1,
+        "roof": {
+          "type": "flat"
+        }
+      },
+      {
+        "key": "upper",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 10,
+        "depth_m": 10,
+        "storeys": 1,
+        "base_storey": 1,
+        "roof": {
+          "type": "shed",
+          "high_side": "front"
+        }
+      }
+    ],
+    "faces": [
+      {
+        "volume": "upper",
+        "facades": [
+          "front"
+        ],
+        "openings": "ribbon",
+        "skin": "dark_metal"
+      }
+    ]
+  }
+}

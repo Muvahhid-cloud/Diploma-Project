@@ -128,6 +128,26 @@ async def test_structured_output_request_shape() -> None:
     assert "tools" not in body and "temperature" not in body
 
 
+async def test_other_openai_compatible_endpoints_get_only_standard_fields() -> None:
+    """Google's Gemini endpoint (and Ollama) reject OpenRouter's own fields with HTTP 400
+    (found 2026-12-23): usage, provider routing, reasoning and cache hints go to OpenRouter only."""
+    rec = Recorder(ok(completion(json.dumps(valid_draft()))))
+    p = OpenRouterProvider(
+        api_key=FAKE_KEY,
+        model="gemini-3.5-flash-lite",
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        effort="high",
+        transport=httpx.MockTransport(rec),
+    )
+    await p.complete_structured(request())
+    sent = rec.requests[0]
+    assert str(sent.url).startswith("https://generativelanguage.googleapis.com/v1beta/openai/")
+    body = json.loads(sent.content)
+    assert set(body) == {"model", "max_tokens", "messages", "response_format", "reasoning_effort"}
+    assert isinstance(body["messages"][0]["content"], str)
+    assert body["reasoning_effort"] == "high"
+
+
 async def test_parses_answer_usage_cost_and_returned_model() -> None:
     draft = valid_draft()
     p, _ = provider(Recorder(ok(completion(json.dumps(draft)))))
@@ -270,6 +290,22 @@ async def test_grammar_rejection_falls_back_to_schema_in_prompt() -> None:
     assert second["messages"][1] == first["messages"][1]
     assert result.data == draft and result.metadata["output_mode"] == "prompt_schema"
     assert p.output_mode == "prompt_schema"
+
+
+async def test_a_schema_refusal_inside_a_200_body_also_falls_back() -> None:
+    """Regression (2026-11-16, drawing-sheet schema): OpenRouter returned HTTP 200 with
+    {"error": {"code": 400, "message": "Schema is too complex."}}; the fallback did not run and
+    the import failed with "AI generation is temporarily unavailable"."""
+    draft = valid_draft()
+    refused = httpx.Response(
+        200, json={"error": {"code": 400, "message": "Schema is too complex."}}
+    )
+    rec = Recorder(refused, ok(completion(json.dumps(draft))))
+    p, _ = provider(rec)
+    result = await p.complete_structured(request())
+    assert len(rec.requests) == 2
+    assert "response_format" not in json.loads(rec.requests[1].content)
+    assert result.data == draft and p.output_mode == "prompt_schema"
 
 
 async def test_fallback_is_remembered_for_later_calls() -> None:

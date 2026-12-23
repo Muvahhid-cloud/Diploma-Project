@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "source": "AI-generated six-view sheet (front, rear, left, right, aerial, perspective) of a Scandinavian two-storey house with a steep black standing-seam gable roof whose gable end faces the street, black vertical board walls with light wood trim, floor-to-ceiling ground-floor glazing, and a flat-roofed annex on the front right holding a dark garage door and a wood-lined covered entrance; the aerial and right views are not fully consistent with the front.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["gable"],
+    "main_ridge": "across_street",
+    "roof_types": ["gable", "flat"],
+    "roof_volumes": {"min": 2},
+    "garage": true,
+    "garage_door_facade": "front",
+    "garage_under_upper": false,
+    "entrance_facade": "front",
+    "porch": true,
+    "skins": [
+      {"facade": "front", "storey": 1, "any_of": ["cladding_metal_dark", "cladding_timber", "concrete_panel_graphite"]},
+      {"facade": "left", "any_of": ["cladding_metal_dark", "cladding_timber", "concrete_panel_graphite"]}
+    ],
+    "floor_glass": [0],
+    "windows_min": {"front": 3, "rear": 2, "left": 4}
+  }
+}

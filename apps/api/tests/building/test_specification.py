@@ -17,7 +17,7 @@ def base() -> dict[str, Any]:
 
 def test_defaults_are_applied() -> None:
     s = BuildingSpecification.model_validate(base())
-    assert s.schema_version == "1.2.0"
+    assert s.schema_version == "1.6.0"
     assert s.building_type == "single_family_house"
     assert s.targets.floor_to_floor_height_m == 3.0
     assert s.targets.gross_floor_area_m2 is None

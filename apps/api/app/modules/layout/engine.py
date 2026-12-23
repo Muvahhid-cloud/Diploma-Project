@@ -22,6 +22,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
 from app.modules.building.design import (
+    DesignRecord,
     DesignSystemSnapshot,
     effective_design,
     resolve_facade_preferences,
@@ -40,8 +41,11 @@ from app.modules.building.validation import errors, validate_model
 from app.modules.layout.build import BuildError, build_model, facade_zones
 from app.modules.layout.config import DEFAULT_CONFIG, LayoutConfig
 from app.modules.layout.constraints import opening_fit_issues
+from app.modules.layout.details import apply_details
+from app.modules.layout.garage import integrate_garage
+from app.modules.layout.massing import apply_massing
 from app.modules.layout.patterns import AppliedPattern, select_patterns
-from app.modules.layout.plan import Candidate, StairDesign, snap
+from app.modules.layout.plan import Candidate, StairDesign, rnd, snap
 from app.modules.layout.planner import (
     WING_SKELETONS,
     PlanningError,
@@ -53,13 +57,18 @@ from app.modules.layout.planner import (
     unmet_pairs,
 )
 from app.modules.layout.program import Program, expand_program
+from app.modules.layout.projections import apply_projections
 from app.modules.layout.regions import build_regions
+from app.modules.layout.rightsizing import right_size_rooms
+from app.modules.layout.roofs import apply_roofs
+from app.modules.layout.shell import ShellError, build_shell
 from app.modules.layout.topology import (
     MEASURED,
     SHAPE_NAMES,
     TopologyChoice,
     choose_topologies,
 )
+from app.modules.layout.treatments import apply_treatments
 from app.modules.layout.types import TypeSetError, config_with_types
 from app.modules.rules.profile import BuildingRulesProfile
 
@@ -136,6 +145,36 @@ class LayoutResult:
     topology: TopologyReport | None = None
 
 
+def _shell_layout(
+    spec: BuildingSpecification,
+    profile: BuildingRulesProfile,
+    config: LayoutConfig,
+    id_namespace: uuid.UUID,
+    seed: int,
+    previous_ids: Mapping[str, uuid.UUID] | None,
+    material_ids: Iterable[str] | None,
+    design: DesignRecord | None,
+) -> LayoutResult:
+    """Shell-first (spec 1.6.0, layout/shell.py): the outside shell decides the house; the
+    rooms are fitted into it in S3. A shell that cannot be built is a user-fixable
+    LAYOUT_INFEASIBLE whose issues say why (LAYOUT_SHELL_INVALID)."""
+    try:
+        built = build_shell(
+            spec,
+            profile,
+            config,
+            id_namespace=id_namespace,
+            seed=seed,
+            previous_ids=previous_ids,
+            material_ids=material_ids,
+            design=design,
+        )
+    except ShellError as exc:
+        code = "LAYOUT_INFEASIBLE" if exc.code == "LAYOUT_SHELL_INVALID" else exc.code
+        raise LayoutError(code, exc.message, exc.issues) from exc
+    return LayoutResult(model=built.model, warnings=built.warnings, notes=built.notes)
+
+
 def _circulation(
     gfa: float, storeys: int, stair: StairDesign | None, config: LayoutConfig
 ) -> float:
@@ -191,6 +230,10 @@ def generate_layout(
     `patterns` is the layout-pattern library (soft heuristics; None = no pattern guidance)."""
     notes: list[str] = []
     design = effective_design(spec, design_system)
+    if spec.shell is not None:
+        return _shell_layout(
+            spec, profile, config, id_namespace, seed, previous_ids, material_ids, design
+        )
     try:
         # Types replace the matching design defaults; geometry code reads the config as before.
         config = config_with_types(config, type_set)
@@ -226,6 +269,22 @@ def generate_layout(
             f"No floor area was given; {gfa:.0f} m² was derived from the room program "
             "(rooms plus entrance hall, corridors and stairs)"
         )
+    composition = spec.design.composition
+    main_size = (
+        (composition.main.width_m, composition.main.depth_m)
+        if composition is not None and composition.main is not None
+        else None
+    )
+    if main_size is not None:
+        # The main volume's size sets the floor plate (1.4.0, N4): the stated size wins over a
+        # floor area that does not match it, and the difference is said.
+        plate = main_size[0] * main_size[1]
+        if abs(plate * storeys - gfa) / gfa > 0.1:
+            notes.append(
+                f"The main volume {main_size[0]:g} x {main_size[1]:g} m sets the floor area: "
+                f"{plate * storeys:.0f} m² over {storeys} storey(s) instead of {gfa:.0f} m²"
+            )
+        gfa = plate * storeys
     floor_area = gfa / storeys
 
     # Estimated room capacity of the whole house (footprint minus corridor, core, hall).
@@ -241,14 +300,19 @@ def generate_layout(
             "requested floor area"
         )
 
+    # Footprint limits (targets.max_footprint_*) are measured on the wall axes, like the
+    # planner's footprints. A plot holds the outer faces of the walls, so the buildable part of
+    # it is one exterior wall thickness smaller on the axes (layout@1.16.0; before, a house
+    # filling its plot overstepped it by half a wall on each side).
     site = spec.site
     max_w = spec.targets.max_footprint_width_m
     max_d = spec.targets.max_footprint_depth_m
+    t_ext = config.exterior_wall_thickness
     if site is not None and site.plot_width_m is not None:
-        buildable = site.plot_width_m - 2 * site.setback_side_m
+        buildable = rnd(site.plot_width_m - 2 * site.setback_side_m - t_ext)
         max_w = buildable if max_w is None else min(max_w, buildable)
     if site is not None and site.plot_depth_m is not None:
-        buildable = site.plot_depth_m - site.setback_front_m - site.setback_rear_m
+        buildable = rnd(site.plot_depth_m - site.setback_front_m - site.setback_rear_m - t_ext)
         max_d = buildable if max_d is None else min(max_d, buildable)
     garage = spec.features.garage
     garage_w = (
@@ -318,6 +382,7 @@ def generate_layout(
         wishes=wishes,
         guidance=guidance,
         topologies=choice.topologies,
+        preferred_size=main_size,
     )
     try:
         candidates = search(inp, config, seed)
@@ -406,6 +471,76 @@ def generate_layout(
     if config.facade_bays:
         best = _on_bays(best, inp, config, build, valid, program, spec, gfa)
     cand, model = best.candidate, best.model
+    # Room glazing, own entrances and frame finishes the spec asks for (1.3.0): applied to
+    # the chosen model only, each kept only if it stays valid and rules-clean.
+    # Offset volumes first (they move facades), then the room treatments on the final facades.
+    sized = right_size_rooms(model, profile, config, materials=materials, id_namespace=id_namespace)
+    # An integrated garage (spec 1.5.0): the upper storeys move out over it.
+    integrated = integrate_garage(
+        sized.model, spec, profile, config, materials=materials, id_namespace=id_namespace
+    )
+    sized.model = integrated.model
+    sized.notes += integrated.notes
+    massed = apply_massing(
+        sized.model, spec, profile, config, materials=materials, id_namespace=id_namespace
+    )
+    if massed.warnings and config.massing_alternatives > 0:
+        # layout@1.17.0: offset volumes are applied after the plan is chosen, so the chosen plan
+        # may not allow them (a narrow end room where a set-back cuts in). The next valid plans,
+        # in rank order (and a few more, built now), are tried; the best-ranked one that builds
+        # more of the requested volumes is kept — never one that fails a MUST requirement.
+        for c in rest[: config.massing_alternatives]:
+            if all(b.candidate.order != c.order for b in valid):
+                build(c)
+                built += 1
+        switched = False
+        others = sorted(
+            (b for b in valid if b is not best and b.evaluation.hard_ok),
+            key=lambda b: _rank(b, preferred),
+        )
+        for alt in others:
+            alt_sized = right_size_rooms(
+                alt.model, profile, config, materials=materials, id_namespace=id_namespace
+            )
+            alt_sized.model = integrate_garage(
+                alt_sized.model,
+                spec,
+                profile,
+                config,
+                materials=materials,
+                id_namespace=id_namespace,
+            ).model
+            alt_massed = apply_massing(
+                alt_sized.model,
+                spec,
+                profile,
+                config,
+                materials=materials,
+                id_namespace=id_namespace,
+            )
+            if len(alt_massed.warnings) < len(massed.warnings):
+                switched = True
+                best, sized, massed = alt, alt_sized, alt_massed
+                cand = alt.candidate
+                if not massed.warnings:
+                    break
+        if switched:
+            notes.append(
+                "A different plan was chosen so the requested offset volumes could be built "
+                "(the first-ranked plan would not allow them)."
+            )
+    # Projections (spec 1.5.0): a stretch of a facade brought forward with its own roof.
+    projected = apply_projections(
+        massed.model, spec, profile, config, materials=materials, id_namespace=id_namespace
+    )
+    treated = apply_treatments(
+        projected.model, spec, profile, config, materials=materials, id_namespace=id_namespace
+    )
+    # One roof per volume (spec 1.5.0): on the final facades, each kept only if valid.
+    roofed = apply_roofs(treated.model, spec, profile, config, materials=materials)
+    # Facade details (spec 1.5.0): base band and gable cladding, on the final roofs.
+    detailed = apply_details(roofed.model, spec, profile, config, materials=materials)
+    model = detailed.model
     topology = _topology_report(choice, best, valid, by_topology, inp, config)
     notes.append(f"Footprint: {topology.generated.replace('_', '-')} — {topology.explanation}")
     system = design.design_system if design is not None else None
@@ -432,6 +567,17 @@ def generate_layout(
                 f"generated: {topology.explanation}",
             )
         )
+    notes += (
+        sized.notes + massed.notes + projected.notes + treated.notes + roofed.notes + detailed.notes
+    )
+    warnings += (
+        integrated.warnings
+        + massed.warnings
+        + projected.warnings
+        + treated.warnings
+        + roofed.warnings
+        + detailed.warnings
+    )
     warnings += _orientation(model, program, spec)
     warnings += [i for i in best.issues if i.severity == "warning"]
     return LayoutResult(
@@ -718,6 +864,19 @@ def _orientation(
     return out
 
 
+def _plot_reason(spec: BuildingSpecification, width: float, *, grew: bool) -> str:
+    """Why a house on a narrow plot came out larger than asked: the plot's width is used up,
+    so the footprint can only grow in depth."""
+    site = spec.site
+    plot = site.plot_width_m if site is not None else None
+    if not grew or site is None or plot is None or width < plot - 2 * site.setback_side_m - 0.5:
+        return ""
+    return (
+        f", on a plot {plot:.1f} m wide; the stair, a corridor and the rooms at their minimum "
+        "sizes need that depth"
+    )
+
+
 def _deviations(
     cand: Candidate,
     program: Program,
@@ -761,7 +920,9 @@ def _deviations(
                 severity="warning",
                 code="LAYOUT_GFA_DEVIATION",
                 path="/targets/gross_floor_area_m2",
-                message=f"Gross floor area is {actual_gfa:.0f} m² instead of {gfa:.0f} m²",
+                message=f"Gross floor area is {actual_gfa:.0f} m² instead of {gfa:.0f} m²: "
+                f"{spec.targets.storeys} x {cand.skeleton.W:.1f} x {cand.skeleton.D:.1f} m"
+                + _plot_reason(spec, cand.skeleton.W, grew=actual_gfa > gfa),
             )
         )
     for kind, a, b in unmet_pairs(cand.levels, program):

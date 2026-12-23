@@ -1,6 +1,7 @@
 "use client";
 
 import { ContactShadows, Environment, Grid } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import { Component, type ReactNode, Suspense, useEffect, useMemo } from "react";
 import {
   BackSide,
@@ -13,13 +14,13 @@ import {
   Vector3,
 } from "three";
 
-import { SITE_GROUND_MATERIAL } from "@/engine/materials/library";
+import { materialPreset, SITE_GROUND_MATERIAL } from "@/engine/materials/library";
 import { materialCache } from "@/engine/materials/material-cache";
 import { modelToWorld } from "@/engine/math/coords";
 import { groundDiscGeometry, siteRadius } from "@/engine/scene/site";
 import { useViewerStore } from "@/stores/viewer-store";
 
-import { RENDER } from "./render-settings";
+import { DUSK, RENDER } from "./render-settings";
 
 // Environment (not part of the BuildingModel): image-based lighting from a local HDRI, the sun
 // with soft shadows, contact shadows, a textured site ground, a neutral sky and the optional
@@ -34,6 +35,10 @@ export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
   // cast its full shadow, so sun and contact shadows are switched off while a section is active.
   const sectioned = useViewerStore((s) => s.section.enabled);
   const showGrid = useViewerStore((s) => s.showGrid);
+  const dusk = useViewerStore((s) => s.dusk);
+  // On-demand rendering: a lighting change alone does not draw a frame.
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [dusk, invalidate]);
   const { center, radius, ground, sunPosition, target, footprint } = useMemo(() => {
     const c = bounds.getCenter(new Vector3());
     const size = bounds.getSize(new Vector3());
@@ -54,16 +59,22 @@ export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
 
   return (
     <>
-      <EnvironmentLighting />
-      <hemisphereLight args={[RENDER.bounce.sky, RENDER.bounce.ground, RENDER.bounce.intensity]} />
+      <EnvironmentLighting dusk={dusk} />
+      <hemisphereLight
+        args={[
+          RENDER.bounce.sky,
+          RENDER.bounce.ground,
+          RENDER.bounce.intensity * (dusk ? DUSK.bounce : 1),
+        ]}
+      />
       <fog attach="fog" args={[RENDER.sky.horizon, ground * 0.35, ground * 0.95]} />
       <primitive object={target} />
       <directionalLight
         castShadow={!sectioned}
         position={sunPosition}
         target={target}
-        color={RENDER.sunColor}
-        intensity={RENDER.sunIntensity}
+        color={dusk ? DUSK.sunColor : RENDER.sunColor}
+        intensity={RENDER.sunIntensity * (dusk ? DUSK.sun : 1)}
         shadow-mapSize={[RENDER.shadowMapSize, RENDER.shadowMapSize]}
         shadow-radius={RENDER.shadowRadius}
         shadow-bias={-0.0004}
@@ -107,7 +118,7 @@ export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
 }
 
 /** HDRI image-based lighting; falls back to a hemisphere light if the file cannot load. */
-function EnvironmentLighting() {
+function EnvironmentLighting({ dusk }: { dusk: boolean }) {
   const h = RENDER.fallbackHemisphere;
   const fallback = <hemisphereLight args={[h.sky, h.ground, h.intensity]} />;
   return (
@@ -115,7 +126,7 @@ function EnvironmentLighting() {
       <Suspense fallback={fallback}>
         <Environment
           files={RENDER.hdriUrl}
-          environmentIntensity={RENDER.environmentIntensity}
+          environmentIntensity={RENDER.environmentIntensity * (dusk ? DUSK.environment : 1)}
           background={false}
         />
       </Suspense>
@@ -136,8 +147,16 @@ class LoadBoundary extends Component<{ fallback: ReactNode; children: ReactNode 
   }
 }
 
-/** Textured grass disc (library material `site_grass`, UVs in meters). */
-function SiteGround({ center, radius }: { center: Vector3; radius: number }) {
+/**
+ * Textured grass disc (library material `site_grass`, UVs in meters). The disc follows the
+ * building, but only in whole texture tiles: when a model replaces the empty site of a live
+ * creation (§25) the ground texture stays where it is instead of jumping.
+ */
+function SiteGround({ center: at, radius }: { center: Vector3; radius: number }) {
+  const center = useMemo(() => {
+    const [tx, ty] = materialPreset(SITE_GROUND_MATERIAL).textures?.tile_size_m ?? [1, 1];
+    return { x: Math.round(at.x / tx) * tx, z: Math.round(at.z / ty) * ty };
+  }, [at]);
   const geometry = useMemo(() => groundDiscGeometry(radius), [radius]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const material = materialCache.get(SITE_GROUND_MATERIAL);

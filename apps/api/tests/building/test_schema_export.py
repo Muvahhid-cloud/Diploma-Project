@@ -38,6 +38,8 @@ def test_schema_covers_every_element_type() -> None:
         "stair",
         "roof",
         "railing",
+        "column",
+        "chimney",
         "furniture",
     }
 

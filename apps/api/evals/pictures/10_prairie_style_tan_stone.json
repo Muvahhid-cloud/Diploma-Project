@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "source": "AI-generated six-view sheet (front, rear, left, right, aerial, perspective) of a two-storey Prairie-style house with low hipped roofs and deep eaves, tan lap siding over a ledgestone base band, a continuous hipped roof skirt between the storeys on the front and left, a front porch on stone-based columns, and a one-storey hip-roofed garage on the right with its door facing the street.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["hip"],
+    "main_ridge": "along_street",
+    "roof_types": ["hip"],
+    "roof_volumes": {"min": 2},
+    "roof_bands": ["front", "left"],
+    "garage": true,
+    "garage_door_facade": "front",
+    "garage_under_upper": false,
+    "entrance_facade": "front",
+    "porch": true,
+    "chimney": false,
+    "plinth": true,
+    "skins": [
+      {"storey": 1, "any_of": ["cladding_timber", "exterior_wall"]}
+    ],
+    "windows_min": {"front": 4, "rear": 4, "left": 5, "right": 3}
+  }
+}

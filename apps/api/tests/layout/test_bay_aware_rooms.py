@@ -26,7 +26,9 @@ from tests.layout.test_facade_grid import aligned_upper_windows
 from tests.layout.test_window_consistency import _openings
 
 NAMES = [p.name for p in SPEC_PATHS]
-STEP1_OFF = DEFAULT_CONFIG.model_copy(update={"window_quick_wins": False})
+STEP1_OFF = DEFAULT_CONFIG.model_copy(
+    update={"window_quick_wins": False, "room_right_sizing": False}
+)
 
 # geometry_sha256 of main at layout@1.14.0 (V6): every V7 switch off reproduces it.
 MAIN_GEOMETRY = {

@@ -46,11 +46,11 @@ const BUSH_SPACING = 2.4;
 export type P2 = [number, number];
 
 export interface SiteStrip {
-  kind: "path" | "driveway";
+  kind: "path" | "driveway" | "parking";
   /** Centre line from the door's facade point to the street edge. */
   points: P2[];
   width: number;
-  /** The door the strip serves. */
+  /** The door the strip serves ("" for a parking area without a garage). */
   doorId: string;
 }
 
@@ -64,12 +64,23 @@ export interface SitePlant {
   rotation: number;
 }
 
+/** A ground light washing the facade (design.site.facade_uplights, 1.4.0). */
+export interface SiteUplight {
+  x: number;
+  y: number;
+  /** Unit outward direction of the facade it lights (plan). */
+  out: P2;
+}
+
 export interface SitePlan {
   streetY: number;
   strips: SiteStrip[];
   plants: SitePlant[];
   /** Fence runs along the street edge, split where strips cross. */
   fence: [P2, P2][];
+  /** Pond outline (design.site.pond, 1.4.0), counter-clockwise; null without a pond. */
+  pond: P2[] | null;
+  uplights: SiteUplight[];
 }
 
 /** Stable pseudo-random fraction in [0, 1) for a key (FNV-1a; no global state, no clock). */
@@ -140,10 +151,51 @@ function round(v: number): number {
   return Math.round(v * 1000) / 1000;
 }
 
+/** Pond outline: an organic oval of `w` x `d` around (cx, cy), lobes from a stable hash. */
+function pondOutline(cx: number, cy: number, w: number, d: number, alongX: boolean): P2[] {
+  const n = 40;
+  const out: P2[] = [];
+  const rx = (alongX ? w : d) / 2;
+  const ry = (alongX ? d : w) / 2;
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    const wobble =
+      1 +
+      0.08 * Math.sin(3 * a + hashFraction("pond:a") * 6) +
+      0.05 * Math.sin(5 * a + hashFraction("pond:b") * 6);
+    out.push([round(cx + rx * wobble * Math.cos(a)), round(cy + ry * wobble * Math.sin(a))]);
+  }
+  return out;
+}
+
+/** Uplights every ~3 m along the street and garden facades, clear of doors and strips. */
+function planUplights(bounds: Box3, strips: SiteStrip[], doors: DoorOnFacade[]): SiteUplight[] {
+  const { min, max } = bounds;
+  const out: SiteUplight[] = [];
+  const width = max.x - min.x;
+  const n = Math.max(2, Math.round(width / 3));
+  for (const [y, oy] of [
+    [min.y - 0.35, -1],
+    [max.y + 0.35, 1],
+  ] as const) {
+    for (let i = 0; i < n; i++) {
+      const x = min.x + (width * (i + 0.5)) / n;
+      if (strips.some((st) => distanceToStrip(x, y, st) < 0.4)) continue;
+      if (doors.some((d) => Math.hypot(d.point[0] - x, d.point[1] - y) < d.width / 2 + 0.6))
+        continue;
+      out.push({ x: round(x), y: round(y), out: [0, oy] });
+    }
+  }
+  return out.slice(0, 16);
+}
+
 /** The site around a building. Same model + bounds => identical plan. */
 export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
   const { min, max } = bounds;
-  const streetY = round(min.y - STREET_SETBACK);
+  const site = index.model.design?.site ?? null;
+  // A plot's front setback brings the street closer (never nearer than 4 m).
+  const setback = site?.plot_depth_m ? Math.max(4, site.setback_front_m + 1.5) : STREET_SETBACK;
+  const streetY = round(min.y - setback);
   const strips: SiteStrip[] = [];
   for (const d of doorsOfKind(index, "entrance")) {
     strips.push({
@@ -153,12 +205,27 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
       doorId: d.id,
     });
   }
-  for (const d of doorsOfKind(index, "garage")) {
+  const garages = doorsOfKind(index, "garage");
+  for (const d of garages) {
     strips.push({
       kind: "driveway",
       points: routeToStreet(d, bounds, streetY),
       width: round(d.width + 2 * DRIVEWAY_MARGIN),
       doorId: d.id,
+    });
+  }
+  if (site?.parking && garages.length === 0) {
+    // A parking pad on the street side, at the end of the facade away from the entrance path.
+    const pathX = strips.find((st) => st.kind === "path")?.points[0][0] ?? min.x;
+    const x = pathX - min.x < max.x - pathX ? max.x - 1.75 : min.x + 1.75;
+    strips.push({
+      kind: "parking",
+      points: [
+        [round(x), round(min.y - 0.6)],
+        [round(x), streetY],
+      ],
+      width: 3.5,
+      doorId: "",
     });
   }
 
@@ -169,15 +236,51 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
 
   const plants: SitePlant[] = [];
   // Clear of the facades by more than a crown radius (~2.4 m), so crowns never cut a wall.
+  const pond = site?.pond ?? null;
+  let pondPts: P2[] | null = null;
+  if (pond) {
+    const gap = pond.distance_m;
+    const cx = (min.x + max.x) / 2;
+    const cy = (min.y + max.y) / 2;
+    const [px, py, alongX] =
+      pond.side === "rear"
+        ? [cx, max.y + gap + pond.depth_m / 2, true]
+        : pond.side === "front"
+          ? [cx, min.y - gap - pond.depth_m / 2, true]
+          : pond.side === "left"
+            ? [min.x - gap - pond.depth_m / 2, cy, false]
+            : [max.x + gap + pond.depth_m / 2, cy, false];
+    pondPts = pondOutline(px, py, pond.width_m, pond.depth_m, alongX);
+  }
+  const inPond = (x: number, y: number, clearance: number) => {
+    if (!pondPts) return false;
+    const xs = pondPts.map((q) => q[0]);
+    const ys = pondPts.map((q) => q[1]);
+    return (
+      x > Math.min(...xs) - clearance &&
+      x < Math.max(...xs) + clearance &&
+      y > Math.min(...ys) - clearance &&
+      y < Math.max(...ys) + clearance
+    );
+  };
   const treeSlots: P2[] = [
     [min.x - 4.2, min.y - 4.0],
     [max.x + 4.6, min.y - 4.4],
     [min.x - 4.0, max.y + 4.6],
     [max.x + 4.4, max.y + 4.0],
+    [min.x - 7.5, (min.y + max.y) / 2],
+    [max.x + 7.5, (min.y + max.y) / 2 + 1],
+    [min.x - 9.0, max.y + 9.0],
+    [max.x + 9.0, max.y + 8.0],
   ];
+  const wanted = site?.trees ?? 4;
+  let placed = 0;
   treeSlots.forEach(([x, y], slot) => {
+    if (placed >= wanted) return;
+    if (inPond(x, y, 2.5)) return;
     if (!free(x, y, TREE_CLEARANCE, 3.5)) return;
     const f = hashFraction(`tree:${slot}`);
+    placed += 1;
     plants.push({
       kind: "tree",
       slot,
@@ -228,7 +331,37 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
       [cursor, fy],
       [x1, fy],
     ]);
-  return { streetY, strips, plants, fence };
+  const uplights = site?.facade_uplights
+    ? planUplights(bounds, strips, doorsOfKind(index, "entrance"))
+    : [];
+  return { streetY, strips, plants, fence, pond: pondPts, uplights };
+}
+
+const WATER_TOP = -0.03; // just above the ground disc (GROUND_Y = -0.05)
+
+/** Pond geometry (model space): the water surface and a low grassy bank ring. */
+export function buildPondMesh(outline: P2[]): BuiltMesh {
+  const mb = new MeshBuilder();
+  const pts = outline.map(([x, y]) => new Vector2(x, y));
+  mb.prism(pts, [], WATER_TOP - 0.02, WATER_TOP, {
+    top: "water",
+    bottom: "water",
+    side: "site_grass",
+  });
+  const cx = outline.reduce((a, q) => a + q[0], 0) / outline.length;
+  const cy = outline.reduce((a, q) => a + q[1], 0) / outline.length;
+  const ring = outline.map(([x, y]) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy) || 1;
+    return new Vector2(x + (dx / r) * 0.6, y + (dy / r) * 0.6);
+  });
+  mb.prism(ring, [pts], WATER_TOP - 0.02, WATER_TOP + 0.01, {
+    top: "site_grass",
+    bottom: "site_grass",
+    side: "site_grass",
+  });
+  return mb.build();
 }
 
 const STRIP_TOP = -0.015; // a little above the ground disc (GROUND_Y = -0.05), below the FFL
@@ -269,6 +402,10 @@ export function buildSiteMesh(plan: SitePlan): BuiltMesh {
       const top = STRIP_TOP - i * 0.001;
       mb.prism(outline, [], top - 0.04, top, paving);
     }
+  }
+  for (const u of plan.uplights) {
+    // A small matte black ground fixture (the light itself is drawn by the viewer).
+    mb.box([0.14, 0.14, 0.08], [u.x, u.y, STRIP_TOP + 0.04], "metal_black");
   }
   for (const [[ax, ay], [bx]] of plan.fence) {
     const len = bx - ax;

@@ -11,7 +11,7 @@ import {
   generatedTModelJson,
 } from "../test-fixtures";
 import { buildScene } from "./build-scene";
-import { buildSiteMesh, groundDiscGeometry, planSite, siteRadius } from "./site";
+import { buildPondMesh, buildSiteMesh, groundDiscGeometry, planSite, siteRadius } from "./site";
 
 describe("site ground", () => {
   it("has UVs in meters (equal to the local position)", () => {
@@ -154,5 +154,69 @@ describe("site plan (V2)", () => {
       const dUv = Math.hypot(uv.getX(i) - uv.getX(i + 1), uv.getY(i) - uv.getY(i + 1));
       expect(dUv).toBeCloseTo(dPos, 4);
     }
+  });
+});
+
+describe("site from the design record (1.4.0)", () => {
+  function withSite(site: NonNullable<ReturnType<typeof generatedModelJson>["design"]>["site"]) {
+    const doc = structuredClone(generatedModelJson());
+    doc.design = {
+      design_system: null,
+      facade_color: null,
+      windows: null,
+      face_colors: null,
+      ...(doc.design ?? {}),
+      site,
+    };
+    const index = parseBuildingModel(doc);
+    const scene = buildScene(index);
+    return { plan: planSite(index, scene.bounds), bounds: scene.bounds };
+  }
+
+  it("puts the pond on the asked side at the asked distance, with no tree in it", () => {
+    const { plan, bounds } = withSite({
+      plot_width_m: 30,
+      plot_depth_m: 50,
+      setback_front_m: 2.5,
+      pond: { side: "rear", distance_m: 18, width_m: 10, depth_m: 7 },
+      parking: false,
+      trees: 3,
+      facade_uplights: false,
+    });
+    expect(plan.pond).not.toBeNull();
+    const ys = plan.pond!.map((p) => p[1]);
+    expect(Math.min(...ys)).toBeGreaterThan(bounds.max.y + 18 - 1.2); // organic edge, ~18 m
+    expect(plan.plants.filter((p) => p.kind === "tree")).toHaveLength(3);
+    expect(buildPondMesh(plan.pond!).materials).toContain("water");
+  });
+
+  it("adds a parking area without a garage and uplights clear of the entrance", () => {
+    const { plan } = withSite({
+      plot_width_m: null,
+      plot_depth_m: null,
+      setback_front_m: 0,
+      pond: null,
+      parking: true,
+      trees: null,
+      facade_uplights: true,
+    });
+    const hasGarage = plan.strips.some((s) => s.kind === "driveway");
+    expect(plan.strips.some((s) => s.kind === "parking")).toBe(!hasGarage);
+    expect(plan.uplights.length).toBeGreaterThan(0);
+    for (const u of plan.uplights) {
+      for (const s of plan.strips.filter((x) => x.kind === "path")) {
+        expect(Math.hypot(u.x - s.points[0][0], u.y - s.points[0][1])).toBeGreaterThan(0.5);
+      }
+    }
+    expect(buildSiteMesh(plan).materials).toContain("metal_black");
+  });
+
+  it("is unchanged for models without a site record", () => {
+    const index = parseBuildingModel(generatedModelJson());
+    const scene = buildScene(index);
+    const plan = planSite(index, scene.bounds);
+    expect(plan.pond).toBeNull();
+    expect(plan.uplights).toEqual([]);
+    expect(plan.plants.filter((p) => p.kind === "tree").length).toBeLessThanOrEqual(4);
   });
 });

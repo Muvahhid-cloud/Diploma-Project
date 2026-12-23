@@ -104,6 +104,8 @@ L_WING_RATIO_WEIGHT = 3.0  # per unit of wing length / main width outside config
 # grow when the corridor shrinks (the floor area is fixed), which the area terms would
 # otherwise count against the shorter corridor.
 L_CIRCULATION_WEIGHT = 12.0
+# Per unit of relative deviation from a requested main-volume size (1.4.0 composition.main).
+PREFERRED_SIZE_WEIGHT = 6.0
 
 
 class PlanningError(Exception):
@@ -131,15 +133,16 @@ def design_stair(
             ],
         )
     riser = floor_to_floor / risers
-    tread = round(config.stair_comfort_target - 2 * riser, 3)
-    tread = min(max(tread, s.tread_m.min), s.tread_m.max)
-    comfort = 2 * riser + tread
-    if comfort < s.comfort_rule.min:
-        tread = min(s.tread_m.max, round(s.comfort_rule.min - 2 * riser + 0.0005, 3))
-    elif comfort > s.comfort_rule.max:
-        tread = max(s.tread_m.min, round(s.comfort_rule.max - 2 * riser - 0.0005, 3))
+    tread = _tread(riser, profile, config)
     width = max(config.stair_width, s.min_width_m)
     lane = snap_up(width + 2 * config.stair_clearance + config.interior_wall_thickness, config.grid)
+    # Half turn (layout@1.17.0): an even number of risers, so both flights are equal and the
+    # second arrives level with the first one's start, then half of them up to a landing as
+    # deep as the profile asks and at least as deep as a flight is wide, and back.
+    turn_risers = risers + risers % 2
+    turn_riser = floor_to_floor / turn_risers
+    turn_tread = _tread(turn_riser, profile, config)
+    landing = snap_up(max(s.landing_min_depth_m, width), config.grid)
     return StairDesign(
         risers=risers,
         riser=riser,
@@ -147,7 +150,25 @@ def design_stair(
         run=rnd((risers - 1) * tread),
         width=width,
         lane_width=lane,
+        turn_run=rnd((turn_risers // 2 - 1) * turn_tread + landing),
+        turn_landing=landing,
+        turn_risers=turn_risers,
+        turn_riser=turn_riser,
+        turn_tread=turn_tread,
     )
+
+
+def _tread(riser: float, profile: BuildingRulesProfile, config: LayoutConfig) -> float:
+    """The comfortable tread for `riser`, inside the profile's tread range and 2R+T rule."""
+    s = profile.stairs
+    tread = round(config.stair_comfort_target - 2 * riser, 3)
+    tread = min(max(tread, s.tread_m.min), s.tread_m.max)
+    comfort = 2 * riser + tread
+    if comfort < s.comfort_rule.min:
+        tread = min(s.tread_m.max, round(s.comfort_rule.min - 2 * riser + 0.0005, 3))
+    elif comfort > s.comfort_rule.max:
+        tread = max(s.tread_m.min, round(s.comfort_rule.max - 2 * riser - 0.0005, 3))
+    return tread
 
 
 # --- levels -----------------------------------------------------------------------------------
@@ -1127,6 +1148,7 @@ def score_candidate(
     target_floor_area: float,
     zoning: Zoning,
     wing_ratio: tuple[float, float] | None = None,
+    preferred: tuple[float, float] | None = None,
 ) -> tuple[float, dict[str, float]]:
     areas: dict[str, float] = {}
     penalty = 0.0
@@ -1159,7 +1181,12 @@ def score_candidate(
         penalty += pair_weight(program, kind, a, b)
     penalty += _separation_penalty(levels, program, zoning)
     aspect = sk.W / sk.D
-    penalty += 0.5 * max(0.0, aspect - 2.0) + 0.8 * max(0.0, 1 / aspect - 1.1)
+    if preferred is not None:
+        # A requested main-volume size (1.4.0 composition.main) replaces the default proportions.
+        w, d = preferred
+        penalty += PREFERRED_SIZE_WEIGHT * (abs(sk.W - w) / w + abs(sk.D - d) / d)
+    else:
+        penalty += 0.5 * max(0.0, aspect - 2.0) + 0.8 * max(0.0, 1 / aspect - 1.1)
     if zoning.guidance.aspect is not None:
         low, high = zoning.guidance.aspect
         penalty += PATTERN_ASPECT_WEIGHT * max(0.0, low - aspect, aspect - high)
@@ -1413,14 +1440,32 @@ class SearchInput:
     guidance: PatternGuidance = NO_GUIDANCE  # applicable layout patterns (soft)
     # Footprint topologies to search (layout/topology.py): "rect" and/or "l".
     topologies: tuple[str, ...] = ("rect",)
+    # Main-volume size asked for (spec 1.4.0 composition.main), wall axes; None = free.
+    preferred_size: tuple[float, float] | None = None
 
 
-def skeletons(inp: SearchInput, config: LayoutConfig, reasons: list[str]) -> list[Skeleton]:
+def skeletons(
+    inp: SearchInput,
+    config: LayoutConfig,
+    reasons: list[str],
+    *,
+    deepen: bool = False,
+    core: Literal["straight", "half_turn"] = "straight",
+) -> list[Skeleton]:
+    """Rectangular skeletons. `deepen` (a fallback, seeded after everything else): footprints
+    the room program makes too shallow for the stair band, a corridor and a garden band are
+    deepened to fit them (same area, narrower) instead of being rejected — small two-storey
+    houses whose straight stair needs a deep street band.
+
+    `core="half_turn"` (layout@1.17.0, docs/3d-engine.md §16.20): a stacked half-turn stair in
+    two lanes on every storey; the street band need only hold the flight and its landing, about
+    half the straight flight, so narrow and small houses keep their size."""
     spec = inp.spec
     storeys = spec.targets.storeys
     g = config.grid
     area = inp.floor_area_per_storey
-    lanes = storeys - 1
+    turn = core == "half_turn" and inp.stair is not None and storeys > 1
+    lanes = 2 if turn else storeys - 1
     lane_w = inp.stair.lane_width if inp.stair else 0.0
     core_w = lanes * lane_w
     hall_widths = [config.entrance_hall_width]
@@ -1428,16 +1473,44 @@ def skeletons(inp: SearchInput, config: LayoutConfig, reasons: list[str]) -> lis
         hall_widths.append(config.compact_hall_width)
     t_ext = config.exterior_wall_thickness
     ds_min = config.min_band_depth
-    if inp.stair is not None:
+    if inp.stair is not None and turn:  # starts and arrives at the corridor
+        ds_min = max(ds_min, snap_up(t_ext / 2 + inp.stair.turn_run, g))
+    elif inp.stair is not None:
         ds_min = max(
             ds_min,
             snap_up(t_ext / 2 + inp.stair.run + inp.landing_depth, g),
         )
     out: list[Skeleton] = []
     seen: set[tuple[float, ...]] = set()
+    variants: list[tuple[float, float]] = []
     for aspect, scale in itertools.product(config.footprint_aspects, config.footprint_area_scales):
         width = snap(math.sqrt(area * scale * aspect), g)
         depth = snap(area * scale / width, g)
+        if not deepen:
+            variants.append((width, depth))
+            if turn and inp.max_width is not None:
+                # A narrow plot: its full width, as shallow as the bands allow (§16.20).
+                wide = snap(inp.max_width - inp.garage_width, g)
+                shallow = snap_up(ds_min + config.corridor_width + config.min_band_depth, g)
+                deep = max(snap(area * scale / wide, g), shallow)
+                for extra in config.half_turn_extra_depths:  # rooms deeper than one band
+                    variants.append((wide, rnd(deep + extra)))
+            continue
+        for garden in (config.min_band_depth, ds_min):
+            deep = snap_up(ds_min + config.corridor_width + garden, g)
+            if deep <= depth + EPS:
+                continue  # already deep enough: the regular skeletons have it
+            wide = max(snap(area * scale / deep, g), snap_up(deep * 0.8, g))
+            if inp.max_width is not None:  # a narrow plot wins over proportions
+                wide = max(
+                    snap(area * scale / deep, g),
+                    min(wide, snap(inp.max_width - inp.garage_width, g)),
+                )
+            variants.append((wide, deep))
+    if inp.preferred_size is not None and not deepen:
+        # The requested size itself, after every proportion-based variant (seeds unchanged).
+        variants.append((snap(inp.preferred_size[0], g), snap(inp.preferred_size[1], g)))
+    for width, depth in dict.fromkeys(variants):
         if inp.max_width is not None and width + inp.garage_width > inp.max_width + EPS:
             reasons.append("footprint wider than the plot allows")
             continue
@@ -1502,6 +1575,7 @@ def skeletons(inp: SearchInput, config: LayoutConfig, reasons: list[str]) -> lis
                             hall_x1=hall[1],
                             hall_side=hall_side,
                             garage_side=garage_side,
+                            core="half_turn" if turn else "straight",
                         )
                     )
     return out
@@ -1772,7 +1846,9 @@ def rebay(cand: Candidate, inp: SearchInput, config: LayoutConfig) -> Candidate 
     if not moved:
         return None
     target = inp.floor_area_per_storey * inp.spec.targets.storeys
-    score, areas = score_candidate(levels, inp.program, sk, target, zoning, config.l_wing_ratio)
+    score, areas = score_candidate(
+        levels, inp.program, sk, target, zoning, config.l_wing_ratio, inp.preferred_size
+    )
     return Candidate(cand.order, sk, levels, score, areas)
 
 
@@ -1864,7 +1940,7 @@ def search(inp: SearchInput, config: LayoutConfig, seed: int) -> list[Candidate]
             if storeys > 1 and config.facade_grid_snap > EPS:
                 levels[0] = _ground_on_upper_grid(sk, levels, orders[0], config, zoning)
             score, areas = score_candidate(
-                levels, inp.program, sk, target, zoning, config.l_wing_ratio
+                levels, inp.program, sk, target, zoning, config.l_wing_ratio, inp.preferred_size
             )
             candidates.append(Candidate(len(candidates), sk, levels, score, areas))
 
@@ -1879,6 +1955,29 @@ def search(inp: SearchInput, config: LayoutConfig, seed: int) -> list[Candidate]
         if any(c.skeleton.topology == topology for c in candidates):
             continue
         for sk in WING_SKELETONS[topology](inp, config, reasons, "depth"):
+            expand(next_index, sk)
+            next_index += 1
+    # layout@1.17.0 (§16.20): a stacked half-turn core, for houses the straight-flight plans
+    # cannot give their size (narrow plots, small storeys). Seeded after everything above, and
+    # only searched when those miss the floor area, so their results never change.
+    if "rect" in inp.topologies and inp.stair is not None and storeys > 1 and config.half_turn_core:
+        miss = min(
+            (abs(c.skeleton.footprint_area * storeys - target) / target for c in candidates),
+            default=None,
+        )
+        off_size = inp.preferred_size is not None and not any(
+            abs(c.skeleton.W - inp.preferred_size[0]) <= 0.5
+            and abs(c.skeleton.D - inp.preferred_size[1]) <= 0.5
+            for c in candidates
+        )  # a requested volume size the straight-flight plans cannot give (1.4.0)
+        if miss is None or miss > config.half_turn_core_trigger or off_size:
+            for sk in skeletons(inp, config, reasons, core="half_turn"):
+                expand(next_index, sk)
+                next_index += 1
+    if not candidates and "rect" in inp.topologies:
+        # Fallback: the program's footprint too shallow for the stair band + corridor + a
+        # garden band (small two-storey houses). Seeded after everything else.
+        for sk in skeletons(inp, config, reasons, deepen=True):
             expand(next_index, sk)
             next_index += 1
     if not candidates:

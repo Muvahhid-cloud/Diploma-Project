@@ -28,6 +28,7 @@ import time
 from collections.abc import Awaitable, Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -41,7 +42,7 @@ from app.modules.ai.providers.json_schema import (
     prompt_schema_system,
     structured_output_schema,
 )
-from app.modules.ai.structured import StructuredRequest, StructuredResult
+from app.modules.ai.structured import AIMessage, StructuredRequest, StructuredResult
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,10 @@ class OpenRouterProvider(AIProvider):
         self.model = model
         self._api_key = api_key
         self._url = base_url.rstrip("/") + "/chat/completions"
+        # OpenRouter's own request fields (usage, provider routing, reasoning, cache hints)
+        # only go to OpenRouter: other OpenAI-compatible endpoints (Google's Gemini endpoint,
+        # Ollama, ...) reject unknown fields with HTTP 400 (2026-12-23).
+        self._openrouter = urlsplit(base_url).hostname in ("openrouter.ai", "www.openrouter.ai")
         self._timeout_s = timeout_s
         self._max_retries = max_retries
         self._effort = _EFFORT_MAP.get(effort, effort) if effort else None
@@ -104,12 +109,15 @@ class OpenRouterProvider(AIProvider):
                     # Static per prompt version: a cache breakpoint for Anthropic upstreams.
                     "content": [
                         {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
-                    ],
+                    ]
+                    if self._openrouter
+                    else system,
                 },
-                *({"role": m.role, "content": m.content} for m in request.messages),
+                *({"role": m.role, "content": _openai_content(m)} for m in request.messages),
             ],
-            "usage": {"include": True},
         }
+        if self._openrouter:
+            payload["usage"] = {"include": True}
         if mode == JSON_SCHEMA:
             payload["response_format"] = {
                 "type": "json_schema",
@@ -120,10 +128,14 @@ class OpenRouterProvider(AIProvider):
                     "schema": structured_output_schema(request.output_schema),
                 },
             }
-            # Only endpoints that honour every parameter (structured outputs) may serve this.
-            payload["provider"] = {"require_parameters": True}
+            if self._openrouter:
+                # Only endpoints that honour every parameter (structured outputs) may serve it.
+                payload["provider"] = {"require_parameters": True}
         if self._effort:
-            payload["reasoning"] = {"effort": self._effort}
+            if self._openrouter:
+                payload["reasoning"] = {"effort": self._effort}
+            else:
+                payload["reasoning_effort"] = self._effort  # the OpenAI-compatible name
         return payload
 
     def _safe(self, text: object) -> str:
@@ -133,20 +145,23 @@ class OpenRouterProvider(AIProvider):
             out = out.replace(self._api_key, "***")
         return out[:_MAX_DETAIL_CHARS]
 
-    async def _post(self, payload: dict[str, Any]) -> httpx.Response:
+    async def _post(
+        self, payload: dict[str, Any], timeout_s: float | None = None
+    ) -> httpx.Response:
+        timeout = timeout_s or self._timeout_s
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
             "X-Title": APP_TITLE,
         }
         attempt = 0
-        async with httpx.AsyncClient(timeout=self._timeout_s, transport=self._transport) as client:
+        async with httpx.AsyncClient(timeout=timeout, transport=self._transport) as client:
             while True:
                 try:
                     response = await client.post(self._url, json=payload, headers=headers)
                 except httpx.TimeoutException as exc:
                     raise AITimeoutError(
-                        f"openrouter: timeout after {self._timeout_s:g}s ({type(exc).__name__})"
+                        f"openrouter: timeout after {timeout:g}s ({type(exc).__name__})"
                     ) from exc
                 except httpx.TransportError as exc:
                     if attempt >= self._max_retries:
@@ -188,7 +203,9 @@ class OpenRouterProvider(AIProvider):
         return self._safe(response.text or response.reason_phrase)
 
     def _schema_too_complex(self, response: httpx.Response, body: Any) -> bool:
-        if response.status_code != 400:
+        # The upstream's refusal comes as an HTTP 400, or as an error inside a 200 body.
+        in_body = isinstance(body, dict) and isinstance(body.get("error"), dict)
+        if response.status_code != 400 and not in_body:
             return False
         return is_schema_too_complex(
             self._error_message(body, response) + " " + response.text[:4000]
@@ -219,7 +236,7 @@ class OpenRouterProvider(AIProvider):
     async def complete_structured(self, request: StructuredRequest) -> StructuredResult:
         started = time.perf_counter()
         mode = self.output_mode
-        response = await self._post(self._payload(request, mode))
+        response = await self._post(self._payload(request, mode), request.timeout_s)
         body = _json_body(response)
         if mode == JSON_SCHEMA and self._schema_too_complex(response, body):
             # The upstream cannot compile the schema into a grammar (rejected before generation,
@@ -234,7 +251,7 @@ class OpenRouterProvider(AIProvider):
             )
             self._schema_rejected = True
             mode = PROMPT_SCHEMA
-            response = await self._post(self._payload(request, mode))
+            response = await self._post(self._payload(request, mode), request.timeout_s)
             body = _json_body(response)
         latency_ms = round((time.perf_counter() - started) * 1000)
 
@@ -359,3 +376,15 @@ def _decimal(value: Any) -> Decimal | None:
         return Decimal(str(value))
     except InvalidOperation:
         return None
+
+
+def _openai_content(m: AIMessage) -> str | list[dict[str, Any]]:
+    """OpenAI-compatible message content: plain text, or images (data URLs) then the text."""
+    if not m.images:
+        return m.content
+    parts: list[dict[str, Any]] = [
+        {"type": "image_url", "image_url": {"url": f"data:{i.media_type};base64,{i.base64()}"}}
+        for i in m.images
+    ]
+    parts.append({"type": "text", "text": m.content})
+    return parts

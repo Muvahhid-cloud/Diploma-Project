@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "source": "Six-view render sheet (front, rear, left, right, aerial, front three-quarter) of a single-storey ranch house in blue-grey lap siding with warm wood-board gables and a stone base band, a long main roof with a front cross gable over a timber-post porch and a rear cross gable, and a front-facing two-door garage at the right.",
+  "expect": {
+    "storeys": 1,
+    "main_roof": ["hip", "gable"],
+    "main_ridge": "along_street",
+    "roof_types": ["gable"],
+    "roof_volumes": {"min": 3},
+    "garage": true,
+    "garage_under_upper": false,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "porch": true,
+    "balconies": {"min": 0, "max": 0},
+    "chimney": false,
+    "plinth": true,
+    "skins": [
+      {"facade": "front", "any_of": ["cladding_timber", "cladding_oak_light"]},
+      {"facade": "rear", "any_of": ["cladding_timber", "exterior_wall"]}
+    ],
+    "windows_min": {"front": 2, "rear": 4, "left": 2, "right": 1}
+  }
+}

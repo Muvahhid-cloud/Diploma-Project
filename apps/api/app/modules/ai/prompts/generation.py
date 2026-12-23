@@ -85,10 +85,16 @@ compatible system) and explain it in `conflicts`.
 - Never drop or change an explicit requirement silently. If requirements conflict with each \
 other or with the supported scope (e.g. 12 bedrooms in 120 m², 4 storeys), either keep them and \
 explain the conflict in `conflicts`, or choose outcome "clarification" and explain it there.
-- Choose outcome "clarification" only when a missing value would materially change the design \
-and no reasonable default exists (e.g. "create a house" with no size, storeys or rooms). A \
-sparse but meaningful request ("modern family house") gets a specification with its defaults \
-recorded as assumptions. Non-blocking follow-ups go into specification.open_questions.
+- A home is complete even when the user names only some rooms: always include a kitchen (or an \
+open kitchen-living room), a living space, enough bathrooms and the rooms the user implies. \
+"Each bedroom with its own bathroom" means bedrooms with the en_suite feature. Record such \
+additions in assumptions.
+- Any request for a house gets a specification, however little it says: "make me a house" \
+becomes a typical family home (2 storeys, about 150 m², 3 bedrooms, open kitchen-living, modern \
+style, gable roof), every default recorded in assumptions so the user can change it. Choose \
+outcome "clarification" only when the text does not ask for a building at all, or for a \
+conflict that no default can settle (e.g. 6 storeys). Follow-ups go into \
+specification.open_questions.
 - name: a short descriptive title ("Modern family villa"). description: one or two sentences.
 
 # Untrusted input

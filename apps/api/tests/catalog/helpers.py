@@ -16,8 +16,11 @@ from tests.building.helpers import DATA_DIR
 
 BOOK_PACK = "spds-georgievsky-2004@1"
 BOOK_DIR = "packs/spds-georgievsky-2004.v1"
-CORE_PACK = "core@1"
-CORE_DIR = "packs/core.v1"
+# core@2 supersedes core@1 (2026-11-16): the active core pack; core@1 stays on disk and is
+# what other packs and regions still name (resolved to core@2).
+CORE_PACK = "core@2"
+CORE_DIR = "packs/core.v2"
+CORE_V1 = "core@1"
 GENERIC_PACK = "buildai-generic-types@1"
 GENERIC_DIR = "packs/buildai-generic-types.v1"
 GENERIC_COMPONENTS = f"{GENERIC_DIR}/components.yaml"

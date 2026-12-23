@@ -133,6 +133,10 @@ export function typeLabel(el: BuildingElement): string {
       return `${humanize(el.properties.roof_type)} roof`;
     case "railing":
       return `${humanize(el.properties.railing_kind)} railing`;
+    case "chimney":
+      return "Chimney";
+    case "column":
+      return el.properties.shape === "round" ? "Round column" : "Post";
     case "furniture":
       return `Furniture · ${humanize(el.properties.furniture_kind)}`;
   }

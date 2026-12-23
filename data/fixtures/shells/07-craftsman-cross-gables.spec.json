@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Craftsman house with cross gables and a chimney",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "main",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 9.5,
+        "depth_m": 9,
+        "storeys": 2,
+        "roof": {
+          "type": "gable",
+          "pitch_deg": 40,
+          "ridge": "along_street"
+        }
+      },
+      {
+        "key": "garage",
+        "x_m": 9.5,
+        "y_m": 0,
+        "width_m": 3.8,
+        "depth_m": 6.5,
+        "storeys": 1,
+        "garage": true,
+        "roof": {
+          "type": "gable",
+          "pitch_deg": 30
+        }
+      }
+    ],
+    "gables": [
+      {
+        "volume": "main",
+        "facade": "front",
+        "center": 0.3,
+        "width_m": 5.2,
+        "skin": "timber_cladding"
+      },
+      {
+        "volume": "main",
+        "facade": "rear",
+        "center": 0.6,
+        "width_m": 5.0,
+        "skin": "timber_cladding"
+      }
+    ],
+    "chimneys": [
+      {
+        "volume": "main",
+        "facade": "left",
+        "center": 0.5
+      }
+    ],
+    "faces": [
+      {
+        "skin": "timber_cladding"
+      }
+    ]
+  },
+  "features": {
+    "garage": {
+      "cars": 1
+    },
+    "porch": {
+      "width_m": 6,
+      "depth_m": 2.4,
+      "roof": "shed",
+      "posts": "stone"
+    }
+  }
+}

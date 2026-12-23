@@ -246,6 +246,7 @@ export function doorItems(door: Door, host: Wall, index: ModelIndex): DrawItem[]
  * riser; the upper floor shows the same flight seen through the void with "DN".
  */
 export function stairItems(stair: Stair, onUpperLevel: boolean): DrawItem[] {
+  if (stair.properties.stair_type === "half_turn") return halfTurnItems(stair, onUpperLevel);
   const f: Frame2 = { x: stair.position.x, y: stair.position.y, angle: stair.rotation.z };
   const { width, run_length: run } = stair.dimensions;
   const { risers, tread_depth: t } = stair.properties;
@@ -269,6 +270,58 @@ export function stairItems(stair: Stair, onUpperLevel: boolean): DrawItem[] {
     ),
   );
   items.push(circleAt(toModel(f, [from, y]), 0.04));
+  return items;
+}
+
+/**
+ * Half turn (schema 1.5.0): both flights and the landing in outline, the treads of each
+ * flight, and one walking line from the first riser over the landing to the arrival ("UP"
+ * reads from the start on the lower floor, "DN" from the arrival on the upper floor).
+ */
+function halfTurnItems(stair: Stair, onUpperLevel: boolean): DrawItem[] {
+  const fr: Frame2 = { x: stair.position.x, y: stair.position.y, angle: stair.rotation.z };
+  const { width: w, run_length: run } = stair.dimensions;
+  const { risers, tread_depth: t } = stair.properties;
+  const n1 = Math.ceil(risers / 2);
+  const n2 = Math.floor(risers / 2);
+  const f = (n1 - 1) * t;
+  const end = f - (n2 - 1) * t; // where the second flight arrives
+  const items: DrawItem[] = [
+    poly(mapPts(fr, rect(Math.min(0, end), 0, run, 2 * w)), "outline", true, "paper"),
+    line(toModel(fr, [f, 0]), toModel(fr, [f, 2 * w]), "fine"),
+    line(toModel(fr, [Math.min(0, end), w]), toModel(fr, [f, w]), "fine"),
+  ];
+  for (let i = 1; i < n1 - 1; i++) {
+    items.push(line(toModel(fr, [i * t, 0]), toModel(fr, [i * t, w]), "fine"));
+  }
+  for (let i = 1; i < n2 - 1; i++) {
+    items.push(line(toModel(fr, [f - i * t, w]), toModel(fr, [f - i * t, 2 * w]), "fine"));
+  }
+  const mid = f + (run - f) / 2;
+  let path: P2[] = [
+    [0.15, w / 2],
+    [mid, w / 2],
+    [mid, 1.5 * w],
+    [end + 0.25, 1.5 * w],
+  ];
+  if (onUpperLevel) path = [...path].reverse();
+  for (let i = 0; i + 1 < path.length; i++) {
+    items.push(line(toModel(fr, path[i]), toModel(fr, path[i + 1]), "thin"));
+  }
+  const [px] = path[path.length - 2];
+  const [qx, qy] = path[path.length - 1];
+  const dir = Math.sign(qx - px);
+  items.push(
+    poly(
+      [
+        toModel(fr, [qx - dir * 0.18, qy - 0.09]),
+        toModel(fr, [qx, qy]),
+        toModel(fr, [qx - dir * 0.18, qy + 0.09]),
+      ],
+      "thin",
+    ),
+  );
+  items.push(circleAt(toModel(fr, path[0]), 0.04));
   return items;
 }
 

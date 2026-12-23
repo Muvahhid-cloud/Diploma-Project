@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "GENERATED from Pydantic (schema_version 1.3.0). Do not edit.",
+  "$comment": "GENERATED from Pydantic (schema_version 1.6.0). Do not edit.",
   "$defs": {
     "ArchitecturalStyle": {
       "enum": [
@@ -100,6 +100,309 @@
         "description"
       ],
       "title": "BuildingInfo",
+      "type": "object"
+    },
+    "Chimney": {
+      "additionalProperties": false,
+      "description": "Chimney stack (1.4.0), from its base on its level up through the floors and the roof.\nposition = base centre (position.z above the level's elevation).",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/$defs/app__modules__building__enums__Layer"
+        },
+        "level_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3"
+        },
+        "rotation": {
+          "$ref": "#/$defs/Rotation"
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "type": "array"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
+        "locked": {
+          "default": false,
+          "type": "boolean"
+        },
+        "semantic_key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "type_ref": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "pattern": "^type\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "chimney",
+          "default": "chimney",
+          "type": "string"
+        },
+        "dimensions": {
+          "$ref": "#/$defs/ChimneyDimensions"
+        },
+        "properties": {
+          "$ref": "#/$defs/ChimneyProperties"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "layer",
+        "level_id",
+        "position",
+        "rotation",
+        "material_id",
+        "relationships",
+        "origin",
+        "locked",
+        "semantic_key",
+        "type_ref",
+        "type",
+        "dimensions",
+        "properties"
+      ],
+      "title": "Chimney",
+      "type": "object"
+    },
+    "ChimneyDimensions": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "depth": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "depth",
+        "height"
+      ],
+      "title": "ChimneyDimensions",
+      "type": "object"
+    },
+    "ChimneyProperties": {
+      "additionalProperties": false,
+      "properties": {
+        "finish_color": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-f]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "finish_color"
+      ],
+      "title": "ChimneyProperties",
+      "type": "object"
+    },
+    "Column": {
+      "additionalProperties": false,
+      "description": "Free-standing post or column (1.4.0), e.g. under a terrace roof. position = base centre\n(position.z above the level's elevation). It may `supports` a roof or slab it carries.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/$defs/app__modules__building__enums__Layer"
+        },
+        "level_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3"
+        },
+        "rotation": {
+          "$ref": "#/$defs/Rotation"
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "type": "array"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
+        "locked": {
+          "default": false,
+          "type": "boolean"
+        },
+        "semantic_key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "type_ref": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "pattern": "^type\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "column",
+          "default": "column",
+          "type": "string"
+        },
+        "dimensions": {
+          "$ref": "#/$defs/ColumnDimensions"
+        },
+        "properties": {
+          "$ref": "#/$defs/ColumnProperties"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "layer",
+        "level_id",
+        "position",
+        "rotation",
+        "material_id",
+        "relationships",
+        "origin",
+        "locked",
+        "semantic_key",
+        "type_ref",
+        "type",
+        "dimensions",
+        "properties"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
+    "ColumnDimensions": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "depth": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "depth",
+        "height"
+      ],
+      "title": "ColumnDimensions",
+      "type": "object"
+    },
+    "ColumnProperties": {
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "enum": [
+            "square",
+            "round"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "shape"
+      ],
+      "title": "ColumnProperties",
       "type": "object"
     },
     "DesignFacade": {
@@ -214,12 +517,40 @@
               "type": "null"
             }
           ]
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SiteRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "face_colors": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "design_system",
         "facade_color",
-        "windows"
+        "windows",
+        "site",
+        "face_colors"
       ],
       "title": "DesignRecord",
       "type": "object"
@@ -994,7 +1325,8 @@
           "enum": [
             "fixture",
             "layout",
-            "operations"
+            "operations",
+            "import"
           ],
           "type": "string"
         },
@@ -1017,6 +1349,31 @@
       ],
       "title": "Origin",
       "type": "string"
+    },
+    "PondRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "distance_m": {
+          "type": "number"
+        },
+        "width_m": {
+          "type": "number"
+        },
+        "depth_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "side",
+        "distance_m",
+        "width_m",
+        "depth_m"
+      ],
+      "title": "PondRecord",
+      "type": "object"
     },
     "Railing": {
       "additionalProperties": false,
@@ -1405,6 +1762,78 @@
         "parapet_height": {
           "minimum": 0,
           "type": "number"
+        },
+        "high_side": {
+          "anyOf": [
+            {
+              "enum": [
+                "N",
+                "S",
+                "E",
+                "W"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fascia_material_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gable_material_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "const": "band",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gable_end": {
+          "anyOf": [
+            {
+              "enum": [
+                "N",
+                "S",
+                "E",
+                "W"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1412,7 +1841,12 @@
         "outline",
         "pitch_deg",
         "ridge_axis",
-        "parapet_height"
+        "parapet_height",
+        "high_side",
+        "fascia_material_id",
+        "gable_material_id",
+        "role",
+        "gable_end"
       ],
       "title": "RoofProperties",
       "type": "object"
@@ -1421,7 +1855,8 @@
       "enum": [
         "flat",
         "gable",
-        "hip"
+        "hip",
+        "shed"
       ],
       "title": "RoofType",
       "type": "string"
@@ -1677,6 +2112,79 @@
       "title": "Rotation",
       "type": "object"
     },
+    "SiteRecord": {
+      "additionalProperties": false,
+      "description": "Landscape around the house (BuildingModel 1.4.0, spec site): drawn by the viewer's\nsite layer, never building geometry. Plot sizes are the spec's, the street is south.",
+      "properties": {
+        "plot_width_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "plot_depth_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "setback_front_m": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "pond": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PondRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "parking": {
+          "default": false,
+          "type": "boolean"
+        },
+        "trees": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facade_uplights": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "plot_width_m",
+        "plot_depth_m",
+        "setback_front_m",
+        "pond",
+        "parking",
+        "trees",
+        "facade_uplights"
+      ],
+      "title": "SiteRecord",
+      "type": "object"
+    },
     "Slab": {
       "additionalProperties": false,
       "description": "Structural slab. position = outline origin; the TOP face is at position.z (slab hangs\ndown by `thickness`).",
@@ -1867,7 +2375,7 @@
     },
     "Stair": {
       "additionalProperties": false,
-      "description": "Straight flight. position = bottom corner at the first riser; the flight runs along local\n+x (rotation.z) and spans local +y by `width`. n risers, n-1 treads.",
+      "description": "Straight flight: position = bottom corner at the first riser; the flight runs along local\n+x (rotation.z) and spans local +y by `width`. n risers, n-1 treads.\n\nHalf turn (1.5.0, a dog-leg): the first flight (ceil(n/2) risers) runs along +x on local\ny 0..width up to a landing `landing_depth` deep that spans both flights (y 0..2 width); the\nsecond flight runs back along -x on y width..2 width and arrives beside the start. The plan\nfootprint is run_length x 2 width (geometry.stair_parts).",
       "properties": {
         "id": {
           "format": "uuid",
@@ -1987,12 +2495,25 @@
         "rise_total": {
           "exclusiveMinimum": 0,
           "type": "number"
+        },
+        "landing_depth": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "width",
         "run_length",
-        "rise_total"
+        "rise_total",
+        "landing_depth"
       ],
       "title": "StairDimensions",
       "type": "object"
@@ -2038,7 +2559,8 @@
     },
     "StairType": {
       "enum": [
-        "straight"
+        "straight",
+        "half_turn"
       ],
       "title": "StairType",
       "type": "string"
@@ -2416,6 +2938,31 @@
             }
           ],
           "default": null
+        },
+        "plinth_height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "plinth_material_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2425,7 +2972,9 @@
         "finish_left_id",
         "finish_right_id",
         "finish_left_color",
-        "finish_right_color"
+        "finish_right_color",
+        "plinth_height",
+        "plinth_material_id"
       ],
       "title": "WallProperties",
       "type": "object"
@@ -2659,13 +3208,26 @@
             }
           ],
           "default": null
+        },
+        "guard": {
+          "anyOf": [
+            {
+              "const": "glass",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "window_kind",
         "frame_material_id",
         "mullions",
-        "size_class"
+        "size_class",
+        "guard"
       ],
       "title": "WindowProperties",
       "type": "object"
@@ -2843,7 +3405,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.3.0",
+      "const": "1.6.0",
       "type": "string"
     },
     "id": {
@@ -2881,6 +3443,8 @@
       "items": {
         "discriminator": {
           "mapping": {
+            "chimney": "#/$defs/Chimney",
+            "column": "#/$defs/Column",
             "door": "#/$defs/Door",
             "furniture": "#/$defs/Furniture",
             "railing": "#/$defs/Railing",
@@ -2917,6 +3481,12 @@
           },
           {
             "$ref": "#/$defs/Railing"
+          },
+          {
+            "$ref": "#/$defs/Column"
+          },
+          {
+            "$ref": "#/$defs/Chimney"
           },
           {
             "$ref": "#/$defs/Furniture"

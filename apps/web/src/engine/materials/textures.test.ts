@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { MeshPhysicalMaterial, NoColorSpace, SRGBColorSpace, Texture } from "three";
+import { Color, MeshPhysicalMaterial, NoColorSpace, SRGBColorSpace, Texture } from "three";
 import { describe, expect, it } from "vitest";
 
 import { buildScene } from "../scene/build-scene";
@@ -162,13 +162,18 @@ describe("MaterialCache textures", () => {
     expect(`#${roof.color.getHexString()}`).toBe(materialPreset("roof").color);
   });
 
-  it("multiplies a K3 display color with the albedo map", () => {
+  it("turns a textured face into its K3 display color on average", () => {
     const fake = fakeSource();
     const cache = new MaterialCache(fake.source);
-    const yellow = cache.get("exterior_wall@#e8c547");
+    const yellow = cache.get("brick@#e3a552");
     fake.resolve();
     expect(yellow.map).not.toBeNull();
-    expect(`#${yellow.color.getHexString()}`).toBe("#e8c547");
+    // map average (measured, in the library) x factor = the display color, per linear channel.
+    const average = new Color(materialPreset("brick").textures!.average!);
+    const target = new Color("#e3a552");
+    expect(yellow.color.r * average.r).toBeCloseTo(target.r, 5);
+    expect(yellow.color.g * average.g).toBeCloseTo(target.g, 5);
+    expect(yellow.color.b * average.b).toBeCloseTo(target.b, 5);
   });
 
   it("does not texture ghosted materials", () => {

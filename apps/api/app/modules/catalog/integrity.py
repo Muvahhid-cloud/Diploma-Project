@@ -81,8 +81,9 @@ def _dependency_closure(registry: KnowledgeRegistry, ref: str) -> set[str]:
     stack = [ref]
     while stack:
         current = stack.pop()
-        pack = registry.packs.get(current)
+        pack = registry.packs.get(registry.resolve(current))
         for dep in pack.manifest.depends_on if pack else []:
+            dep = registry.resolve(dep)
             if dep not in seen:
                 seen.add(dep)
                 stack.append(dep)
@@ -111,7 +112,7 @@ def _check_packs(registry: KnowledgeRegistry) -> list[Issue]:
             if src not in registry.sources:
                 issues.append(_issue("PACK_SOURCE_UNKNOWN", path, f"unknown source {src}"))
         for dep in m.depends_on:
-            if dep not in registry.packs:
+            if registry.resolve(dep) not in registry.packs:
                 issues.append(_issue("PACK_DEPENDENCY_UNKNOWN", path, f"unknown pack {dep}"))
         if ref in _dependency_closure(registry, ref):
             issues.append(_issue("PACK_DEPENDENCY_CYCLE", path, f"{ref} depends on itself"))
@@ -495,7 +496,7 @@ def _check_regions(
                 )
             )
         for pack_ref in region.knowledge_packs:
-            if pack_ref not in registry.packs:
+            if registry.resolve(pack_ref) not in registry.packs:
                 issues.append(_issue("REGION_PACK_UNKNOWN", path, f"unknown pack {pack_ref}"))
         if region.drawing_profile is not None:
             owner = drawing_profiles.get(region.drawing_profile)

@@ -226,6 +226,29 @@ def _core_regions(lvl: LevelRegions, sk: Skeleton, stair: StairDesign) -> None:
     """Stair lanes on an upper level: arrival void, departing staircase, landing."""
     lv = lvl.index
     ds = sk.Ds
+    if sk.core == "half_turn":
+        # Stacked half turns (layout@1.17.0): each storey's stair stands over the one below,
+        # so the core has no floor. It is the staircase of the flight that leaves from here,
+        # or on the top floor the stair void; both open onto the corridor across the core,
+        # where the flights start and arrive (the void's other lane is guarded by a railing).
+        core = Rect(sk.core_x0, 0.0, sk.core_x1, ds)
+        if lv <= sk.storeys - 2:
+            _add(
+                lvl,
+                Region(
+                    f"stair_{lv}",
+                    "room",
+                    [core],
+                    lv,
+                    "Staircase",
+                    RoomType.STAIRCASE,
+                    Zone.CIRCULATION,
+                ),
+            )
+        else:
+            _add(lvl, Region(f"void_{lv}", "void", [core], lv, "Stair void"))
+        lvl.open_edges.append(Segment("h", ds, sk.core_x0, sk.core_x1))
+        return
     arrival = lv - 1
     ax0, ax1 = sk.lane(arrival)
     if arrival % 2 == 0:  # rises north, arrives at the corridor

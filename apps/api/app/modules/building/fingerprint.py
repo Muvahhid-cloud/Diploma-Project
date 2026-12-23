@@ -8,7 +8,12 @@ prove that schema upgrades and type assignment never change what is built or ren
 
 K3 (1.2.0): a window's `size_class` is classification metadata (derived from its dimensions)
 and is removed; appearance colors are removed only when null, so a model without appearance
-intent fingerprints exactly as before while a colored model does not.
+intent fingerprints exactly as before while a colored model does not. 1.4.0: a roof's
+`high_side` likewise (null on every non-shed roof); 1.5.0: a stair's `landing_depth` (null on
+every straight stair); a window's `guard` (null on every unguarded window); a wall's
+plinth band and a roof's gable material (null unless a composition asks for them); 1.6.0:
+a roof's `role` (null on every roof but a roof band) and `gable_end` (null on every roof
+but a hip against a wall).
 """
 
 import hashlib
@@ -18,7 +23,24 @@ from typing import Any
 from app.modules.building.model import BuildingModel
 
 TYPE_METADATA_FIELDS = frozenset({"type_ref", "ceiling_assembly_ref", "size_class"})
-NULLABLE_APPEARANCE_FIELDS = frozenset({"finish_left_color", "finish_right_color"})
+# Optional fields that are null on every model built before they existed: removed when null
+# (1.4.0: a roof's `high_side` is set on shed roofs only; 1.5.0: a stair's `landing_depth` on
+# half-turn stairs only).
+NULLABLE_APPEARANCE_FIELDS = frozenset(
+    {
+        "finish_left_color",
+        "finish_right_color",
+        "high_side",
+        "landing_depth",
+        "guard",
+        "fascia_material_id",
+        "plinth_height",
+        "plinth_material_id",
+        "gable_material_id",
+        "role",
+        "gable_end",
+    }
+)
 
 
 def _strip(node: Any) -> Any:

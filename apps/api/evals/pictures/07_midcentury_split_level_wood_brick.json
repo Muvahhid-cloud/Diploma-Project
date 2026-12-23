@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "source": "AI-generated six-view sheet (front, rear, left, right, aerial, perspective) of a mid-century split-level house with low-pitch front-facing gables, cream brick lower level, vertical cedar boards on the upper level, a front-gabled one-storey garage with a wood door beside the entrance, and a brick chimney; the side and rear views are not fully consistent with the front.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["gable"],
+    "roof_types": ["gable"],
+    "roof_volumes": {"min": 2},
+    "garage": true,
+    "garage_door_facade": "front",
+    "garage_under_upper": false,
+    "entrance_facade": "front",
+    "chimney": true,
+    "skins": [
+      {"facade": "front", "storey": 0, "any_of": ["brick", "cladding_stone"]},
+      {"facade": "front", "storey": 1, "any_of": ["cladding_timber", "cladding_oak_light"]}
+    ],
+    "windows_min": {"front": 2, "rear": 4, "left": 4}
+  }
+}

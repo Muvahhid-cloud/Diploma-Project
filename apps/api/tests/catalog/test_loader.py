@@ -10,6 +10,7 @@ from tests.building.helpers import DATA_DIR
 from tests.catalog.helpers import (
     BOOK_DIR,
     BOOK_PACK,
+    CORE_DIR,
     CORE_PACK,
     DESIGN_PACK,
     GENERIC_PACK,
@@ -125,3 +126,18 @@ def test_missing_pack_file_is_an_error(tmp_path: Path) -> None:
     data = copy_data(tmp_path)
     edit_yaml(data, f"{BOOK_DIR}/pack.yaml", lambda d: d["contents"]["items"].append("absent.yaml"))
     assert codes(load_issues(data)) == {"PACK_FILE_MISSING"}
+
+
+def test_core_2_supersedes_core_1() -> None:
+    """Rule 7 (2026-11-16): a changed pack is a new version; only the newest is loaded and
+    references to the earlier version resolve to it."""
+    registry = real_registry()
+    assert "core@1" not in registry.packs and "core@2" in registry.packs
+    assert registry.resolve("core@1") == "core@2"
+    assert registry.classes()["class.column"].model_binding is not None
+
+
+def test_a_pack_may_only_supersede_an_earlier_version_of_itself(tmp_path: Path) -> None:
+    data = copy_data(tmp_path)
+    edit_yaml(data, f"{CORE_DIR}/pack.yaml", lambda d: d.update(supersedes="core@3"))
+    assert "PACK_SUPERSEDES_INVALID" in codes(load_issues(data))

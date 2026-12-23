@@ -24,6 +24,7 @@ from shapely.geometry.base import BaseGeometry
 from app.modules.building.axes import derive_axes
 from app.modules.building.constraints import CONSTRAINTS
 from app.modules.building.elements import (
+    Column,
     Door,
     Element,
     Furniture,
@@ -48,6 +49,7 @@ from app.modules.building.geometry import (
     OVERLAP_AREA_TOLERANCE,
     Point,
     WallFrame,
+    abutting_sides,
     is_axis_aligned,
     is_untilted,
     polygon_edges,
@@ -56,9 +58,10 @@ from app.modules.building.geometry import (
     segment_overlap_length,
     shared_boundary_length,
     signed_area,
-    stair_point,
+    stair_arrival,
+    stair_high_regions,
     stair_region,
-    stair_rises_above,
+    stair_start,
     to_absolute,
     wall_axis,
     wall_frame,
@@ -66,7 +69,7 @@ from app.modules.building.geometry import (
 from app.modules.building.hosting import junction_zones, opening_rise, opening_span, overlap
 from app.modules.building.issues import Issue, Measure
 from app.modules.building.model import BuildingModel, Level
-from app.modules.building.primitives import EPS
+from app.modules.building.primitives import EPS, Vec2
 from app.modules.building.types import DoorTypeParams
 
 DOOR_SIDE_PROBE = 0.01  # m off the wall axis: which room lies on each side of a door
@@ -79,7 +82,7 @@ RELATIONSHIP_ENDS: dict[RelationshipKind, tuple[frozenset[str], frozenset[str]]]
     RelationshipKind.BOUNDS: (frozenset({"wall"}), frozenset({"room"})),
     RelationshipKind.ADJACENT_TO: (frozenset({"room"}), frozenset({"room"})),
     RelationshipKind.CONNECTS: (frozenset({"door"}), frozenset({"room"})),
-    RelationshipKind.SUPPORTS: (frozenset({"wall"}), frozenset({"slab", "roof"})),
+    RelationshipKind.SUPPORTS: (frozenset({"wall", "column"}), frozenset({"slab", "roof"})),
     RelationshipKind.LOCATED_IN: (
         frozenset({"furniture", "stair", "railing"}),
         frozenset({"room"}),
@@ -107,6 +110,14 @@ class _GeometryChecker:
         self.bodies: dict[uuid.UUID, ShapelyPolygon] = {
             w.id: ShapelyPolygon(self.frames[w.id].footprint()) for w in self.all_walls
         }
+        # Columns (1.4.0) bear like walls: their footprint is their body.
+        self.columns = [el for el in model.elements if isinstance(el, Column)]
+        for c in self.columns:
+            hw, hd = c.dimensions.width / 2, c.dimensions.depth / 2
+            corners = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+            self.bodies[c.id] = ShapelyPolygon(
+                to_absolute([Vec2(x=x, y=y) for x, y in corners], c.position, c.rotation)
+            )
         self.room_polys: dict[uuid.UUID, tuple[Room, ShapelyPolygon]] = {}
         for el in model.elements:
             if isinstance(el, Room):
@@ -725,8 +736,8 @@ class _GeometryChecker:
         top = self.elevation(p.to_level_id)
         if base is None or top is None or p.from_level_id not in self.levels:
             return  # STAIR_LEVELS (validation.py)
-        start = stair_point(stair, -STAIR_END_PROBE)
-        end = stair_point(stair, stair.dimensions.run_length + STAIR_END_PROBE)
+        start = stair_start(stair, STAIR_END_PROBE)
+        end = stair_arrival(stair, STAIR_END_PROBE)
         for label, level_id, point in (
             ("starts", p.from_level_id, start),
             ("arrives", p.to_level_id, end),
@@ -742,10 +753,10 @@ class _GeometryChecker:
         floor = base + stair.position.z
         for slab, poly in self.slabs_on(p.to_level_id):
             underside = top + slab.position.z - slab.dimensions.thickness - floor
-            x0 = stair_rises_above(stair, underside)
-            if x0 is None:
+            parts = stair_high_regions(stair, underside)
+            if not parts:
                 continue
-            high = ShapelyPolygon(stair_region(stair, x0))
+            high = unary_union([ShapelyPolygon(r) for r in parts])
             clash = high.intersection(poly).area
             if clash > OVERLAP_AREA_TOLERANCE:
                 self.add(
@@ -864,19 +875,108 @@ class _GeometryChecker:
         z = self.elevation(w.level_id)
         return None if z is None else z + w.position.z + w.dimensions.height
 
+    def _support_top(self, el: Wall | Column) -> float | None:
+        if isinstance(el, Wall):
+            return self._wall_top(el)
+        z = self.elevation(el.level_id)
+        return None if z is None else z + el.position.z + el.dimensions.height
+
+    def _abutting_sides(
+        self, roof: Roof, outline: ShapelyPolygon, supports: set[uuid.UUID]
+    ) -> set[str]:
+        """Sides of a roof's outline against a wall that does not support it (a lean-to, a
+        terrace or wing roof against the house): there it meets the wall, no overhang."""
+        others = [
+            self.bodies[w.id]
+            for w in self.all_walls
+            if w.id not in supports and w.properties.wall_kind == WallKind.EXTERIOR
+        ]
+        return abutting_sides(outline.bounds, others)
+
+    def _joined_sides(self, roof: Roof, outline: ShapelyPolygon) -> set[str]:
+        """Sides of a roof's outline that lie under, inside or against another roof's outline
+        over at least half their length (1.6.0, a join of two roofs of one height, e.g. the
+        wings of a shell): the roof runs into or meets the other one there instead of
+        overhanging."""
+        x0, y0, x1, y1 = outline.bounds
+        edges = {
+            "west": LineString([(x0, y0), (x0, y1)]),
+            "east": LineString([(x1, y0), (x1, y1)]),
+            "south": LineString([(x0, y0), (x1, y0)]),
+            "north": LineString([(x0, y1), (x1, y1)]),
+        }
+        others = [
+            _poly(to_absolute(o.properties.outline, o.position, o.rotation))
+            for o in self.model.elements
+            if isinstance(o, Roof) and o.id != roof.id and o.properties.role is None
+        ]
+        shapes = [o.buffer(0.01) for o in others if o is not None]
+        if not shapes:
+            return set()
+        cover = unary_union(shapes)
+        return {s for s, e in edges.items() if e.intersection(cover).length >= 0.5 * e.length}
+
     def roofs(self) -> None:
-        supports: dict[uuid.UUID, list[Wall]] = defaultdict(list)
-        for w in self.all_walls:
+        supports: dict[uuid.UUID, list[Wall | Column]] = defaultdict(list)
+        bearers: list[Wall | Column] = [*self.all_walls, *self.columns]
+        for w in bearers:
             for rel in w.relationships:
                 if rel.kind == RelationshipKind.SUPPORTS and isinstance(
                     self.by_id.get(rel.target_id), Roof
                 ):
                     supports[rel.target_id].append(w)
         for el in self.model.elements:
-            if isinstance(el, Roof):
+            if isinstance(el, Roof) and el.properties.role == "band":
+                self._band(el, supports.get(el.id, []))
+            elif isinstance(el, Roof):
                 self._roof(el, supports.get(el.id, []))
 
-    def _roof(self, roof: Roof, walls: list[Wall]) -> None:
+    def _band(self, band: Roof, bearers: list[Wall | Column]) -> None:
+        """A roof band (1.6.0) hangs on the outer face of exterior walls: a shed strip whose
+        high side runs along their outer face, outside every wall, carried by no support."""
+        pr = band.properties
+        problems = []
+        if pr.roof_type != RoofType.SHED or pr.high_side is None:
+            problems.append("a roof band is a shed roof with a high side")
+        if bearers:
+            problems.append("a roof band hangs on its wall and has no supports")
+        outline = _poly(to_absolute(pr.outline, band.position, band.rotation))
+        if outline is not None and pr.high_side is not None:
+            index = {lvl.id: lvl.index for lvl in self.model.levels}
+            own = index.get(band.level_id) if band.level_id is not None else None
+            walls = [
+                w
+                for w in self.all_walls
+                if w.properties.wall_kind == WallKind.EXTERIOR
+                and own is not None
+                and w.level_id is not None
+                and index.get(w.level_id) in (own, own + 1)
+            ]
+            x0, y0, x1, y1 = outline.bounds
+            high = {
+                "N": LineString([(x0, y1), (x1, y1)]),
+                "S": LineString([(x0, y0), (x1, y0)]),
+                "E": LineString([(x1, y0), (x1, y1)]),
+                "W": LineString([(x0, y0), (x0, y1)]),
+            }[pr.high_side]
+            faces = unary_union([self.bodies[w.id].buffer(0.01) for w in walls]) if walls else None
+            along = high.intersection(faces).length if faces is not None else 0.0
+            # Along a wall over half its length, or 1 m where it turns a corner on a short wall.
+            if along < min(0.5 * high.length, 1.0) - EPS:
+                problems.append("its high side does not run along the outer face of a wall")
+            inside = sum(self.bodies[w.id].intersection(outline).area for w in walls)
+            if inside > OVERLAP_AREA_TOLERANCE:
+                problems.append(f"it cuts {inside:.2f} m² into the walls")
+        for problem in problems:
+            self.add(
+                "roof.band",
+                band,
+                f"{band.name}: {problem}",
+                path=self.path(band, "/properties"),
+            )
+
+    def _roof(self, roof: Roof, walls: list[Wall | Column]) -> None:
+        """`walls`: everything that supports the roof — walls and columns (1.4.0)."""
         pr = roof.properties
         flat = pr.roof_type == RoofType.FLAT
         problems = []
@@ -888,6 +988,19 @@ class _GeometryChecker:
             problems.append(f"a {pr.roof_type} roof needs a pitch")
         if not flat and pr.parapet_height > 0:
             problems.append("parapets belong to flat roofs")
+        shed = pr.roof_type == RoofType.SHED
+        if shed and pr.high_side is None:
+            problems.append("a shed roof needs its high side")
+        if not shed and pr.high_side is not None:
+            problems.append("only shed roofs have a high side")
+        if pr.gable_end is not None and pr.roof_type != RoofType.HIP:
+            problems.append("only hip roofs have a gable end")
+        if pr.gable_end is not None and (pr.gable_end in ("E", "W")) != (pr.ridge_axis == "x"):
+            problems.append("the ridge must run to the gable end")
+        if shed and pr.high_side is not None:
+            along_x = pr.high_side in ("N", "S")
+            if along_x != (pr.ridge_axis == "x"):
+                problems.append("the high side must run along the ridge axis")
         for problem in problems:
             self.add(
                 "roof.shape", roof, f"{roof.name}: {problem}", path=self.path(roof, "/properties")
@@ -914,12 +1027,18 @@ class _GeometryChecker:
         bx0, by0, bx1, by1 = unary_union([self.bodies[i] for i in ids]).bounds
         ox0, oy0, ox1, oy1 = outline.bounds
         over = roof.dimensions.overhang
+        abutting = self._abutting_sides(roof, outline, set(ids))
+        joined = self._joined_sides(roof, outline)
         for side, actual in (
             ("west", bx0 - ox0),
             ("south", by0 - oy0),
             ("east", ox1 - bx1),
             ("north", oy1 - by1),
         ):
+            if side in abutting and actual >= -DERIVED_TOLERANCE:
+                continue  # against a taller wall: no overhang on that side (1.4.0)
+            if side in joined and actual >= -DERIVED_TOLERANCE:
+                continue  # runs into the roof beside it (a join, 1.6.0)
             if abs(actual - over) > DERIVED_TOLERANCE:
                 self.add(
                     "roof.overhang",
@@ -935,7 +1054,7 @@ class _GeometryChecker:
         # Bearing: underside >= wall top over every wall, and = at the lowest contact.
         lowest: float | None = None
         for w in walls:
-            top = self._wall_top(w)
+            top = self._support_top(w)
             if top is None:
                 continue
             corners = list(self.bodies[w.id].exterior.coords)[:-1]

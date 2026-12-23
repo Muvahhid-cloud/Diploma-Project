@@ -13,6 +13,9 @@ from app.modules.building.migrations import (
     v1_0_0_to_v1_1_0,
     v1_1_0_to_v1_2_0,
     v1_2_0_to_v1_3_0,
+    v1_3_0_to_v1_4_0,
+    v1_4_0_to_v1_5_0,
+    v1_5_0_to_v1_6_0,
 )
 from app.modules.building.model import SCHEMA_VERSION, BuildingModel
 
@@ -23,6 +26,9 @@ UPGRADES: dict[str, tuple[str, Upgrade]] = {
     v1_0_0_to_v1_1_0.FROM_VERSION: (v1_0_0_to_v1_1_0.TO_VERSION, v1_0_0_to_v1_1_0.upgrade),
     v1_1_0_to_v1_2_0.FROM_VERSION: (v1_1_0_to_v1_2_0.TO_VERSION, v1_1_0_to_v1_2_0.upgrade),
     v1_2_0_to_v1_3_0.FROM_VERSION: (v1_2_0_to_v1_3_0.TO_VERSION, v1_2_0_to_v1_3_0.upgrade),
+    v1_3_0_to_v1_4_0.FROM_VERSION: (v1_3_0_to_v1_4_0.TO_VERSION, v1_3_0_to_v1_4_0.upgrade),
+    v1_4_0_to_v1_5_0.FROM_VERSION: (v1_4_0_to_v1_5_0.TO_VERSION, v1_4_0_to_v1_5_0.upgrade),
+    v1_5_0_to_v1_6_0.FROM_VERSION: (v1_5_0_to_v1_6_0.TO_VERSION, v1_5_0_to_v1_6_0.upgrade),
 }
 
 

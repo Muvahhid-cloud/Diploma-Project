@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "source": "Six-view render sheet (front, rear, left, right, aerial, front three-quarter) of a two-storey modern farmhouse in white board-and-batten with black windows, a side-gabled main roof with two front gables, metal shed-roof porches on timber posts front and rear, a stone base band, and a lower one-storey gabled garage wing at the right with its door on the front.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["gable"],
+    "main_ridge": "along_street",
+    "roof_types": ["gable", "shed"],
+    "roof_volumes": {"min": 3},
+    "garage": true,
+    "garage_under_upper": false,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "porch": true,
+    "balconies": {"min": 0, "max": 0},
+    "chimney": false,
+    "plinth": true,
+    "skins": [{"any_of": ["cladding_timber", "exterior_wall"]}],
+    "windows_min": {"front": 5, "rear": 5, "left": 5, "right": 2}
+  }
+}
