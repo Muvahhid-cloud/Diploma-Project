@@ -232,7 +232,8 @@ _ALL = [
         "roof.shape",
         "ROOF_GEOMETRY_INVALID",
         "error",
-        "A flat roof has no pitch; a pitched roof has a pitch and no parapet; roofs are untilted.",
+        "A flat roof has no pitch; a pitched roof has a pitch and no parapet; roofs are untilted; "
+        "only a hip roof has a gable end, and its ridge runs to it.",
     ),
     GeometryConstraint(
         "roof.covers_supports",
@@ -245,7 +246,8 @@ _ALL = [
         "ROOF_OVERHANG_MISMATCH",
         "error",
         "A roof's outline extends exactly its declared overhang beyond the walls that "
-        "support it, on every side.",
+        "support it, on every side but one against a wall that does not support it or one "
+        "that joins another roof.",
     ),
     GeometryConstraint(
         "support.roof",
@@ -259,6 +261,14 @@ _ALL = [
         "ROOF_UNSUPPORTED",
         "warning",
         "At least one wall supports each roof.",
+    ),
+    GeometryConstraint(
+        "roof.band",
+        "ROOF_BAND_INVALID",
+        "error",
+        "A roof band is a shed strip hung on exterior walls of its level or the level above: "
+        "its high side runs along their outer face (over half its length, or 1 m), it lies "
+        "outside them and has no supports.",
     ),
     # --- component types ---
     GeometryConstraint(

@@ -4,7 +4,7 @@
 // WebGL does not run in jsdom: the 3D side is checked on the scene graph the viewer renders
 // (one mesh per descriptor, docs/3d-engine.md).
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Box3, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +19,7 @@ import completed from "@/features/ai/__fixtures__/generation-completed.json";
 import { useEditStore } from "@/features/editing/store";
 import type { EditOperation, Version } from "@/lib/api/schemas";
 import { useBuildingStore } from "@/stores/building-store";
+import { useRevealStore } from "@/stores/reveal-store";
 import { useSelectionStore } from "@/stores/selection-store";
 import { useViewerStore } from "@/stores/viewer-store";
 import { jsonResponse } from "@/test/fetch";
@@ -581,5 +582,72 @@ describe("drawingVersionLabel", () => {
     expect(drawingVersionLabel(v)).toBe("v3 · Plan edits on v2");
     expect(drawingVersionLabel(v, 1)).toBe("v3 · Plan edits on v2 + 1 unsaved change");
     expect(drawingVersionLabel(v, 2)).toBe("v3 · Plan edits on v2 + 2 unsaved changes");
+  });
+});
+
+describe("editor chrome", () => {
+  it("collapses and restores the side panels with the buttons and the [ ] keys", async () => {
+    openPage();
+    await screen.findByTestId("3d");
+    const controls = screen.getByRole("complementary", { name: "Model controls" });
+    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    expect(controls).not.toHaveClass("lg:hidden");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide the left panel" }));
+    expect(controls).toHaveClass("lg:hidden");
+    await userEvent.keyboard("[["); // "[[" types a literal "["
+    expect(controls).not.toHaveClass("lg:hidden");
+
+    await userEvent.keyboard("]");
+    expect(inspector).toHaveClass("lg:hidden");
+    await userEvent.click(screen.getByRole("button", { name: "Show the properties panel" }));
+    expect(inspector).not.toHaveClass("lg:hidden");
+  });
+
+  it("offers every view tool in the floating toolbar", async () => {
+    openPage();
+    await screen.findByTestId("3d");
+    const tools = within(screen.getByRole("toolbar", { name: "View tools" }));
+    for (const group of ["View mode", "Camera presets", "Projection", "Display"]) {
+      expect(tools.getByRole("group", { name: group })).toBeInTheDocument();
+    }
+    await userEvent.click(tools.getByRole("button", { name: "Floor plan" }));
+    expect(tools.getByRole("group", { name: "Plan level" })).toBeInTheDocument();
+    for (const format of ["PDF", "SVG", "PNG"]) {
+      expect(tools.getByRole("button", { name: format })).toBeInTheDocument();
+    }
+  });
+});
+
+describe("build animation controls", () => {
+  it("no replay control and nothing over the canvas; looking around keeps building; Esc finishes", async () => {
+    openPage();
+    await screen.findByTestId("3d");
+    // The construction belongs to a real creation, not to a replay control.
+    expect(screen.queryByRole("button", { name: /replay/i })).toBeNull();
+    const build = () => act(() => useRevealStore.getState().play("build"));
+    useRevealStore.getState().dispatch({ type: "reset" });
+    build();
+    expect(useRevealStore.getState().phase).toBe("assembling");
+    await userEvent.keyboard("{Escape}");
+    expect(useRevealStore.getState().phase).toBe("done");
+
+    // Looking around (a drag, the wheel, a click) takes the camera, the build keeps running.
+    const viewport = screen.getByTestId("3d");
+    build();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
+    fireEvent.pointerDown(viewport);
+    fireEvent.wheel(viewport);
+    await userEvent.click(viewport);
+    expect(useRevealStore.getState()).toMatchObject({ phase: "assembling", cameraHeld: true });
+    await userEvent.keyboard("{Escape}");
+    expect(useRevealStore.getState().phase).toBe("done");
+  });
+
+  it("seeds the animation with the version's model hash", async () => {
+    openPage();
+    await screen.findByTestId("3d");
+    expect(useRevealStore.getState().seed).toMatch(/\S/);
   });
 });

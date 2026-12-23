@@ -1,0 +1,320 @@
+{
+ "name": "Minimalist Pond-Side House with Atelier",
+ "site": {
+  "pond": {
+   "side": "rear",
+   "depth_m": 3.0,
+   "width_m": 5.0,
+   "distance_m": 18.0
+  },
+  "trees": 3,
+  "parking": true,
+  "region_code": "KZ-ALA",
+  "plot_depth_m": 50.0,
+  "plot_width_m": 30.0,
+  "setback_rear_m": 2.5,
+  "setback_side_m": 2.0,
+  "facade_uplights": true,
+  "setback_front_m": 2.5
+ },
+ "rooms": [
+  {
+   "key": "living",
+   "name": null,
+   "type": "living",
+   "count": 1,
+   "faces": "rear",
+   "level": 0,
+   "glazing": null,
+   "open_to": [],
+   "features": [],
+   "fireplace": false,
+   "adjacent_to": [],
+   "max_area_m2": null,
+   "min_area_m2": null,
+   "own_entrance": false,
+   "separate_from": [],
+   "target_area_m2": null
+  },
+  {
+   "key": "kitchen",
+   "name": null,
+   "type": "kitchen",
+   "count": 1,
+   "faces": null,
+   "level": 0,
+   "glazing": null,
+   "open_to": [],
+   "features": [],
+   "fireplace": false,
+   "adjacent_to": [],
+   "max_area_m2": null,
+   "min_area_m2": null,
+   "own_entrance": false,
+   "separate_from": [],
+   "target_area_m2": null
+  },
+  {
+   "key": "atelier",
+   "name": "Atelier",
+   "type": "study",
+   "count": 1,
+   "faces": "front",
+   "level": 0,
+   "glazing": null,
+   "open_to": [],
+   "features": [],
+   "fireplace": false,
+   "adjacent_to": [],
+   "max_area_m2": null,
+   "min_area_m2": null,
+   "own_entrance": true,
+   "separate_from": [],
+   "target_area_m2": null
+  },
+  {
+   "key": "bedrooms",
+   "name": null,
+   "type": "bedroom",
+   "count": 3,
+   "faces": null,
+   "level": 1,
+   "glazing": null,
+   "open_to": [],
+   "features": [],
+   "fireplace": false,
+   "adjacent_to": [],
+   "max_area_m2": null,
+   "min_area_m2": null,
+   "own_entrance": false,
+   "separate_from": [],
+   "target_area_m2": null
+  },
+  {
+   "key": "bathrooms",
+   "name": null,
+   "type": "bathroom",
+   "count": 2,
+   "faces": null,
+   "level": null,
+   "glazing": null,
+   "open_to": [],
+   "features": [],
+   "fireplace": false,
+   "adjacent_to": [],
+   "max_area_m2": null,
+   "min_area_m2": null,
+   "own_entrance": false,
+   "separate_from": [],
+   "target_area_m2": null
+  }
+ ],
+ "style": {
+  "roof": {
+   "type": "flat",
+   "covering": null,
+   "pitch_deg": null,
+   "overhang_m": 0.2
+  },
+  "window_style": "standard",
+  "design_system": null,
+  "interior_style": "minimalist",
+  "facade_material": "render",
+  "architectural_style": "minimalist",
+  "interior_finish_level": "standard"
+ },
+ "budget": null,
+ "design": {
+  "massing": null,
+  "windows": {
+   "emphasis": "panoramic",
+   "excluded_facades": [],
+   "preferred_facades": [
+    "rear"
+   ]
+  },
+  "priorities": [
+   "garden_connection",
+   "daylight"
+  ],
+  "facade_color": "white",
+  "frame_finish": "black",
+  "facade_finishes": [],
+  "footprint_shape": null,
+  "composition": {
+   "main": {
+    "width_m": 12.0,
+    "depth_m": 9.0
+   },
+   "upper": [
+    {
+     "facade": "rear",
+     "offset_m": 1.2
+    },
+    {
+     "facade": "left",
+     "offset_m": -1.5
+    }
+   ],
+   "faces": [
+    {
+     "skin": "white_plaster"
+    },
+    {
+     "storeys": "upper",
+     "skin": "graphite_concrete_panels"
+    },
+    {
+     "facades": [
+      "front"
+     ],
+     "storeys": "ground",
+     "skin": "light_oak_cladding"
+    },
+    {
+     "facades": [
+      "rear"
+     ],
+     "openings": "glass_wall"
+    },
+    {
+     "facades": [
+      "front"
+     ],
+     "storeys": "upper",
+     "openings": "ribbon"
+    }
+   ],
+   "roof_edge": {
+    "overhang_m": 1.0,
+    "fascia": "dark_metal"
+   }
+  }
+ },
+ "targets": {
+  "storeys": 2,
+  "gross_floor_area_m2": 204.0,
+  "max_footprint_depth_m": 10.5,
+  "max_footprint_width_m": 12.6,
+  "floor_to_floor_height_m": 2.8
+ },
+ "features": {
+  "porch": null,
+  "garage": null,
+  "terrace": {
+   "depth_m": 2.5,
+   "width_m": null,
+   "attached_to": "living"
+  },
+  "balconies": [
+   {
+    "side": "garden",
+    "level": 1,
+    "depth_m": 1.5,
+    "width_m": null,
+    "attached_to": null
+   }
+  ]
+ },
+ "assumptions": [
+  {
+   "path": "/targets/gross_floor_area_m2",
+   "value": 204,
+   "reason": "Estimated from the approximate 12 × 10 m footprint over two storeys, with allowance for walls."
+  },
+  {
+   "path": "/targets/floor_to_floor_height_m",
+   "value": 2.8,
+   "reason": "Default floor-to-floor height used because none was specified."
+  },
+  {
+   "path": "/site/setback_front_m",
+   "value": 2.5,
+   "reason": "Inferred along with side and rear setbacks from the approximate 26 × 45 m buildable area within the 30 × 50 m lot."
+  },
+  {
+   "path": "/site/setback_rear_m",
+   "value": 2.5,
+   "reason": "Inferred along with front and side setbacks from the approximate 26 × 45 m buildable area within the 30 × 50 m lot."
+  },
+  {
+   "path": "/site/setback_side_m",
+   "value": 2,
+   "reason": "Inferred from the approximate 26 m buildable width within a 30 m wide lot."
+  },
+  {
+   "path": "/site/pond/width_m",
+   "value": 5,
+   "reason": "A modest default width for the requested small pond."
+  },
+  {
+   "path": "/site/pond/depth_m",
+   "value": 3,
+   "reason": "A modest default depth for the requested small pond."
+  },
+  {
+   "path": "/rooms/1/open_to",
+   "value": "living",
+   "reason": "A connected kitchen and living space is a practical default for this minimalist home."
+  },
+  {
+   "path": "/rooms/3/count",
+   "value": 3,
+   "reason": "Typical family-house bedroom count used because none was specified."
+  },
+  {
+   "path": "/rooms/4/count",
+   "value": 2,
+   "reason": "Typical bathroom provision for a two-storey family home."
+  },
+  {
+   "path": "/features/balconies/0/depth_m",
+   "value": 0.8,
+   "reason": "Minimum supported depth used because the balcony is described as long but its depth is not specified."
+  },
+  {
+   "path": "/features/terrace/depth_m",
+   "value": 2.5,
+   "reason": "Practical default depth for the requested terrace."
+  },
+  {
+   "path": "/design/facade_finishes/1",
+   "value": "graphite_concrete_panels on upper storeys",
+   "reason": "Upper-storey placement is an interpretation of the requested graphite panels."
+  },
+  {
+   "path": "/design/facade_finishes/2",
+   "value": "light_oak_cladding on the ground-floor front",
+   "reason": "A limited entrance-side zone is used to express the requested natural wood accents."
+  },
+  {
+   "path": "/design/massing/upper_setback",
+   "value": "left facade, 1.5 m",
+   "reason": "Interprets the requested two offset rectangular volumes; no specific setback facade or depth was given."
+  }
+ ],
+ "description": "A two-storey minimalist home with a separate street entrance to the ground-floor atelier and living spaces opening toward the pond. White plaster, graphite panels, light oak accents, black exterior metalwork, and offset volumes express the requested clean design.",
+ "requirements": [
+  {
+   "path": "/rooms/0/faces",
+   "quote": "the living room ... faces the pond",
+   "origin": "user_text",
+   "priority": "should"
+  },
+  {
+   "path": "/rooms/2/faces",
+   "quote": "large glass shopfront window on the street side",
+   "origin": "user_text",
+   "priority": "should"
+  },
+  {
+   "path": "/design/windows",
+   "quote": "Large floor-to-ceiling panoramic windows toward the water view",
+   "origin": "user_text",
+   "priority": "should"
+  }
+ ],
+ "building_type": "single_family_house",
+ "open_questions": [],
+ "schema_version": "1.4.0"
+}

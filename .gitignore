@@ -51,3 +51,8 @@ apps/web/public/materials/
 # Agent notes written by `next dev` (local only)
 apps/web/AGENTS.md
 apps/web/CLAUDE.md
+.tmp/
+
+# Temporary data copies left by test runs (catalog/design tests)
+apps/api/buildai-designs-*/
+apps/api/buildai-types-*/

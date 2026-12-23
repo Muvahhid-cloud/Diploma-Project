@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "source": "Six-view render sheet (front, rear, left, right, aerial, front three-quarter) of a two-storey modern flat-roofed house in light stucco with warm wood-board cladding on the front, dark fascias, glass-railed balconies on the upper front and rear, a flat entrance canopy on dark posts, a front-facing one-car garage at the right and full-height sliding glass doors at the rear onto a deck.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["flat"],
+    "roof_types": ["flat"],
+    "roof_volumes": {"min": 2},
+    "garage": true,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "porch": true,
+    "balconies": {"min": 2},
+    "chimney": false,
+    "skins": [
+      {"facade": "front", "any_of": ["cladding_oak_light", "cladding_timber"]},
+      {"facade": "rear", "any_of": ["exterior_wall", "concrete"]},
+      {"facade": "left", "any_of": ["exterior_wall", "concrete"]},
+      {"facade": "right", "any_of": ["exterior_wall", "concrete"]}
+    ],
+    "floor_glass": [0, 1],
+    "windows_min": {"front": 3, "rear": 3, "left": 4, "right": 4}
+  }
+}

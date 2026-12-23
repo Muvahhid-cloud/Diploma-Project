@@ -147,12 +147,36 @@ class WindowIntentRecord(Frozen):
     source: ChoiceSource = "user"
 
 
+class PondRecord(Frozen):
+    side: FacadeSide
+    distance_m: float
+    width_m: float
+    depth_m: float
+
+
+class SiteRecord(Frozen):
+    """Landscape around the house (BuildingModel 1.4.0, spec site): drawn by the viewer's
+    site layer, never building geometry. Plot sizes are the spec's, the street is south."""
+
+    plot_width_m: float | None = None
+    plot_depth_m: float | None = None
+    setback_front_m: float = 0.0
+    pond: PondRecord | None = None
+    parking: bool = False
+    trees: int | None = None
+    facade_uplights: bool = False
+
+
 class DesignRecord(Frozen):
     """The design decisions a model was generated with (self-contained; K3)."""
 
     design_system: DesignSystemSnapshot | None
     facade_color: EffectiveColor | None  # exterior wall faces (render appearance)
     windows: WindowIntentRecord | None
+    site: SiteRecord | None = None  # 1.4.0
+    # 1.6.0: further display colours of exterior faces the design asked for face by face
+    # (a shell's `faces[].color`, read from a picture); None = only `facade_color`.
+    face_colors: list[HexColor] | None = None
 
 
 def effective_facade_color(
@@ -225,9 +249,27 @@ def effective_design(
         if intent is not None
         else None
     )
-    if system is None and color is None and windows is None:
+    site = _site_record(spec)
+    if system is None and color is None and windows is None and site is None:
         return None
-    return DesignRecord(design_system=system, facade_color=color, windows=windows)
+    return DesignRecord(design_system=system, facade_color=color, windows=windows, site=site)
+
+
+def _site_record(spec: BuildingSpecification) -> SiteRecord | None:
+    s = spec.site
+    if s is None or (
+        s.pond is None and not s.parking and s.trees is None and not s.facade_uplights
+    ):
+        return None
+    return SiteRecord(
+        plot_width_m=s.plot_width_m,
+        plot_depth_m=s.plot_depth_m,
+        setback_front_m=s.setback_front_m,
+        pond=PondRecord(**s.pond.model_dump()) if s.pond is not None else None,
+        parking=s.parking,
+        trees=s.trees,
+        facade_uplights=s.facade_uplights,
+    )
 
 
 # --- tier-2 checks -------------------------------------------------------------------------

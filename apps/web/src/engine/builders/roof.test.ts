@@ -78,3 +78,72 @@ describe("roof detailing (V3)", () => {
     expect(roofs(b)).toEqual(roofs(a));
   });
 });
+
+describe("shed roof (1.4.0)", () => {
+  it.each(["N", "S", "E", "W"] as const)(
+    "rises to its high side %s, with infill under it and nothing above the high eaves",
+    (high) => {
+      const model = generatedModelJson();
+      const main = model.elements.find((e) => e.type === "roof" && e.semantic_key === "roof:main")!;
+      if (main.type !== "roof") throw new Error("no main roof");
+      main.properties = {
+        ...main.properties,
+        roof_type: "shed",
+        pitch_deg: 10,
+        high_side: high,
+        ridge_axis: high === "N" || high === "S" ? "x" : "y",
+        parapet_height: 0,
+      };
+      const index = parseBuildingModel(model);
+      const scene = buildScene(index);
+      const d = scene.byElement.get(main.id)![0];
+      const covering = vertices(d.geometry, d.materials.indexOf(main.material_id!)).map((v) =>
+        v.applyMatrix4(d.matrix),
+      );
+      const top = Math.max(...covering.map((v) => v.z));
+      const bottom = Math.min(...covering.map((v) => v.z));
+      expect(top - bottom).toBeGreaterThan(0.5);
+      const highest = covering.filter((v) => v.z > top - 1e-6);
+      const lowest = covering.filter((v) => v.z < bottom + 1e-6);
+      const coord = (v: Vector3) => (high === "N" || high === "S" ? v.y : v.x);
+      const sign = high === "N" || high === "E" ? 1 : -1;
+      // Every high vertex is on the high side of every low vertex.
+      for (const h of highest)
+        for (const l of lowest) expect(sign * (coord(h) - coord(l))).toBeGreaterThan(1);
+      const enc = roofEnclosure(main, index)!;
+      const infill = vertices(d.geometry, d.materials.indexOf(enc.outer)).map((v) =>
+        v.applyMatrix4(d.matrix),
+      );
+      expect(infill.length).toBeGreaterThan(0);
+      expect(Math.max(...infill.map((v) => v.z))).toBeLessThan(top);
+    },
+  );
+});
+
+describe("hip roofs with a gable end (1.6.0)", () => {
+  it("runs the ridge to the gable end and hips only the other end", () => {
+    const model = generatedTModelJson();
+    const roof = model.elements.find(
+      (e) =>
+        e.type === "roof" && e.properties.roof_type === "gable" && e.properties.ridge_axis === "x",
+    );
+    if (roof?.type !== "roof") throw new Error("fixture has no gable roof along x");
+    roof.properties = { ...roof.properties, roof_type: "hip", gable_end: "E" };
+    const index = parseBuildingModel(model);
+    const d = buildScene(index).byElement.get(roof.id)![0];
+    const covering = vertices(d.geometry, d.materials.indexOf(roof.material_id!));
+    const xs = roof.properties.outline.map((p) => p.x);
+    const ys = roof.properties.outline.map((p) => p.y);
+    const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+    const depth = Math.max(...ys) - Math.min(...ys);
+    const ridgeZ = Math.max(...covering.map((v) => v.z));
+    const ridge = covering.filter((v) => Math.abs(v.z - ridgeZ) < 1e-6).map((v) => v.x);
+    // (Mesh vertices are in the roof's own frame.) Hipped at the west: the ridge starts half
+    // the depth in; a gable at the east: it reaches it.
+    expect(Math.min(...ridge)).toBeCloseTo(minX + depth / 2, 5);
+    expect(Math.max(...ridge)).toBeCloseTo(maxX, 5);
+    // The gable end is closed by a trim triangle.
+    const trim = vertices(d.geometry, d.materials.indexOf(ROOF_TRIM));
+    expect(trim.some((v) => Math.abs(v.x - maxX) < 1e-6 && v.z > ridgeZ - 1e-3)).toBe(true);
+  });
+});

@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Two-storey gable house with a roof band",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "main",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 11,
+        "depth_m": 8.5,
+        "storeys": 2,
+        "roof": {
+          "type": "gable",
+          "pitch_deg": 35,
+          "ridge": "along_street",
+          "covering": "tiles_terracotta"
+        }
+      }
+    ],
+    "bands": [
+      {
+        "volume": "main",
+        "facades": [
+          "front",
+          "left",
+          "right"
+        ],
+        "storey": 0,
+        "depth_m": 0.8
+      }
+    ],
+    "faces": [
+      {
+        "facades": [
+          "front"
+        ],
+        "storeys": "ground",
+        "skin": "stone"
+      }
+    ]
+  }
+}

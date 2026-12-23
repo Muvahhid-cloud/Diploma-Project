@@ -108,12 +108,12 @@ export type SlabKind = "ground" | "floor" | "balcony" | "canopy";
  * This interface was referenced by `BuildingModel`'s JSON-Schema
  * via the `definition` "StairType".
  */
-export type StairType = "straight";
+export type StairType = "straight" | "half_turn";
 /**
  * This interface was referenced by `BuildingModel`'s JSON-Schema
  * via the `definition` "RoofType".
  */
-export type RoofType = "flat" | "gable" | "hip";
+export type RoofType = "flat" | "gable" | "hip" | "shed";
 /**
  * This interface was referenced by `BuildingModel`'s JSON-Schema
  * via the `definition` "RailingKind".
@@ -196,7 +196,7 @@ export type FacadeMaterial = "render" | "brick" | "concrete" | "timber";
 export type FacadeSide = "front" | "rear" | "left" | "right";
 
 export interface BuildingModel {
-  schema_version: "1.3.0";
+  schema_version: "1.6.0";
   id: string;
   building: BuildingInfo;
   units: "m";
@@ -206,7 +206,9 @@ export interface BuildingModel {
    * @minItems 1
    */
   levels: Level[];
-  elements: (Wall | Door | Window | Room | Slab | Stair | Roof | Railing | Furniture)[];
+  elements: (
+    Wall | Door | Window | Room | Slab | Stair | Roof | Railing | Column | Chimney | Furniture
+  )[];
   metadata: ModelMetadata;
   types: TypeSnapshot[];
   assemblies: AssemblySnapshot[];
@@ -307,6 +309,8 @@ export interface WallProperties {
   finish_right_id: string | null;
   finish_left_color: string | null;
   finish_right_color: string | null;
+  plinth_height: number | null;
+  plinth_material_id: string | null;
 }
 /**
  * Door hosted by a wall (relationship hosted_by).
@@ -392,6 +396,7 @@ export interface WindowProperties {
   frame_material_id: string | null;
   mullions: number;
   size_class: WindowStyle | null;
+  guard: "glass" | null;
 }
 /**
  * A space (not a solid). position = origin of `boundary`.
@@ -492,8 +497,13 @@ export interface SlabProperties {
   holes: Vec2[][];
 }
 /**
- * Straight flight. position = bottom corner at the first riser; the flight runs along local
+ * Straight flight: position = bottom corner at the first riser; the flight runs along local
  * +x (rotation.z) and spans local +y by `width`. n risers, n-1 treads.
+ *
+ * Half turn (1.5.0, a dog-leg): the first flight (ceil(n/2) risers) runs along +x on local
+ * y 0..width up to a landing `landing_depth` deep that spans both flights (y 0..2 width); the
+ * second flight runs back along -x on y width..2 width and arrives beside the start. The plan
+ * footprint is run_length x 2 width (geometry.stair_parts).
  *
  * This interface was referenced by `BuildingModel`'s JSON-Schema
  * via the `definition` "Stair".
@@ -523,6 +533,7 @@ export interface StairDimensions {
   width: number;
   run_length: number;
   rise_total: number;
+  landing_depth: number | null;
 }
 /**
  * This interface was referenced by `BuildingModel`'s JSON-Schema
@@ -580,6 +591,11 @@ export interface RoofProperties {
   pitch_deg: number;
   ridge_axis: "x" | "y";
   parapet_height: number;
+  high_side: ("N" | "S" | "E" | "W") | null;
+  fascia_material_id: string | null;
+  gable_material_id: string | null;
+  role: "band" | null;
+  gable_end: ("N" | "S" | "E" | "W") | null;
 }
 /**
  * Guard rail. position = start of its base line; runs along local +x.
@@ -620,6 +636,86 @@ export interface RailingProperties {
   railing_kind: RailingKind;
   rise: number;
   post_spacing: number;
+}
+/**
+ * Free-standing post or column (1.4.0), e.g. under a terrace roof. position = base centre
+ * (position.z above the level's elevation). It may `supports` a roof or slab it carries.
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "Column".
+ */
+export interface Column {
+  id: string;
+  name: string;
+  layer: Layer;
+  level_id: string | null;
+  position: Vec3;
+  rotation: Rotation;
+  material_id: string | null;
+  relationships: Relationship[];
+  origin: Origin;
+  locked: boolean;
+  semantic_key: string;
+  type_ref: string | null;
+  type: "column";
+  dimensions: ColumnDimensions;
+  properties: ColumnProperties;
+}
+/**
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "ColumnDimensions".
+ */
+export interface ColumnDimensions {
+  width: number;
+  depth: number;
+  height: number;
+}
+/**
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "ColumnProperties".
+ */
+export interface ColumnProperties {
+  shape: "square" | "round";
+}
+/**
+ * Chimney stack (1.4.0), from its base on its level up through the floors and the roof.
+ * position = base centre (position.z above the level's elevation).
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "Chimney".
+ */
+export interface Chimney {
+  id: string;
+  name: string;
+  layer: Layer;
+  level_id: string | null;
+  position: Vec3;
+  rotation: Rotation;
+  material_id: string | null;
+  relationships: Relationship[];
+  origin: Origin;
+  locked: boolean;
+  semantic_key: string;
+  type_ref: string | null;
+  type: "chimney";
+  dimensions: ChimneyDimensions;
+  properties: ChimneyProperties;
+}
+/**
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "ChimneyDimensions".
+ */
+export interface ChimneyDimensions {
+  width: number;
+  depth: number;
+  height: number;
+}
+/**
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "ChimneyProperties".
+ */
+export interface ChimneyProperties {
+  finish_color: string | null;
 }
 /**
  * Furniture/fixture placeholder. position = base center on the floor.
@@ -666,7 +762,7 @@ export interface FurnitureProperties {
  * via the `definition` "ModelMetadata".
  */
 export interface ModelMetadata {
-  source: "fixture" | "layout" | "operations";
+  source: "fixture" | "layout" | "operations" | "import";
   generator: string;
 }
 /**
@@ -800,6 +896,8 @@ export interface DesignRecord {
   design_system: DesignSystemSnapshot | null;
   facade_color: EffectiveColor | null;
   windows: WindowIntentRecord | null;
+  site: SiteRecord | null;
+  face_colors: string[] | null;
 }
 /**
  * An approved design system as copied into a model (self-contained, like type snapshots).
@@ -909,4 +1007,30 @@ export interface WindowIntentRecord {
   preferred_facades: FacadeSide[];
   excluded_facades: FacadeSide[];
   source: "user" | "design_system";
+}
+/**
+ * Landscape around the house (BuildingModel 1.4.0, spec site): drawn by the viewer's
+ * site layer, never building geometry. Plot sizes are the spec's, the street is south.
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "SiteRecord".
+ */
+export interface SiteRecord {
+  plot_width_m: number | null;
+  plot_depth_m: number | null;
+  setback_front_m: number;
+  pond: PondRecord | null;
+  parking: boolean;
+  trees: number | null;
+  facade_uplights: boolean;
+}
+/**
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "PondRecord".
+ */
+export interface PondRecord {
+  side: FacadeSide;
+  distance_m: number;
+  width_m: number;
+  depth_m: number;
 }

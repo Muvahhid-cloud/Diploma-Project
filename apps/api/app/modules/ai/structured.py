@@ -1,5 +1,7 @@
 """Provider-neutral request/response types shared by prompts, providers and the interpreter."""
 
+import base64
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
@@ -7,17 +9,38 @@ from typing import Any, Literal
 
 from app.modules.ai.schemas.generation import GenerationOptions
 
+# Receives the answer's text as it is produced (streaming), piece by piece, in order.
+TextCallback = Callable[[str], Awaitable[None]]
+
 
 class AITask(StrEnum):
     GENERATE_SPECIFICATION = "generate_specification"
     REPAIR_SPECIFICATION = "repair_specification"
     PLAN_MODIFICATION = "plan_modification"
+    READ_FLOOR_PLAN = "read_floor_plan"
+    READ_DRAWING_SHEET = "read_drawing_sheet"
+    CHECK_COMPOSITION = "check_composition"  # N4 step 4: our 3D vs the uploaded picture
+    CHECK_SHELL = "check_shell"  # S5: our rendered shell vs the uploaded picture
+    READ_SHELL_OPENINGS = "read_shell_openings"  # S4: windows/doors of a picture's shell
+
+
+@dataclass(frozen=True)
+class AIImage:
+    """An image sent with a message (vision models), provider-neutral."""
+
+    media_type: Literal["image/png", "image/jpeg", "image/webp"]
+    data: bytes
+
+    def base64(self) -> str:
+        return base64.b64encode(self.data).decode("ascii")
 
 
 @dataclass(frozen=True)
 class AIMessage:
     role: Literal["user", "assistant"]
     content: str
+    # Images come before the text (vision models read them first).
+    images: tuple[AIImage, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -35,6 +58,8 @@ class StructuredRequest:
     options: GenerationOptions | None = None
     # Modification requests: the model digest (for providers that do not run a model: mock).
     modification_context: dict[str, Any] | None = None
+    # Overrides the provider's timeout for this call (long vision answers, e.g. drawing sheets).
+    timeout_s: float | None = None
 
 
 @dataclass(frozen=True)

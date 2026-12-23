@@ -1,0 +1,312 @@
+{
+ "schema_version": "1.3.0",
+ "building_type": "single_family_house",
+ "name": "Minimalist pond-side house with atelier",
+ "description": "Two-storey modern minimalist house with a mono-pitch roof and a ground-floor atelier with its own street entrance. The living room, terrace and long balcony open toward the pond through floor-to-ceiling glazing.",
+ "targets": {
+  "gross_floor_area_m2": null,
+  "storeys": 2,
+  "floor_to_floor_height_m": 3.0,
+  "max_footprint_width_m": 12.6,
+  "max_footprint_depth_m": 10.5
+ },
+ "site": {
+  "plot_width_m": 30.0,
+  "plot_depth_m": 50.0,
+  "setback_front_m": 0.0,
+  "setback_rear_m": 0.0,
+  "setback_side_m": 2.0,
+  "region_code": null
+ },
+ "style": {
+  "architectural_style": "minimalist",
+  "interior_style": "minimalist",
+  "roof": {
+   "type": "shed",
+   "pitch_deg": null,
+   "overhang_m": 0.2
+  },
+  "window_style": "standard",
+  "facade_material": "render",
+  "interior_finish_level": "standard",
+  "design_system": null
+ },
+ "rooms": [
+  {
+   "key": "living",
+   "type": "living",
+   "name": "Living room",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [
+    "kitchen"
+   ],
+   "features": [],
+   "faces": "rear",
+   "separate_from": [],
+   "glazing": "floor_to_ceiling",
+   "own_entrance": false
+  },
+  {
+   "key": "kitchen",
+   "type": "kitchen",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  },
+  {
+   "key": "atelier",
+   "type": "study",
+   "name": "Atelier",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": "front",
+   "separate_from": [],
+   "glazing": "shopfront",
+   "own_entrance": true
+  },
+  {
+   "key": "wc",
+   "type": "wc",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  },
+  {
+   "key": "bedroom",
+   "type": "bedroom",
+   "name": null,
+   "count": 2,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": "ribbon",
+   "own_entrance": false
+  },
+  {
+   "key": "bathroom",
+   "type": "bathroom",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false
+  }
+ ],
+ "features": {
+  "garage": null,
+  "balconies": [
+   {
+    "level": 1,
+    "attached_to": null,
+    "side": "garden",
+    "width_m": null,
+    "depth_m": 1.5
+   }
+  ],
+  "terrace": {
+   "attached_to": "living",
+   "width_m": null,
+   "depth_m": 3.0
+  }
+ },
+ "design": {
+  "facade_color": null,
+  "windows": {
+   "emphasis": "panoramic",
+   "preferred_facades": [
+    "rear"
+   ],
+   "excluded_facades": []
+  },
+  "priorities": [
+   "garden_connection",
+   "daylight"
+  ],
+  "footprint_shape": null,
+  "facade_finishes": [
+   {
+    "finish": "white_plaster",
+    "storeys": "all",
+    "facades": []
+   },
+   {
+    "finish": "graphite_concrete_panels",
+    "storeys": "upper",
+    "facades": []
+   },
+   {
+    "finish": "light_oak_cladding",
+    "storeys": "ground",
+    "facades": [
+     "front"
+    ]
+   }
+  ],
+  "frame_finish": "black"
+ },
+ "budget": null,
+ "requirements": [
+  {
+   "path": "/rooms/0/faces",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "the main facade with the living room, terrace and upper balcony faces the pond"
+  },
+  {
+   "path": "/rooms/0/glazing",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "floor-to-ceiling panoramic windows with thin black profiles in the living room and atelier"
+  },
+  {
+   "path": "/rooms/2/faces",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "separate entrance to the atelier with a large glass shopfront window on the street side"
+  },
+  {
+   "path": "/rooms/2/glazing",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "a large glass shopfront window on the street side"
+  },
+  {
+   "path": "/rooms/2/own_entrance",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "separate entrance to the atelier"
+  },
+  {
+   "path": "/rooms/4/glazing",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "continuous ribbon glazing on the upstairs bedrooms"
+  },
+  {
+   "path": "/design/windows",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "Large floor-to-ceiling panoramic windows toward the water view."
+  },
+  {
+   "path": "/features/terrace",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "wooden deck terrace extending from the living room toward the pond"
+  },
+  {
+   "path": "/features/balconies",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "a long balcony with a metal railing facing the pond"
+  }
+ ],
+ "assumptions": [
+  {
+   "path": "/rooms/1",
+   "value": "kitchen",
+   "reason": "Every house needs a kitchen; none was mentioned, so one is added on the ground floor."
+  },
+  {
+   "path": "/rooms/0/open_to",
+   "value": "kitchen",
+   "reason": "Assumed an open kitchen-living arrangement, which suits a minimalist plan."
+  },
+  {
+   "path": "/rooms/4/count",
+   "value": 2,
+   "reason": "The number of upstairs bedrooms was not given; 2 bedrooms fit a roughly 12x10 m footprint."
+  },
+  {
+   "path": "/rooms/5",
+   "value": "bathroom",
+   "reason": "An upstairs bathroom is assumed to serve the bedrooms."
+  },
+  {
+   "path": "/rooms/3",
+   "value": "wc",
+   "reason": "A ground-floor WC is assumed for the living areas and the atelier."
+  },
+  {
+   "path": "/targets/max_footprint_width_m",
+   "value": 12.6,
+   "reason": "The approximate 12x10 m footprint was given 5% slack. The 12 m side is assumed to run along the street."
+  },
+  {
+   "path": "/site/setback_side_m",
+   "value": 2,
+   "reason": "A buildable width of 26 m on a 30 m lot implies 2 m side setbacks. The front/rear split of the 5 m depth difference is unknown."
+  },
+  {
+   "path": "/design/facade_finishes/1",
+   "value": "graphite_concrete_panels upper",
+   "reason": "No location was given for the graphite panels; they are assumed to clad the cantilevered upper volume."
+  },
+  {
+   "path": "/design/facade_finishes/2",
+   "value": "light_oak_cladding ground front",
+   "reason": "The oak accents are assumed at the ground-floor street side around the entrances."
+  },
+  {
+   "path": "/style/facade_material",
+   "value": "render",
+   "reason": "Smooth white plaster is the main facade material."
+  },
+  {
+   "path": "/style/interior_style",
+   "value": "minimalist",
+   "reason": "Inferred from the modern minimalist style."
+  }
+ ],
+ "open_questions": [
+  "How many bedrooms and bathrooms do you need upstairs?",
+  "Is the 26x45 m buildable area set back more at the front or at the rear of the lot?",
+  "Should the kitchen be open to the living room or a separate room?",
+  "Do you want a covered carport or garage, or only an open parking area?"
+ ]
+}

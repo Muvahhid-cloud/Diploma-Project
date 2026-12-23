@@ -23,7 +23,7 @@ from tests.building.helpers import DATA_DIR, SPECS_DIR, material_ids
 from tests.layout.helpers import PROFILE, SPEC_PATHS
 from tests.layout.test_bay_grid import _bay_axes
 
-OFF = DEFAULT_CONFIG.model_copy(update={"window_consistency": False})
+OFF = DEFAULT_CONFIG.model_copy(update={"window_consistency": False, "room_right_sizing": False})
 NAMES = [p.name for p in SPEC_PATHS]
 
 # geometry_sha256 of main at layout@1.11.0 (V5): window_consistency off reproduces it.

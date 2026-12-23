@@ -458,6 +458,10 @@ def interpret_offline(prompt: str, options: GenerationOptions | None = None) -> 
     bathrooms = _count(d, r"bath(?:room)?s?\b")
     if d.find(r"\b(?:family|villa|bungalow|townhouse|cottage)\b"):
         d.signals += 1
+    elif d.find(r"\b(?:house|home|dwelling|residence)\b|дом|коттедж"):
+        # A bare "make me a house" is designed straight away from the defaults; every default
+        # is recorded as an assumption the user can change (product decision 2026-12-12).
+        d.signals += 1
     if _footprint_shape(d) is not None:  # "an L-shaped house": enough to start from defaults
         d.signals += 1
     architectural, interior = _style(d)
@@ -706,7 +710,19 @@ def _specification(
     style: dict[str, Any] = {"architectural_style": architectural}
     if interior:
         style["interior_style"] = interior
-    if d.find(r"flat roof"):
+    design_extra: dict[str, Any] = {}
+    massing: dict[str, Any] = {}
+    if d.find(r"cantilever|upper (?:floor|storey|story) (?:projects|overhangs)"):
+        massing["cantilever"] = {"facade": "front", "depth_m": 1.2}
+    if d.find(r"offset (?:volumes|boxes)|set[- ]back upper|smaller upper"):
+        massing["upper_setback"] = {"facade": "right", "depth_m": 2.0}
+    if massing:
+        design_extra["massing"] = massing
+    if d.find(r"mono[- ]?pitch|single[- ]pitch|shed roof|lean[- ]to roof|skillion"):
+        style["roof"] = {"type": "shed"}
+        if d.find(r"minimal (?:roof )?overhang|no overhang|without overhang"):
+            style["roof"]["overhang_m"] = 0.2
+    elif d.find(r"flat roof"):
         style["roof"] = {"type": "flat"}
     elif d.find(r"gable|pitched roof"):
         style["roof"] = {"type": "gable"}
@@ -780,7 +796,7 @@ def _specification(
         style["window_style"] = "panoramic"
     elif d.find(r"(?:large|big) windows"):
         style["window_style"] = "large"
-    design: dict[str, Any] = {}
+    design: dict[str, Any] = dict(design_extra)
     if shape is not None:
         design["footprint_shape"] = shape[0]
         traces.append(

@@ -4,7 +4,7 @@ Third-party image assets used by the 3D viewer. Only **CC0** assets from
 [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com) are allowed
 (decision 2026-10-31, "V1 Visual quality"; models added by "V2 Furniture and site"). About 1K
 resolution; the whole folder stays under ~40 MB (now ≈ 23 MB: textures 17.4 MB, HDRI 1.5 MB,
-models 3.1 MB).
+models 3.1 MB; + 7.2 MB of N4 facade textures on 2026-12-16).
 
 - Files live in `data/materials/textures/<slot>/{albedo,normal,roughness}.jpg` and
   `data/materials/hdri/`. The material library (`library.json`) references them by these paths
@@ -32,12 +32,16 @@ Downloaded 2026-11-01. Licence of every asset: **CC0 1.0** (https://polyhaven.co
 | `textures/wood_floor/` | parquet, oak_light, decking | Laminate Floor 02 (Dario Barresi, Charlotte Baglioni) | https://polyhaven.com/a/laminate_floor_02 | 1.70 m | albedo, normal, roughness | CC0 |
 | `textures/floor_tile/` | floor, stone_tile | Floor Tiles 08 (Rob Tuytel) | https://polyhaven.com/a/floor_tiles_08 | 1.50 m | albedo, normal, roughness | CC0 |
 | `textures/wall_tile/` | tile | Long White Tiles (Jenelle van Heerden, Sergej Majboroda) | https://polyhaven.com/a/long_white_tiles | 1.27 m | albedo, normal, roughness | CC0 |
-| `textures/roof_tiles/` | roof | Grey Roof Tiles 02 (Rob Tuytel) | https://polyhaven.com/a/grey_roof_tiles_02 | 1.50 m | albedo, normal, roughness (tint `#8f949b` toward anthracite) | CC0 |
+| `textures/roof_tiles/` | roof, roof_brown, roof_terracotta | Grey Roof Tiles 02 (Rob Tuytel) | https://polyhaven.com/a/grey_roof_tiles_02 | 1.50 m | albedo, normal, roughness (tint `#8f949b` toward anthracite; `#8a5a45` dark brown; `#c8704c` terracotta) | CC0 |
 | `textures/concrete/` | concrete | Concrete Wall 004 (Dario Barresi, Charlotte Baglioni) | https://polyhaven.com/a/concrete_wall_004 | 2.00 m | albedo, normal, roughness (tint `#dde1ff` neutralises its olive cast; the most neutral of 9 Poly Haven concretes measured) | CC0 |
 | `textures/roof_membrane/` | roof_membrane (flat roofs, V3) | Tarred Gravel (Dimitrios Savva) | https://polyhaven.com/a/tarred_gravel | 2.20 m | albedo, normal, roughness | CC0 |
-| `textures/cladding_timber/` | cladding_timber (accent cladding, V3) | Hinoki Planks (Charlotte Baglioni) | https://polyhaven.com/a/hinoki_planks | 1.89 m | albedo, normal, roughness | CC0 |
+| `textures/cladding_timber/` | cladding_oak_light (tinted; cladding_timber until N4) | Hinoki Planks (Charlotte Baglioni) | https://polyhaven.com/a/hinoki_planks | 1.89 m | albedo, normal, roughness | CC0 |
 | `textures/paving/` | site_paving (site path and driveway, V2) | Concrete Pavers (Amal Kumar) | https://polyhaven.com/a/concrete_pavers | 1.92 m | albedo, normal, roughness (tint `#e8e8ec`, slightly cooler) | CC0 |
 | `textures/grass/` | site_grass | Leafy Grass (Charlotte Baglioni) | https://polyhaven.com/a/leafy_grass | 2.00 m | albedo, normal, roughness (tint `#bfffb3` toward green; every Poly Haven grass averages olive/brown) | CC0 |
+| `textures/facade_panels/` | concrete_panel_graphite (N4, 2026-12-16) | Rectangular Facade Tiles (Charlotte Baglioni) | https://polyhaven.com/a/rectangular_facade_tiles | 2.00 m | albedo, normal, roughness (tint `#7c8088` toward graphite) | CC0 |
+| `textures/metal_profile/` | cladding_metal_dark (N4) | Box Profile Metal Sheet (Amal Kumar) | https://polyhaven.com/a/box_profile_metal_sheet | 2.00 m | normal, roughness (no albedo: the sheet is painted red; the flat dark colour stays) | CC0 |
+| `textures/stone_blocks/` | cladding_stone (N4) | Large Sandstone Blocks (Rob Tuytel) | https://polyhaven.com/a/large_sandstone_blocks | 3.00 m | albedo, normal, roughness | CC0 |
+| `textures/cladding_cedar/` | cladding_timber (N4; vertical boards, was the hinoki planks) | Japanese Cedar Planks (Charlotte Baglioni, Rico Cilliers) | https://polyhaven.com/a/japanese_cedar_planks | 1.13 m | albedo, normal, roughness (tint `#e9d2bc` softens its orange) | CC0 |
 
 Scale check (2026-11-01): the repeat period measured on the albedo maps at these tile sizes is
 ≈ 70 mm brick courses (139 mm per two-course bond repeat), 300 mm floor tiles, 136 mm slate

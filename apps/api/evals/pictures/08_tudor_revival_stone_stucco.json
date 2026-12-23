@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "source": "AI-generated six-view sheet (front, rear, left, right, aerial, perspective) of a two-storey Tudor Revival house: steep slate-grey roof with front cross gables and half-timbered cream stucco upper walls, rubble-stone ground storey on the front with an arched stone entry, a stone chimney, and a one-storey garage wing with a dormer on the right whose door faces the street.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["gable", "hip"],
+    "main_ridge": "along_street",
+    "roof_types": ["gable"],
+    "roof_volumes": {"min": 3},
+    "garage": true,
+    "garage_door_facade": "front",
+    "entrance_facade": "front",
+    "chimney": true,
+    "skins": [
+      {"facade": "front", "storey": 0, "any_of": ["cladding_stone"]},
+      {"facade": "front", "storey": 1, "any_of": ["exterior_wall"]},
+      {"facade": "rear", "any_of": ["exterior_wall"]},
+      {"facade": "left", "storey": 0, "any_of": ["exterior_wall"]}
+    ],
+    "windows_min": {"front": 4, "rear": 4, "left": 4}
+  }
+}

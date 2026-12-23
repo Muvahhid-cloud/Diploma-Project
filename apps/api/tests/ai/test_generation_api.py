@@ -141,17 +141,25 @@ async def test_history_lists_generations_newest_first(client: Any) -> None:
     h = await _auth(client)
     pid = await _project(client, h)
     await _generate(client, h, {"project_id": pid, "prompt": DEMO_PROMPT})
-    await _generate(client, h, {"project_id": pid, "prompt": "Create me a house."})
+    await _generate(client, h, {"project_id": pid, "prompt": "something nice please"})
     items = (await client.get(f"/api/v1/projects/{pid}/generations", headers=h)).json()["items"]
     assert [i["status"] for i in items] == ["needs_clarification", "completed"]
     assert items[1]["version_number"] == 1
     assert "specification" not in items[0]  # lists carry summaries only
 
 
-async def test_vague_prompt_asks_for_clarification(client: Any) -> None:
+async def test_bare_house_request_is_designed_straight_away(client: Any) -> None:
     h = await _auth(client)
     pid = await _project(client, h)
     gen = await _generate(client, h, {"project_id": pid, "prompt": "Create me a house."})
+    assert gen["status"] == "completed" and gen["version_id"] is not None
+    assert gen["specification"]["assumptions"]
+
+
+async def test_non_building_prompt_asks_for_clarification(client: Any) -> None:
+    h = await _auth(client)
+    pid = await _project(client, h)
+    gen = await _generate(client, h, {"project_id": pid, "prompt": "something nice please"})
     assert gen["status"] == "needs_clarification"
     assert len(gen["clarification_questions"]) == 3
     assert gen["version_id"] is None and gen["specification"] is None

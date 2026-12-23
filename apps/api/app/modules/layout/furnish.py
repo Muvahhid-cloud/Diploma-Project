@@ -394,3 +394,34 @@ def furnish(
             template(placer, local)
             out += local.items
     return out
+
+
+@dataclass(frozen=True)
+class FurnishRoom:
+    """A rectangular room outside a layout plan (e.g. an imported plan): its model element,
+    centerline rectangle, door clearance zones, and whether its doors are on its high-y side."""
+
+    key: str
+    room: Room
+    rect: Rect
+    room_type: RoomType
+    doors: tuple[Rect, ...]
+    door_high: bool
+
+
+def furnish_rooms(
+    level: Level, rooms: list[FurnishRoom], ids: Callable[[str], uuid.UUID]
+) -> list[Element]:
+    """The same per-type templates as `furnish`, for rooms that do not come from a layout plan.
+    Items that would leave the room, overlap or block a door are skipped (never invalid)."""
+    placer = _Placer(level, ids, {})
+    out: list[Element] = []
+    for r in sorted(rooms, key=lambda r: r.key):
+        template = TEMPLATES.get(r.room_type)
+        if template is None:
+            continue
+        region = Region(r.key, "room", [r.rect], level.index, r.room.name, r.room_type)
+        local = _Room(region, r.room, r.rect, corridor_high=r.door_high, doors=list(r.doors))
+        template(placer, local)
+        out += local.items
+    return out

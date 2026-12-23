@@ -1,0 +1,414 @@
+{
+  "sheet": {
+    "is_architectural": true,
+    "views": [
+      {
+        "ref": "V1",
+        "kind": "render",
+        "title": null,
+        "box": {
+          "x0": 0.0,
+          "y0": 0.0,
+          "x1": 1.0,
+          "y1": 0.27
+        },
+        "summary": "Rear perspective render: yellow brick single-storey house with hip roof, a large front gable with tall windows and a covered terrace with glass railing.",
+        "storey_index": null,
+        "main_building": true
+      },
+      {
+        "ref": "V2",
+        "kind": "render",
+        "title": null,
+        "box": {
+          "x0": 0.0,
+          "y0": 0.28,
+          "x1": 1.0,
+          "y1": 0.55
+        },
+        "summary": "Front perspective render showing the entrance porch with steps, a side gable with octagonal window and a dark brown hip roof with chimneys.",
+        "storey_index": null,
+        "main_building": true
+      },
+      {
+        "ref": "V3",
+        "kind": "floor_plan",
+        "title": null,
+        "box": {
+          "x0": 0.0,
+          "y0": 0.57,
+          "x1": 1.0,
+          "y1": 0.99
+        },
+        "summary": "Ground floor plan, 15210 x 12110 mm, with living room, kitchen-dining, three bedrooms, bathroom, hall, boiler room, vestibule and wardrobe.",
+        "storey_index": 0,
+        "main_building": true
+      }
+    ],
+    "building": {
+      "storeys": 1,
+      "floor_to_floor_m": null,
+      "ceiling_height_m": null,
+      "roof_type": "hip",
+      "roof_pitch_deg": null,
+      "garage": false,
+      "facade_materials": [],
+      "roof_material": null,
+      "facts": [
+        "Overall plan dimensions 15210 x 12110 mm.",
+        "Гостиная 30.9 m², Кухня-столовая 17.9 m².",
+        "Bedrooms: 17.0 m², 15.7 m², 14.2 m².",
+        "Ванная комната 9.2 m², Холл 7.8 m², Коридор 4.6 m².",
+        "Тамбур 5.5 m², Топочная 3.3 m², Гардеробная 4.0 m².",
+        "Entrance with steps at the bottom side of the plan; terrace at the kitchen."
+      ],
+      "plan_front_side": "bottom",
+      "facade_material": "brick",
+      "facade_color": "#e3a552",
+      "roof_color": "#3a1f1e",
+      "window_frame_color": "#4a2a20"
+    },
+    "elevations": [
+      {
+        "view": "V1",
+        "facade": "rear",
+        "storeys": 1,
+        "openings": [
+          {
+            "storey": 0,
+            "kind": "window",
+            "span": {
+              "u0": 0.05,
+              "u1": 0.15
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "window",
+            "span": {
+              "u0": 0.21,
+              "u1": 0.25
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "window",
+            "span": {
+              "u0": 0.29,
+              "u1": 0.34
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "window",
+            "span": {
+              "u0": 0.38,
+              "u1": 0.43
+            }
+          },
+          {
+            "storey": 0,
+            "kind": "door",
+            "span": {
+              "u0": 0.68,
+              "u1": 0.82
+            }
+          }
+        ],
+        "garage": null,
+        "garage_storeys": null
+      }
+    ],
+    "notes": [
+      "Renders are perspective views; V1 used as an approximate rear elevation.",
+      "The rear gable has an additional small window in the attic triangle, not listed as a storey.",
+      "Facade colours read from the renders: yellow brick with dark brown brick plinth and trims."
+    ]
+  },
+  "plans": [
+    {
+      "view": "V3",
+      "crop": {
+        "x0": 0.0,
+        "y0": 0.54,
+        "x1": 1.0,
+        "y1": 1.0
+      },
+      "reading": {
+        "is_floor_plan": true,
+        "storey": "Ground floor",
+        "overall_width_m": 15.21,
+        "overall_depth_m": 12.11,
+        "rooms": [
+          {
+            "ref": "R1",
+            "name": "Гостиная",
+            "room_type": "living",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 30.9,
+            "box": {
+              "x0": 0.375,
+              "y0": 0.087,
+              "x1": 0.68,
+              "y1": 0.5
+            }
+          },
+          {
+            "ref": "R2",
+            "name": "Спальня",
+            "room_type": "bedroom",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 15.7,
+            "box": {
+              "x0": 0.68,
+              "y0": 0.144,
+              "x1": 0.957,
+              "y1": 0.382
+            }
+          },
+          {
+            "ref": "R3",
+            "name": "Кухня-столовая",
+            "room_type": "kitchen",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 17.9,
+            "box": {
+              "x0": 0.098,
+              "y0": 0.216,
+              "x1": 0.375,
+              "y1": 0.468
+            }
+          },
+          {
+            "ref": "R4",
+            "name": "Коридор",
+            "room_type": "corridor",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 4.6,
+            "box": {
+              "x0": 0.68,
+              "y0": 0.382,
+              "x1": 0.777,
+              "y1": 0.593
+            }
+          },
+          {
+            "ref": "R5",
+            "name": "Ванная комната",
+            "room_type": "bathroom",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 9.2,
+            "box": {
+              "x0": 0.777,
+              "y0": 0.388,
+              "x1": 0.957,
+              "y1": 0.593
+            }
+          },
+          {
+            "ref": "R6",
+            "name": "Гардиробная",
+            "room_type": "walk_in_closet",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 4.0,
+            "box": {
+              "x0": 0.098,
+              "y0": 0.468,
+              "x1": 0.251,
+              "y1": 0.588
+            }
+          },
+          {
+            "ref": "R7",
+            "name": "Холл",
+            "room_type": "hall",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 7.8,
+            "box": {
+              "x0": 0.375,
+              "y0": 0.5,
+              "x1": 0.68,
+              "y1": 0.598
+            }
+          },
+          {
+            "ref": "R8",
+            "name": "Спальня",
+            "room_type": "bedroom",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 17.0,
+            "box": {
+              "x0": 0.098,
+              "y0": 0.588,
+              "x1": 0.375,
+              "y1": 0.811
+            }
+          },
+          {
+            "ref": "R9",
+            "name": "Топочная",
+            "room_type": "plant_room",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 3.3,
+            "box": {
+              "x0": 0.385,
+              "y0": 0.598,
+              "x1": 0.498,
+              "y1": 0.732
+            }
+          },
+          {
+            "ref": "R10",
+            "name": "Тамбур",
+            "room_type": "entrance",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 5.5,
+            "box": {
+              "x0": 0.498,
+              "y0": 0.598,
+              "x1": 0.68,
+              "y1": 0.74
+            }
+          },
+          {
+            "ref": "R11",
+            "name": "Спальня",
+            "room_type": "bedroom",
+            "written_size": null,
+            "width_m": null,
+            "depth_m": null,
+            "area_m2": 14.2,
+            "box": {
+              "x0": 0.68,
+              "y0": 0.593,
+              "x1": 0.957,
+              "y1": 0.811
+            }
+          }
+        ],
+        "doors": [
+          {
+            "a": "R3",
+            "b": "outside"
+          },
+          {
+            "a": "R1",
+            "b": "R3"
+          },
+          {
+            "a": "R1",
+            "b": "R7"
+          },
+          {
+            "a": "R7",
+            "b": "R4"
+          },
+          {
+            "a": "R4",
+            "b": "R2"
+          },
+          {
+            "a": "R4",
+            "b": "R5"
+          },
+          {
+            "a": "R4",
+            "b": "R11"
+          },
+          {
+            "a": "R7",
+            "b": "R8"
+          },
+          {
+            "a": "R8",
+            "b": "R6"
+          },
+          {
+            "a": "R7",
+            "b": "R10"
+          },
+          {
+            "a": "R10",
+            "b": "R9"
+          },
+          {
+            "a": "R10",
+            "b": "outside"
+          }
+        ],
+        "windows": [
+          {
+            "room": "R1",
+            "side": "top"
+          },
+          {
+            "room": "R1",
+            "side": "top"
+          },
+          {
+            "room": "R1",
+            "side": "top"
+          },
+          {
+            "room": "R3",
+            "side": "top"
+          },
+          {
+            "room": "R3",
+            "side": "left"
+          },
+          {
+            "room": "R2",
+            "side": "top"
+          },
+          {
+            "room": "R5",
+            "side": "right"
+          },
+          {
+            "room": "R11",
+            "side": "bottom"
+          },
+          {
+            "room": "R8",
+            "side": "bottom"
+          },
+          {
+            "room": "R9",
+            "side": "bottom"
+          },
+          {
+            "room": "R10",
+            "side": "bottom"
+          }
+        ],
+        "notes": [
+          "Living room, kitchen-dining, hall and corridor are connected by open passages without door leaves; boundaries between them are approximate.",
+          "The entrance porch with steps below the vestibule and the terrace at top-left are outside and not listed as rooms.",
+          "The door from the boiler room appears to open into the vestibule (Тамбур)."
+        ]
+      }
+    }
+  ],
+  "notes": []
+}

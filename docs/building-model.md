@@ -1,6 +1,6 @@
 # Building Model
 
-Status: **Implemented for Phase 3.5 K2 (v0.6)**; schema 1.3.0 (V3 entrance canopy) · Canonical code: `apps/api/app/modules/building/` · Generated: `packages/schema/`
+Status: **Implemented for Phase 3.5 K2 (v0.6)**; schema 1.5.0 (half-turn stairs, window `guard`, roof `fascia_material_id`; 1.4.0: column and chimney elements; 1.3.0: V3 entrance canopy) · Canonical code: `apps/api/app/modules/building/` · Generated: `packages/schema/`
 
 There are **two** schemas, deliberately separated:
 
@@ -47,9 +47,10 @@ Implemented in `apps/api/app/modules/building/specification.py` (schema_version 
     "gross_floor_area_m2": 280,        // on wall centerlines, all storeys, garage/balconies/terraces excluded; null = derived
     "storeys": 2,                      // 1..3 (v1 scope)
     "floor_to_floor_height_m": 3.0,    // 2.4..4.0, default 3.0
-    "max_footprint_width_m": null, "max_footprint_depth_m": null
+    "max_footprint_width_m": null, "max_footprint_depth_m": null   // on wall centerlines
   },
   "site": {                            // optional; the street is on the model's south side (-y)
+                                       // the buildable part (plot minus setbacks) holds the walls' outer faces
     "plot_width_m": 20, "plot_depth_m": 30,
     "setback_front_m": 5, "setback_rear_m": 6, "setback_side_m": 1.5, "region_code": "KZ-ALA"
   },
@@ -77,7 +78,7 @@ Implemented in `apps/api/app/modules/building/specification.py` (schema_version 
   ],
   "features": {
     "garage": { "cars": 2 },           // 1..3, attached at the ground floor
-    "balconies": [{ "level": 1, "attached_to": "master_bedroom", "side": "garden", "width_m": null, "depth_m": 1.5 }],
+    "balconies": [{ "level": 1, "attached_to": "master_bedroom", "side": "garden", "width_m": null, "depth_m": 1.5, "covered": null }],
     "terrace": { "attached_to": "living", "width_m": null, "depth_m": 3.0 }   // ground floor, garden side
   },
   "budget": { "amount": "300000000.00", "currency": "KZT" },   // Decimal as string; a constraint only (nothing is costed in Phase 2)
@@ -136,6 +137,62 @@ Code: `building/specification.py`, `building/intent.py` (meaning of traces, tier
 
 **Evaluation** (`building/evaluation.py`, derived, never stored in the model): every requirement → met/not met with expected vs delivered and the user's words; soft criteria in [0, 1] with weights and an explanation: requested room sizes, preferences met, circulation share, room proportions, daylight (window or glazed door), bedroom privacy, garden connection, kitchen–dining–living sequence, footprint compactness. "Next to" = ≥ 0.9 m shared boundary; "open to" = ≥ 0.9 m without a wall, directly or facing each other across an open corridor stretch; "apart" = < 0.05 m shared. It does not evaluate structure, code compliance, acoustics, sun orientation or cost. The result is stored in the version's generation report.
 
+### 2.5 Facade zones, frames, room glazing and own entrances (1.3.0, 2026-12-11)
+
+Additive fields for requests like "white plaster with graphite concrete panels upstairs, black
+frames, a floor-to-ceiling living room, a shopfront atelier with its own entrance, ribbon
+windows upstairs":
+
+- `style.roof.type: shed` (mono-pitch; the layout raises it toward the first
+  `design.windows.preferred_facades`, else north) and `style.roof.overhang_m` (0.1–1.5).
+- `design.facade_finishes: [{finish, storeys: all|ground|upper, facades: [...]}]`, later zones
+  win; `FacadeFinish` → library ids via `LayoutConfig.facade_zone_finishes`. Finishes only: wall
+  cores keep `style.facade_material`. A requested facade colour tints the main finish only.
+- `design.frame_finish` (anthracite/black/white/brown): frames of every opening; black also
+  makes railings and canopies `metal_black`.
+- `rooms[].glazing` (standard/floor_to_ceiling/shopfront/ribbon) and `rooms[].own_entrance`
+  (an entrance door from outside on the room's `faces` facade, ground floor only).
+
+Also (same date): `style.roof.covering` (tiles anthracite/brown/terracotta, standing seam
+graphite/black → `LayoutConfig.roof_coverings`), `features.porch {width_m, depth_m}` (a floor, two
+posts and a flat roof meeting the house wall over the main entrance, below the upper storey; the
+entrance canopy there gives way) and `rooms[].fireplace` (a `chimney` on an outside wall of the
+room, up past the roof).
+
+Spec 1.5.0 (2026-12-22): `features.garage.integrated` (default false) brings the garage into the house — under the upper storey with a room above it, or under the main roof of a one-storey house (`layout/garage.py`, docs/3d-engine.md §16.26; `LAYOUT_GARAGE_KEPT_SIDE` when it cannot). `features.porch` also takes `roof` (`flat` default; `gable` = the gable
+end facing out, the ridge running from the wall; `shed` = a lean-to rising toward the house),
+`pitch_deg` (5–50), `covering` (`RoofCovering`) and `posts` (`metal` default, `timber`, `stone`).
+A pitched porch roof stays below the sills of the openings above it on that facade line and
+below any roof's underside just outside the wall there; its pitch is lowered to fit (noted), or
+below 10° it is built flat and `LAYOUT_TREATMENT_SKIPPED` says why. `features.balconies[].covered
+{roof: flat|shed, pitch_deg (5–35), covering, posts}` puts a roof on posts over a balcony: two
+`column`s at its outer corners stand on the ground floor (outer faces flush with the balcony's
+edges) and `supports` the roof (`roof:balcony_<i>`, on the balcony's level), which meets the
+house wall without overhang, overhangs the other sides by 0.2 m, rises toward the wall when a
+lean-to and stays below the main roof's eaves; only a top-storey balcony, with at least 2.1 m
+under the roof at the posts, else not built and reported.
+
+They are built by `layout/treatments.py` after the layout (only when requested, so every other
+spec lays out exactly as before): each room treatment is kept only if the model stays valid
+and adds no rules finding (guard sills, clearances and the glazing ratio are never relaxed);
+otherwise `LAYOUT_TREATMENT_SKIPPED` (warning) says why. A studio/atelier/workshop is a
+`study` named with the user's word.
+
+### 2.6 Offset volumes and the site (1.3.0, 2026-12-11)
+
+- `design.massing: {cantilever: {facade, depth_m}, upper_setback: {facade, depth_m}}`
+  (depth 0.6–3.0 m; two-storey houses). Built by `layout/massing.py` on the chosen model: a
+  cantilever moves every upper storey's facade **outward** (walls, rooms, its floor slab and
+  the roof follow; the ground storey and the stair are untouched), a set-back moves the top
+  storey's facade inward (its floor stays as the ground storey's roof strip). The walls meeting
+  the facade lengthen/shorten with their openings kept in place; outdoor rooms, balconies,
+  terraces, canopies and railings hung on that facade move with it; furniture of changed rooms
+  is laid out again (`furnish_rooms`). A partition, a room or the stair in the strip refuses
+  the move; the result is kept only if valid and rules-clean, else `LAYOUT_MASSING_SKIPPED`.
+- `site.pond {side, distance_m, width_m, depth_m}`, `site.parking`, `site.trees`,
+  `site.facade_uplights`: landscape, copied into the model as `design.site` (`SiteRecord`,
+  BuildingModel 1.4.0) and drawn by the viewer's site layer — never building geometry.
+
 ### 2.1 Room types (v1)
 
 A spec may request: `bedroom, bathroom, wc, kitchen, living, dining, open_kitchen_living, study, laundry, utility, storage, plant_room` (+ `en_suite`, `walk_in_closet` via bedroom `features`). The engine adds circulation (`entrance` hall, `corridor`, `staircase`/landing), `garage`, `balcony` and `terrace` rooms from `features`. `hall` exists in the model vocabulary but is not generated yet.
@@ -154,11 +211,11 @@ Every issue has the same shape (`building/issues.py`): `{ severity, code, path (
 
 ## 3. BuildingModel (resolved)
 
-Implemented in `apps/api/app/modules/building/{primitives,enums,elements,types,design,model}.py` (schema_version **1.3.0**; 1.0.0, 1.1.0 and 1.2.0 documents are upgraded on read, §8). JSON Schema, TS types and the Zod validator in `packages/schema` are generated from these classes (`pnpm schema`).
+Implemented in `apps/api/app/modules/building/{primitives,enums,elements,types,design,model}.py` (schema_version **1.4.0**; 1.0.0–1.3.0 documents are upgraded on read, §8). JSON Schema, TS types and the Zod validator in `packages/schema` are generated from these classes (`pnpm schema`).
 
 ```jsonc
 {
-  "schema_version": "1.3.0",
+  "schema_version": "1.4.0",
   "id": "uuid",                       // the "building" object id
   "building": { "name": "Demo family house", "building_type": "single_family_house", "description": "…" },
   "units": "m",
@@ -166,7 +223,7 @@ Implemented in `apps/api/app/modules/building/{primitives,enums,elements,types,d
   "seed": 0,                          // layout seed (null for fixtures)
   "levels": [ Level, ... ],           // the "floor" objects
   "elements": [ Element, ... ],       // discriminated union on "type"
-  "metadata": { "source": "fixture" | "layout" | "operations", "generator": "layout@1.2.0 · rules generic-residential@1" },
+  "metadata": { "source": "fixture" | "layout" | "operations" | "import", "generator": "layout@1.2.0 · rules generic-residential@1" },
   "types": [ TypeSnapshot, ... ],     // 1.1.0: every type an element refers to (sorted by id; §3.5)
   "assemblies": [ AssemblySnapshot, ... ],  // 1.1.0: every assembly a type or room refers to
   "design": DesignRecord | null       // 1.2.0: design system snapshot + effective intent (§3.6)
@@ -216,9 +273,13 @@ Absolute elevation = `level.elevation + position.z`. Polygon properties (room bo
 | `window` | architecture | host-wall-local: x = offset, z = sill height | `width, height` | `window_kind` (fixed/casement/sliding/panoramic), `frame_material_id`, `mullions`, `size_class` (1.2.0: standard/large/panoramic for main windows of habitable rooms; null for service/stair windows and older models) |
 | `room` | architecture | boundary origin | `area, perimeter, height` (validated against the boundary) | `room_type`, `zone`, `boundary` (CCW, rectilinear, wall centerlines), `floor_material_id` |
 | `slab` | structure (a canopy: architecture) | outline origin; **top face** at `position.z` | `thickness, area` (outline − holes) | `slab_kind` (ground/floor/balcony; **canopy** since 1.3.0: an entrance canopy cantilevered from the facade over an entrance door, top face above the door head and below the next level — not a floor, carries nothing, no `supports` relationship and no type; constraint `slab.canopy`, §4.1), `outline`, `holes` |
-| `stair` | structure | bottom corner at the first riser; flight along local +x, width along local +y | `width, run_length, rise_total` | `stair_type` (straight), `risers`, `riser_height`, `tread_depth`, `from_level_id`, `to_level_id` |
-| `roof` | architecture | outline origin; `position.z` = top of covering at the eaves | `thickness, overhang` | `roof_type` (flat/gable/hip), `outline` (eaves, rectangle for pitched), `pitch_deg`, `ridge_axis`, `parapet_height` |
+| `stair` | structure | bottom corner at the first riser; flight along local +x, width along local +y | `width, run_length, rise_total`, `landing_depth` (half turn only, 1.5.0) | `stair_type` (straight \| half_turn, 1.5.0), `risers`, `riser_height`, `tread_depth`, `from_level_id`, `to_level_id` |
+
+**Half-turn stairs (1.5.0).** A dog-leg: the first flight (ceil(n/2) risers) runs along local +x on local y 0..width up to a landing `landing_depth` deep that spans both flights; the second flight (floor(n/2) risers) runs back along -x on y width..2 width and arrives beside the start. `run_length` = (ceil(n/2) − 1) × tread + landing_depth; the plan footprint is run_length × 2 width. All plan arithmetic (footprint, start and arrival points, the parts higher than a slab underside) is in `geometry.py` (`stair_region`, `stair_start`, `stair_arrival`, `stair_high_regions`) and shared by validation, the geometric checks and the rules checks (`RULE_STAIR_RISERS` per flight, `RULE_STAIR_LANDING` against `stairs.landing_min_depth_m`). A staircase room over its own stair opening is not reported as `ROOM_NOT_ON_SLAB`. 1.4.0 → 1.5.0 changes only the version; a null `landing_depth` is left out of the geometry fingerprint.
+| `roof` | architecture | outline origin; `position.z` = top of covering at the eaves | `thickness, overhang` | `roof_type` (flat/gable/hip; **shed** since 1.4.0: one plane rising to `high_side`), `outline` (eaves, rectangle for pitched), `pitch_deg`, `ridge_axis`, `parapet_height`, `high_side` (1.4.0, shed only: N/S/E/W, along the ridge axis — x pairs with N/S; `roof.shape` checks it) |
 | `railing` | architecture | start of the base line; runs along local +x | `length, height` | `railing_kind` (glass/bars), `rise` (0 = level, > 0 = sloped/stair), `post_spacing` |
+| `column` (1.4.0) | structure | base centre; `position.z` above the level | `width, depth, height` (round: width = depth = diameter) | `shape` (square/round). A free-standing post, e.g. under a covered-terrace roof (plan import §6.7); `supports` the roof or slab it carries, which then bears on it like on a wall (`roof.overhang`, `support.roof`). Untyped |
+| `chimney` (1.4.0) | architecture | base centre; `position.z` above the level | `width, depth, height` (base to the top of the cap) | `finish_color` (display color of the masonry, like a facade color; null = the material's). A stack from its level up through the floors and the roof (plan import §6.9); carries nothing, untyped |
 | `furniture` | furniture | base center on the floor; front faces local −y | `width, depth, height` | `furniture_kind` (18 kinds: sofa, armchair, coffee_table, tv_unit, dining_table, chair, bed, nightstand, wardrobe, bookshelf, desk, kitchen_counter, kitchen_island, fridge, toilet, basin, bathtub, shower), `asset_id` (GLB/glTF catalog id, null = procedural) |
 
 Planned types (later phases): `column`, `beam` (structure); `pipe_segment`, `fixture`, `equipment` (plumbing); `conduit_run` (electrical); `duct_segment`, `terminal` (HVAC); `system` objects for MEP networks.
@@ -235,7 +296,7 @@ Directed, typed edges stored on the source element; targets must exist (API vali
 | `bounds` | wall → room | the wall's axis runs along the room's boundary |
 | `adjacent_to` | room → room | the rooms share a boundary edge (with or without a wall) |
 | `connects` | door → room | rooms joined by the door (2, or 1 for exterior doors) |
-| `supports` | wall → slab/roof | load path (ground facades carry the floor slab, upper facades the roof) |
+| `supports` | wall/column → slab/roof | load path (ground facades carry the floor slab, upper facades the roof; posts carry a terrace roof, 1.4.0) |
 | `located_in` | furniture/stair/railing → room | placement |
 | `serves`, `connected_to`, `part_of_system` | MEP (Phase 6) | reserved |
 
@@ -268,7 +329,7 @@ Code: `building/types.py`. A model is **self-contained**: every type or assembly
 
 ### 3.6 Design record (1.2.0, Phase 3.5 K3)
 
-`BuildingModel.design` (`building/design.py DesignRecord`, null = generic design without intent) makes a model self-contained for design: `design_system` is a `DesignSystemSnapshot` (id, name, catalog `source` pack, record `content_sha256`, allow-lists, defaults, finishes, furniture palette and the `type_ids` its role mapping resolved to — copied, like type snapshots, so stored versions never depend on the future catalog); `facade_color` is the effective color `{hex, name, source: user|design_system}`; `windows` is the effective window intent `{emphasis, preferred_facades, excluded_facades, source}`. Model checks (`building/design_checks.py`, part of `validate_model` so the layout search skips a violating candidate): `WINDOW_FACADE_CONFLICT` (error, emphasised window on an excluded facade), `WINDOW_PREFERENCE_UNSATISFIABLE` (warning, a preferred facade got no emphasised window), `DESIGN_OFF_SYSTEM` (error, a type outside the system's `type_ids` or a generic finish/furniture material the system replaces), `APPEARANCE_INVALID` (error, an exterior face color that differs from the record). The layout engine adds `ROOM_FACADE_UNMET` (warning) when a room could not reach the facade it should face. `ModelSummary` (derived) reports `facade_colors`, `windows_by_facade` (size class counts) and `rooms_on_facade`.
+`BuildingModel.design` (`building/design.py DesignRecord`, null = generic design without intent; 1.6.0 adds `face_colors`; 1.4.0 adds `site`, the landscape `SiteRecord` of §2.6) makes a model self-contained for design: `design_system` is a `DesignSystemSnapshot` (id, name, catalog `source` pack, record `content_sha256`, allow-lists, defaults, finishes, furniture palette and the `type_ids` its role mapping resolved to — copied, like type snapshots, so stored versions never depend on the future catalog); `facade_color` is the effective color `{hex, name, source: user|design_system}`; `windows` is the effective window intent `{emphasis, preferred_facades, excluded_facades, source}`. Model checks (`building/design_checks.py`, part of `validate_model` so the layout search skips a violating candidate): `WINDOW_FACADE_CONFLICT` (error, emphasised window on an excluded facade), `WINDOW_PREFERENCE_UNSATISFIABLE` (warning, a preferred facade got no emphasised window), `DESIGN_OFF_SYSTEM` (error, a type outside the system's `type_ids` or a generic finish/furniture material the system replaces), `APPEARANCE_INVALID` (error, an exterior face color that differs from the record; since spec 1.3.0 a wall clad in a finish other than the painted one — a `design.facade_finishes` zone — may carry no color; since 1.6.0 a face may also carry one of the record's `face_colors`, the colours a shell asked face by face). The layout engine adds `ROOM_FACADE_UNMET` (warning) when a room could not reach the facade it should face. `ModelSummary` (derived) reports `facade_colors`, `windows_by_facade` (size class counts) and `rooms_on_facade`.
 
 ---
 
@@ -348,11 +409,12 @@ A geometric constraint never contains a dimensional requirement (no minimum pier
 | `slab.no_overlap` | `SLABS_OVERLAP` | error | Slabs of one level do not overlap (canopies hang above and are exempt) |
 | `slab.canopy` | `CANOPY_PLACEMENT_INVALID` | error | An entrance canopy (1.3.0) hangs from the outer face of an exterior wall of its level over an entrance door: outside the walls, spanning the door, underside above the door head, top below the next level |
 | `support.slab` | `SLAB_RELATIONSHIP_INVALID` | error | A wall that `supports` a slab lies under it and its top meets the slab's underside |
-| `roof.shape` | `ROOF_GEOMETRY_INVALID` | error | Flat: no pitch; pitched: a pitch and no parapet; untilted |
+| `roof.shape` | `ROOF_GEOMETRY_INVALID` | error | Flat: no pitch; pitched: a pitch and no parapet; untilted; a shed has a high side along its ridge axis; only a hip has a `gable_end` (1.6.0), and its ridge runs to it |
 | `roof.covers_supports` | `ROOF_FOOTPRINT_INVALID` | error | The outline covers the walls that support the roof |
-| `roof.overhang` | `ROOF_OVERHANG_MISMATCH` | error | The outline extends exactly `overhang` beyond the supporting walls, on every side |
-| `support.roof` | `ROOF_SUPPORT_INVALID` | error | The underside meets the supporting walls' tops (no floating) and never cuts into them |
-| `roof.supported` | `ROOF_UNSUPPORTED` | warning | Some wall supports each roof |
+| `roof.overhang` | `ROOF_OVERHANG_MISMATCH` | error | The outline extends exactly `overhang` beyond the supporting walls and columns, on every side — except a side running along a wall that does not support it (a terrace or wing roof against the house, 1.4.0): there the roof meets the wall — and a side that runs into or against another roof's outline over at least half its length (a join of two roofs of one height, 1.6.0) |
+| `support.roof` | `ROOF_SUPPORT_INVALID` | error | The underside meets the supporting walls' and columns' tops (no floating) and never cuts into them |
+| `roof.supported` | `ROOF_UNSUPPORTED` | warning | Some wall or column supports each roof |
+| `roof.band` | `ROOF_BAND_INVALID` | error | A roof band (1.6.0, `role: band`) is a shed strip hung on exterior walls of its level or the level above: its high side runs along their outer face (over half its length, or 1 m), it lies outside them and has no supports (the roof checks above do not apply to it) |
 | `type.fits_host` | `TYPE_GEOMETRY_MISMATCH` | error | The FIXED dimensions of an opening's type (door height, thickness) fit its host wall |
 | `type.fits_storey` | `TYPE_GEOMETRY_MISMATCH` | error | Before generation: the fixed door sizes the building needs (from its types, or the engine defaults the generic types mirror) fit the storey's walls — else `LAYOUT_INFEASIBLE` with path `/targets/floor_to_floor_height_m` and a suggestion |
 
@@ -663,7 +725,7 @@ Element ids are `uuid5(id_namespace, semantic_key)`. The generation service uses
 
 - `schema_version` follows semver. Additive optional fields → minor. Anything else → major with a migration function in `building/migrations/` (`v1_to_v2(doc: dict) -> dict`).
 - Stored documents are upgraded on read; tests keep one fixture per historical version (`data/fixtures/historical/*.v1.0.0.model.json`, `generated-house.v1.1.0.model.json` = main before K3, `*.v1.2.0.model.json` = main before V3).
-- **Every read of a stored or file-based model goes through `building.migrations.load_model`** (version rows, AI tools, demo fixture): it applies the pure, idempotent upgrade steps (`v1_0_0_to_v1_1_0.upgrade`: explicit empty `types`/`assemblies`, `type_ref: null`, `ceiling_assembly_ref: null`; `v1_1_0_to_v1_2_0.upgrade`: `design: null`, wall `finish_*_color: null`, window `size_class: null`; `v1_2_0_to_v1_3_0.upgrade`: the version only — 1.3.0 adds `slab_kind: canopy` — nothing is inferred) and validates. Stored rows are never rewritten: their JSON, `schema_version` column and `model_hash` stay as written (versions are immutable); the API serves the current schema. The web therefore only ever sees 1.3.0 (its validator uses the serialization schema, where defaulted fields are required).
+- **Every read of a stored or file-based model goes through `building.migrations.load_model`** (version rows, AI tools, demo fixture): it applies the pure, idempotent upgrade steps (`v1_0_0_to_v1_1_0.upgrade`: explicit empty `types`/`assemblies`, `type_ref: null`, `ceiling_assembly_ref: null`; `v1_1_0_to_v1_2_0.upgrade`: `design: null`, wall `finish_*_color: null`, window `size_class: null`; `v1_2_0_to_v1_3_0.upgrade`: the version only — 1.3.0 adds `slab_kind: canopy`; `v1_3_0_to_v1_4_0.upgrade`: the version only — 1.4.0 adds the `column` and `chimney` elements — nothing is inferred) and validates. Stored rows are never rewritten: their JSON, `schema_version` column and `model_hash` stay as written (versions are immutable); the API serves the current schema. The web therefore only ever sees 1.4.0 (its validator uses the serialization schema, where defaulted fields are required).
 - Specifications: 1.1.0 (K3) is additive; `schema_version` accepts "1.0.0" and "1.1.0" and a 1.0.0 document keeps its meaning (every new field is optional and null).
 
 ### 8.1 Geometry fingerprint
@@ -759,3 +821,57 @@ accessibility:                       # basic geometry checks, reported as warnin
 ```
 
 Rule evaluation output uses the standard issue shape `{ severity, code, path, message, rule_ref, element_id }` where `rule_ref` = `generic-residential@1:stairs.riser_m` so every warning is traceable to the exact rule. (The originally sketched `bedroom_master` entry was dropped: the model has no "master" room type, so it could not be applied reliably.)
+
+
+## Design composition (spec 1.4.0, N4, decision 24 — 2026-12-15)
+
+The house described as combinable parts instead of a closed feature list. `design.composition`:
+
+| Field | Meaning | Engine |
+|---|---|---|
+| `main {width_m, depth_m}` | plan size of the main volume (wall axes; width along the street) | the planner also tries exactly that footprint and scores plans by their distance to it instead of by squareness; the floor area follows the volume (noted when it differs from `targets.gross_floor_area_m2` by > 10 %); the design evaluation replaces *Compact footprint* with *Requested volume size*; the half-turn core family is searched when no straight-flight plan reaches the size |
+| `upper [{facade, offset_m}]` | the upper storeys' facade relative to the storey below: > 0 projects (cantilever), < 0 recedes (set-back); one per facade, \|offset\| ≥ 0.3 m | `layout/massing.py` (`_Recess` on every upper storey), with the alternative-plan search; replaces a 1.3.0 `design.massing` intent on the same facade |
+| `faces [{facades, storeys, skin, openings}]` | per facade (empty = all) and storey band: a skin (`FacadeFinish`, + `dark_metal`, `stone`) and an opening pattern (`punched`, `ribbon`, `glass_wall`, `solid`); later entries win | skins join `design.facade_finishes` (`building/composition.py facade_zone_requests`); patterns are applied room by room (`layout/treatments.py faces`): glass walls skip wet rooms, stores and the garage; upper-floor glass walls go to the floor with `guard: "glass"`; solid only where the room keeps daylight elsewhere; room-specific `rooms[].glazing` is applied after |
+| `roof_edge {overhang_m, fascia}` | the roof edge: overhang beyond the walls, fascia skin | flat roofs: slab extended by the overhang, no parapet, `LayoutConfig.fascia_depth` (0.35 m) thick, `fascia_material_id`; pitched/shed: the overhang only |
+| `plinth {height_m, skin, facades}` (spec 1.5.0) | a base band along the foot of the ground storey's outside walls (0.2–1.5 m, default 0.6 m stone), on the facades listed (empty = all) | `layout/details.py apply_details`: each ground-storey exterior wall gets `plinth_height` (capped 0.1 m below its top) and `plinth_material_id` (the skin's library finish); drawn by the web wall builder on the outer face, 3 cm proud |
+| `gable_skin` (spec 1.5.0) | cladding of the gable ends of the pitched roofs | every gable and shed roof gets `gable_material_id`; the web roof builder clads its derived end walls with it (a roof on posts then gets thin clad gable ends) |
+| `projections [{facade, place, width_m, depth_m, storeys, roof, pitch_deg, covering}]` (spec 1.5.0, at most 2) | a stretch of a facade brought forward with its own roof — a front wing or bay; `place` left/centre/right as seen from outside, `width_m` null = one room, `depth_m` 0.6–6, `storeys` all/ground | `layout/projections.py apply_projections` (after the offset volumes, before the treatments): the facade wall of each storey splits into the piece left of the stretch (keeps its id), the stretch moved out, two side walls and the rest; openings in the way slide (in front of their own room) or a window is left out; partitions ending inside the stretch run on; rooms and the ground/floor slabs grow; an entrance canopy moves with its door or is left out; the rooms that grew get a bay window on their stretch of the new front (+ a side window when the front is too narrow) for the profile's glazing ratio; the top storey's stretch gets its own roof (`roofs._rebuild`: a gable's end faces out). Kept only if valid and rules-clean; a place that fails tries the other places on that facade (`LAYOUT_PROJECTION_MOVED`), else `LAYOUT_PROJECTION_SKIPPED` |
+| `roofs [{volume, type, pitch_deg, ridge, covering}]` (spec 1.5.0) | one roof per volume: `volume` = `main` (the main block), `wing` (the wing of an L/T plan; every `roof:wing*` of an imported house), `garage` (the attached garage); `type` flat/gable/hip/shed; `pitch_deg` 5–60; `ridge` `along_street` / `across_street` (across = the gable end faces the street); `covering` a `RoofCovering`; null = the engine's choice; at most one entry per volume | `layout/roofs.py apply_roofs` after the room treatments (and in `compose.py` for imported houses): the roof element keeps its id and relationships and is rebuilt from the walls that carry it — outline = their outer faces + the overhang, none on a side that stands against a taller or equal house wall (`building/geometry.py abutting_sides`, shared with `roof.overhang`); eaves so the underside meets the wall tops; a gable's ridge runs away from such a wall (gable end against the house), a shed rises toward it (lean-to); a hip against the house, a requested ridge along it, walls of different heights or posts are refused |
+
+Every part is kept only if the model stays valid and rules-clean; a part that cannot be built is reported (`LAYOUT_MASSING_SKIPPED`, `LAYOUT_TREATMENT_SKIPPED`, `LAYOUT_ROOF_SKIPPED` — also for a roof on a volume the house does not have, `LAYOUT_DETAIL_SKIPPED`, `LAYOUT_PROJECTION_SKIPPED`) and the rest stays. Spec checks: offsets on a one-storey house (warning), a main volume larger than the buildable plot (error).
+
+**BuildingModel 1.5.0 additions (optional, null = absent, left out of the geometry fingerprint):** `Window.properties.guard` (`"glass"`: a laminated glass guard behind an upper-floor pane below the profile's guard sill — `RULE_WINDOW_GUARD` accepts it); `Roof.properties.fascia_material_id` (flat roofs: the edge band's material, else the roof trim); `Wall.properties.plinth_height` + `plinth_material_id` (both or neither, exterior walls only, below the wall's top: a base band on the outer face) and `Roof.properties.gable_material_id` (gable and shed roofs: the material of the derived end walls, else the supporting walls' finishes) — appearance only.
+
+## Shell (spec 1.6.0, S1, decision 25 - 2026-12-22)
+
+The house described as its outside shell (what a picture shows) and built from the outside in
+(docs/3d-engine.md §16.27). `shell` (optional; null = the layout engine as before):
+
+| Field | Meaning |
+|---|---|
+| `volumes [{key, x_m, y_m, width_m, depth_m, storeys, base_storey, roof, garage}]` (1-8) | boxes in the street frame: `x_m` along the street facade from the left (as seen from the street), `y_m` back from the street (the first volume's front-left corner is usually 0, 0); sizes are wall axes (2-40 m); `storeys` 1-3 standing on `base_storey` (0 = the ground; higher = resting on, or projecting beyond, the storey below; ends by the third storey); `garage` = a garage box (on the ground) |
+| `volumes[].roof {type, pitch_deg, ridge, high_side, overhang_m, covering}` | the box's own roof: flat/gable/hip/shed; `ridge` `along_street`/`across_street`; `high_side` the facade a shed rises toward; `overhang_m` 0-1.5 (a flat roof with an overhang has a fascia instead of a parapet); null = the style's or engine's |
+| `bands [{volume, facades, storey, depth_m, pitch_deg, covering}]` | a roof band (skirt roof) along the facades of a volume (empty = all) at the top of storey 0 or 1, 0.3-1.5 m deep |
+| `faces [{volume, facades, storeys, skin, openings}]` | skin (`FacadeFinish`) and opening pattern (`punched`, `ribbon`, `glass_wall`, `solid`) per volume (null = all), facade and storey band (`all`/`ground`/`upper`); later entries win |
+| `gables [{volume, facade, center, width_m, pitch_deg, skin}]` (at most 8) | cross gables: a gable rising from a facade into the volume's gable or hip roof (a wall dormer); `center` 0-1 along the facade as seen from outside; `skin` clads its triangle |
+| `chimneys [{volume, facade, center, skin}]` (at most 3) | a chimney stack outside a facade, from the ground up past the highest roof (default stone) |
+| `faces[].color` | display colour of those faces (palette name or hex); None = the house's facade colour on plaster/boards |
+| `openings [{volume, facade, storey, center, width_m, height_m, sill_m, kind}]` (at most 80) | windows, glass doors and the entrance where a picture shows them; they replace the face pattern on that facade and storey (S4) |
+| `plinth {height_m, skin, facades}` | a stone or brick base course at the foot of the ground storey |
+| `entrance` | the volume with the entrance door (null = the first non-garage volume) |
+
+Schema checks: unique volume keys; bands, faces and the entrance name existing volumes; at least
+one volume is not a garage; the entrance is not in a garage. Tier 2 (`rules/spec_checks.py`):
+`SPEC_SHELL_STOREYS`: `targets.storeys` must be the shell's storeys, and no room on a storey
+above it. The rooms of the spec are the program fitted into the shell (S3); until then the shell
+has open floors. The existing `features.porch`, `design.frame_finish`, `composition.plinth` and
+`composition.gable_skin` apply to a shell as before; parts that describe the outside another
+way (`composition.upper/projections/roofs/faces/main`, `design.massing`) and balconies/terraces
+are reported as not used yet (`LAYOUT_SHELL_PART_SKIPPED`).
+
+**BuildingModel 1.6.0 additions (optional, null = absent, left out of the geometry fingerprint):**
+`Roof.properties.role` (`"band"`: a roof band, a shed strip hung on the outer face of exterior
+walls, no supports, checked by `roof.band` instead of the bearing checks) and
+`Roof.properties.gable_end` (hip roofs: the side that is a gable end against a taller wall, the
+ridge running to it; `roof.shape` checks the pairing; `roof_underside` drops that side's eave).
+The migration 1.5.0 -> 1.6.0 changes only the version.

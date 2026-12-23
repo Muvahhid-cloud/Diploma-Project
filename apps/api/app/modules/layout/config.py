@@ -9,9 +9,20 @@ Changing a default changes generated models, so bump ENGINE_VERSION with it.
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.building.enums import RoofType, RoomType
-from app.modules.building.specification import ArchitecturalStyle, FacadeMaterial, WindowStyle
+from app.modules.building.specification import (
+    ArchitecturalStyle,
+    FacadeFinish,
+    FacadeMaterial,
+    FrameFinish,
+    RoofCovering,
+    WindowStyle,
+)
 
-ENGINE_VERSION = "layout@1.15.0"  # 1.15.0: V7 step 1 (service windows at the main width, two
+ENGINE_VERSION = "layout@1.17.0"  # 1.17.0: stacked half-turn stair cores for houses the
+# straight-flight plans cannot give their size (narrow plots, §16.20).
+# 1.16.0: leftover space in oversized service rooms and
+# bedrooms becomes storage / a walk-in closet (layout/rightsizing.py).
+# 1.15.0: V7 step 1 (service windows at the main width, two
 # rooms in one bay separated, upper stair windows stacked).
 # 1.14.0: stair/hall/corridor windows on bay axes, one window
 # head per storey (V6 step 3).
@@ -197,6 +208,30 @@ class LayoutConfig(_Config):
     # of two rooms in one bay are separated, upper stair windows stack on a window below.
     # False reproduces layout@1.14.0.
     window_quick_wins: bool = True
+    # layout@1.16.0: leftover space in oversized service rooms and bedrooms becomes storage or a
+    # walk-in closet (layout/rightsizing.py). False reproduces layout@1.15.0.
+    room_right_sizing: bool = True
+    # layout@1.17.0: stacked half-turn stair cores (docs/3d-engine.md §16.20), searched when the
+    # straight-flight plans miss the floor area by more than the trigger (or find nothing).
+    # False reproduces layout@1.16.0.
+    # layout@1.17.0: when requested offset volumes cannot be built on the chosen plan, try the
+    # other valid plans and up to this many more (0 reproduces the earlier behaviour).
+    massing_alternatives: int = 40
+    # Depth of the fascia band of a flat roof with a requested edge (1.4.0 roof_edge).
+    fascia_depth: float = 0.35
+    # Fascia skins that differ from the facade cladding of the same name: a fascia band is a
+    # smooth flashing, not profiled cladding.
+    fascia_finishes: dict[FacadeFinish, str] = Field(
+        default_factory=lambda: {FacadeFinish.DARK_METAL: "metal_black"}
+    )
+
+    def fascia_finish(self, finish: FacadeFinish) -> str:
+        return self.fascia_finishes.get(finish, self.facade_zone_finishes[finish])
+
+    half_turn_core: bool = True
+    half_turn_core_trigger: float = 0.10
+    # Narrow plots: footprints the plot's width wide, as shallow as the bands allow plus these.
+    half_turn_extra_depths: tuple[float, ...] = (0.0, 0.3, 0.6)
     bay_side_window_share: float = 0.35
     # Stair, hall and corridor windows on bay axes too (also on whenever window_consistency
     # is, V6); off = they follow the windows of the other storeys (V4 axis rule).
@@ -214,6 +249,7 @@ class LayoutConfig(_Config):
 
     # Roof
     roof_pitch_deg: float = 25.0
+    shed_pitch_deg: float = 10.0  # mono-pitch roofs are low (default when the spec has none)
     roof_overhang: float = 0.5
     roof_thickness: float = 0.2
     parapet_height: float = 0.3
@@ -269,6 +305,58 @@ class LayoutConfig(_Config):
             FacadeMaterial.TIMBER: "cladding_timber",
         }
     )
+    # Facade zones a spec asks for (1.3.0, design.facade_finishes) -> library finish ids.
+    facade_zone_finishes: dict[FacadeFinish, str] = Field(
+        default_factory=lambda: {
+            FacadeFinish.WHITE_PLASTER: "exterior_wall",
+            FacadeFinish.GRAPHITE_CONCRETE_PANELS: "concrete_panel_graphite",
+            FacadeFinish.EXPOSED_CONCRETE: "concrete",
+            FacadeFinish.LIGHT_OAK_CLADDING: "cladding_oak_light",
+            FacadeFinish.TIMBER_CLADDING: "cladding_timber",
+            FacadeFinish.BRICK: "brick",
+            FacadeFinish.DARK_METAL: "cladding_metal_dark",
+            FacadeFinish.STONE: "cladding_stone",
+        }
+    )
+    # Pitched-roof coverings a spec asks for (1.3.0, style.roof.covering).
+    roof_coverings: dict[RoofCovering, str] = Field(
+        default_factory=lambda: {
+            RoofCovering.TILES_ANTHRACITE: "roof",
+            RoofCovering.TILES_BROWN: "roof_brown",
+            RoofCovering.TILES_TERRACOTTA: "roof_terracotta",
+            RoofCovering.STANDING_SEAM_GRAPHITE: "roof_metal_seam",
+            RoofCovering.STANDING_SEAM_BLACK: "roof_metal_seam_black",
+        }
+    )
+    # Frames and exterior metalwork per design.frame_finish (1.3.0).
+    frame_finishes: dict[FrameFinish, str] = Field(
+        default_factory=lambda: {
+            FrameFinish.ANTHRACITE: "window_frame",
+            FrameFinish.BLACK: "window_frame_black",
+            FrameFinish.WHITE: "window_frame_white",
+            FrameFinish.BROWN: "window_frame_brown",
+        }
+    )
+    metal_finishes: dict[FrameFinish, str] = Field(
+        default_factory=lambda: {FrameFinish.BLACK: "metal_black"}
+    )
+    # Room glazing (1.3.0, layout/treatments.py). Design defaults, not rules: the rules
+    # profile's guard sill, clearances and glazing ratio always apply on top.
+    glazing_head_margin: float = 0.2  # full-height glazing stops this far under the wall top
+    ribbon_sill: float = 1.0
+    ribbon_height: float = 0.8
+    glazing_pane: float = 1.4  # mullions at most this far apart on wide glazing
+    glazing_max_width: float = 7.0  # one window; wider runs are split
+    # Shell-first houses (spec 1.6.0, layout/shell.py). Design defaults, not rules.
+    shell_grid: float = 0.05  # volume positions and sizes are snapped to this grid
+    shell_window_width: float = 1.4  # punched windows of a shell face
+    shell_window_spacing: float = 3.0  # about one punched window per this length of wall
+    shell_min_pitched_span: float = 2.0  # narrower gable/hip strips: a lean-to or flat
+    shell_min_shed_span: float = 0.6  # narrower lean-to strips are built flat
+    band_pitch_deg: float = 20.0  # roof bands (skirt roofs) when the spec gives no pitch
+    band_rise: float = 0.05  # a band's high edge this far above the next storey's floor
+    band_min_run: float = 1.0  # shorter wall stubs get no band
+    shell_stair_grid: float = 0.5  # free-standing flights are tried on this grid
     # Entrance canopy (V3); None = no canopy. Material per architectural style (else trim).
     entrance_canopy: CanopyConfig | None = Field(default_factory=CanopyConfig)
     canopy_materials: dict[ArchitecturalStyle, str] = Field(
@@ -285,6 +373,7 @@ class LayoutConfig(_Config):
             RoofType.FLAT: "roof_membrane",
             RoofType.GABLE: "roof",
             RoofType.HIP: "roof",
+            RoofType.SHED: "roof_metal_seam",
         }
     )
     # Facade zoning per architectural style (V3, building/design.py precedence: an approved

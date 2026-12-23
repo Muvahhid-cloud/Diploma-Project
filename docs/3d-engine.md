@@ -109,12 +109,19 @@ Outline + holes (e.g. the stair void) extruded **downward** from the slab's top 
 
 The demo uses a 25° hip roof whose underside meets the wall tops at the outer face (computed in the fixture).
 
+Shed roofs (1.4.0): one plane over the rectangle, rising from the low eaves to `high_side`
+(`shedFrame` puts local +y toward it), soffit and four trim bands; the walls it implies above
+the eaves line are derived like gable ends (`shedEnds`): a triangle on each side wall and a
+band on the high wall, in the supporting walls' finishes.
+
 ## 9. Stairs, railings, furniture
 
 | Element | Implementation |
 |---|---|
 | `stair` (`stair.ts`) | Side profile (n risers, n−1 treads, sloped soffit parallel to the pitch, waist = riser + 120 mm) extruded across the width |
 | `railing` (`railing.ts`) | Posts at ≤ `post_spacing`, top rail following `rise` (sloped for stairs), balusters every 120 mm (`bars`) or a glass panel (`glass`, level only) |
+| `column` (`column.ts`, 1.4.0) | A box (square) or a 16-sided prism (round) from the base up `height`; cut like a wall on the floor plan (solid poché); revealed with the roofs and canopies it carries |
+| `chimney` (`chimney.ts`, 1.4.0) | A masonry box in `finish_color` up to the cap, a roof-trim cap overhanging 6 cm; solid poché on its level's plan; revealed with the roofs |
 | `furniture` (`furniture/`) | Procedural placeholders per `furniture_kind` (18 kinds) sized from the element's dimensions; shower glass is a separate glass part. Since V2 (§22) the viewer draws a CC0 glTF model for kinds that have one (`assets.ts` → `data/materials/models.json`), fitted to the element's width × depth × height; the placeholder stays the pick proxy and the fallback |
 
 ## 10. Object UUID mapping & mesh ↔ model mapping
@@ -653,6 +660,270 @@ where a minimum or area range would break). Left as the next step.
 - Furniture is basic and skipped when it does not fit (e.g. shallow balconies).
 - Gable roofs inherit the Phase 1 renderer limitation (no gable-end infill).
 
+### 16.18 Spec 1.3.0 requests after the layout (2026-12-11)
+
+`generate_layout` builds and ranks candidates exactly as before; on the chosen model it then
+applies `layout/massing.py` (offset volumes, §building-model 2.6) and `layout/treatments.py`
+(room glazing, own entrances, frame finish, §building-model 2.5), only when the spec asks for
+them, each step kept only when valid and rules-clean. Shed roofs are planned by `_roofs`
+(`_shed_high_side`), facade zones by `requested_finish` in `_walls`. Golden files and every
+reference spec are unchanged (their geometry fingerprints are identical; the fingerprint
+ignores a null `high_side`). When no rectangular skeleton fits — a program too shallow for the
+straight-stair band, a corridor and a garden band — deepened skeletons are tried after all
+others (`skeletons(deepen=True)`).
+
+### 16.19 Right-sized rooms (layout@1.16.0, 2026-12-11)
+
+A quality batch of real prompts showed the planner's leftover space landing in rooms the program
+wants small (a 14 m² guest WC, a 12 m² bathroom). `layout/rightsizing.py` splits a room of a type
+in `RIGHT_SIZE` above its cap (WC 4.5, en-suite 9, bathroom 12, laundry/utility 10, entrance 14,
+bedroom 26 m²) with the `add_wall` operation: the part with all its doors (open, wall-less sides
+count as passages) keeps the room at about its sensible size, the rest becomes a store, linen
+store, cloakroom or walk-in closet with a door from it (the configured wet-room door, typed like
+an existing door). `add_wall` gives the larger part the room, so when the room keeps the smaller
+part the two exchange outlines and door links (`_swap_parts`, relationships recomputed). New
+parts get generated keys (`room:<key>:store`). Each split is kept only if valid, rules-clean and
+nothing becomes unreachable; furniture of both parts is laid out again.
+`room_right_sizing = False` reproduces layout@1.15.0 (the V4–V7 pin tests switch it off too).
+Golden files: 01, 05, 06, 08 and 09 each gain one store room (geometry fingerprints updated
+deliberately); the other seven reference houses are unchanged.
+
+Also in layout@1.16.0: the plot (`site.plot_width_m`/`plot_depth_m` minus setbacks) holds the
+**outer faces** of the walls. The planner measures footprints on wall axes, so the plot limit it
+gets is one exterior wall thickness smaller (before, a house filling its plot overstepped it by
+half a wall on each side). `targets.max_footprint_*` stay measured on the wall axes, as the
+picture import (`plan_import/domain/from_picture.py`) relies on. The deepened fallback
+footprints keep to the plot width, so a narrow plot grows the house in depth rather than failing;
+the area warning then names the footprint and the plot. No reference house fills its plot, so no
+golden geometry changed. Regression specs from real AI readings: `tests/layout/ai-spec-*.json`.
+
+### 16.20 Stacked half-turn stair cores (layout@1.17.0, 2026-12-12)
+
+A straight flight for a 3 m storey is about 3.8 m long, so the street band of the corridor plan
+needs about 4.9 m and every plan is at least 9.4 m deep. On a narrow plot that is too much: a
+7 m plot and 140 m² over three storeys gave 197 m². Real townhouses use a half-turn (dog-leg)
+stair. The core family `skeletons(core="half_turn")` holds one half-turn stair per storey in two
+lanes, stacked: every flight pair starts at the corridor edge of the core, climbs towards the
+street to its landing and comes back, arriving beside its start one storey up. The street band
+need only hold the first flight and the landing (`StairDesign.turn_run`, about 2.8 m).
+
+- Regions: ground floor as before (the stair in the hall). Upper storeys: the core is the
+  `Staircase` of the flight leaving from there, or on the top floor the `Stair void`; both open
+  onto the corridor across the core. The upper slabs have an opening over the whole core (the
+  stair above stands where the floor would be; flights keep about 2.7 m of headroom).
+- Even risers: a half turn always takes an even number of risers (`StairDesign.turn_risers`; 2.8 m storeys: 16 × 175 mm instead of 15), so both flights are equal and the second arrives level with the first one's start, at the corridor. With an odd count it stopped one tread short, inside the top floor's stair void (regression 2026-12-15).
+- Railings: the ground flight's side open to the hall, and the top floor's void along the
+  corridor where no flight arrives.
+- Narrow plots also try the plot's full width with the shallowest bands (+0.3, +0.6 m:
+  `half_turn_extra_depths`) — a living room needs 3.6 m of band depth.
+- Searched after every other family, and only when those miss the floor area by more than
+  `half_turn_core_trigger` (10 %) or find nothing; so every reference house is unchanged
+  (golden files byte-identical) and `half_turn_core = False` reproduces layout@1.16.0.
+- The 7 m townhouse: 163 m² with the kitchen on the street (was 189–197 m², kitchen lost).
+  Tests: `tests/layout/test_narrow_plot.py`, a Hypothesis property over 6–9 m plots
+  (`test_invariants.py`), the stair arithmetic in `tests/building/test_half_turn_stair.py`.
+
+Also in layout@1.17.0: offset volumes (`design.massing`) are applied after the plan is chosen,
+so the first-ranked plan may not allow them (a set-back cutting a narrow end bedroom below its
+minimum width). The engine then tries the other valid plans in rank order, building up to
+`massing_alternatives` (40; 6 were too few for a real GPT-6 Luna reading of the same prompt) more, and keeps the best-ranked one that builds more of the requested
+volumes; it never takes one that fails a MUST requirement, and a note says the plan was changed
+for the volumes. Regression: the real atelier prompt (0.8 m cantilever + 1.5 m set-back), both
+now built. `massing_alternatives = 0` reproduces the earlier choice.
+
+### 16.21 Design composition (N4 step 1, 2026-12-15)
+
+The engine builds `design.composition` (docs/building-model.md, *Design composition*) with the
+existing machinery, so a new look is a new combination, not new code: the requested main-volume
+size steers the planner (variant + distance score, half-turn core when needed), upper-volume
+offsets go through `massing.py`, face skins through the facade zoning, opening patterns through
+`treatments.py faces` (a split-out `_place` shared with room glazing), the roof edge through
+`build._roofs` (+ the web flat-roof builder's fascia material). Without a composition nothing
+changes (golden files byte-identical). Verified on the atelier prompt: 12 x 9 m exactly, rear
+cantilever 1.2 m and left set-back 1.5 m, glass walls toward the pond on both storeys, ribbon
+windows upstairs at the street, oak / plaster / graphite skins, 1 m roof overhang with a dark
+fascia — valid, no rules findings (`tests/layout/test_composition.py`, incl. a Hypothesis
+property over random compositions). Next steps (roadmap N4): pictures read into the
+composition, more CC0 assets, the AI self-check against the uploaded picture, a picture test set.
+
+### 16.22 One roof per volume (N4 step 6, spec 1.5.0, 2026-12-21)
+
+`design.composition.roofs` gives the main block, the wing of an L/T plan and the attached garage
+their own roof (type, pitch, ridge direction, covering), so a hipped tile house with a gabled
+garage, a gable end toward the street or a lean-to garage is a new combination, not new code.
+`layout/roofs.py apply_roofs` runs on the chosen model after the room treatments (and on
+imported houses in `compose.py`; a front facing east or west turns `along_street` into the
+model's y axis). Each requested roof replaces the volume's roof element (same id, name, level
+and supporting walls): the outline is the supporting walls' outer faces plus the overhang
+(`style.roof.overhang_m` or `LayoutConfig.roof_overhang`), with no overhang on a side against a
+house wall that rises beside it (`building/geometry.py abutting_sides`, the same rule
+`roof.overhang` checks); the eaves height puts the underside on the wall tops; pitch = the
+request, else `style.roof.pitch_deg` for the same type, else the config default. Against the
+house a gable's ridge runs away from the wall (its gable end meets it), a shed rises toward it;
+a hip there, a requested ridge along that wall, walls of different heights or a roof on posts
+is refused. Each roof is kept only if the model stays valid and adds no rules finding, else
+`LAYOUT_ROOF_SKIPPED` names it and why; a roof for a volume the house lacks is reported the same
+way. Roof-to-roof joins stay overlapping planes without valley geometry (as the L/T wing roof,
+§16.10). Without `roofs` nothing changes (golden files byte-identical); the engine version is
+unchanged. Tests: `tests/layout/test_roofs.py` (incl. a Hypothesis property: any request is built
+valid or reported). Not yet: a hipped garage (a three-sided hip against the house), cross
+gables over a projecting bay, dormers and roof windows, two-storey wings.
+
+### 16.23 Porch roofs and covered balconies (N4, spec 1.5.0, 2026-12-22)
+
+`layout/treatments.py porch` now builds the porch roof the spec asks for: flat (as before, the
+default), a gable whose ridge runs from the wall (gable end facing out) or a lean-to shed rising
+toward the wall, in the requested covering, on metal, timber (`wood`) or stone
+(`cladding_stone`, 0.35 m) posts. The eaves are set so the posts end where the underside passes
+over their outer face; `_ceiling_over(wall, lo, hi)` gives the highest a roof against that wall
+may reach — below the sills of the openings on the storeys above on the same facade line and
+below every other roof's underside just outside the wall — and a pitched porch is lowered to fit,
+or built flat below 10° (reported). On a one-storey house a pitched porch usually meets the main
+roof's eaves and is built flat: joining it into the main roof slope is not modelled yet.
+`covered_balconies` (after the porch) roofs a top-storey balcony: posts on the ground at its outer
+corners carry a flat or lean-to roof that meets the house wall (`abutting_sides`), overhangs the
+other sides 0.2 m and stays below the main roof's eaves with ≥ 2.1 m headroom at the posts.
+Both are kept only if valid and rules-clean. Pictures: `sheet-reading@9` reports the porch and
+the balconies seen (`BuildingFacts.porch`, `.balconies`, the spec's own shapes), and the
+pictures-only path puts them into the designed spec. Specs without these fields build exactly as
+before. Tests: `tests/layout/test_porch_balcony.py`, `tests/plan_import/test_from_picture.py`.
+
+### 16.24 Facade details: base band and gable cladding (N4, spec 1.5.0, 2026-12-22)
+
+`composition.plinth` and `composition.gable_skin` are appearance only. `layout/details.py
+apply_details` (after the roofs; also on imported houses) sets `plinth_height` +
+`plinth_material_id` on the ground storey's exterior walls of the facades asked for, and
+`gable_material_id` on every gable and shed roof; each is kept only if valid and rules-clean
+(`LAYOUT_DETAIL_SKIPPED`, also for gable cladding on a house without a gable or mono-pitch roof).
+Web: `buildWall` splits every panel at the plinth height — the lower part's outer face in the
+band's material plus a band box `PLINTH_RELIEF` (3 cm) proud of the face; `buildRoof` passes the
+enclosure through `gableCladding` (the gable material replaces the outer finish; a roof on posts
+gets clad gable ends 6 cm thick). Without them every model renders and fingerprints as before
+(the fields are null and left out of the geometry fingerprint). Tests:
+`tests/layout/test_details.py`, `engine/builders/details.test.ts`.
+
+### 16.25 Projections: front wings and bays (N4, spec 1.5.0, 2026-12-22)
+
+`composition.projections` brings a stretch of a facade forward with its own roof — the gabled
+front wing of a traditional house, a bay. `layout/projections.py apply_projections` runs on the
+chosen model after the offset volumes and before the treatments (so porches, glazing and
+fireplaces see the final facades), and on imported houses in `compose.py` (the facade turned to
+the model's frame). The stretch is one room's width at the requested place (or `width_m`),
+kept 0.6 m from the corners, shifted up to ±0.8 m to clear every storey's openings. On each
+storey asked for, the facade wall is split into five walls (left piece keeps the id; stretch,
+two sides and the rest get `<key>:projection:<n>…` keys); openings that would be cut slide to the
+nearest free place in front of their own room (clear of corners, partition junctions and other
+openings) or, for a window with no place, are left out; partitions ending inside the stretch run
+on to the new front; rooms grow into it (rectilinear outlines), the ground slab and the floors
+of the storeys it rises through follow, an entrance canopy moves with its door (or is left out
+when only half on it); `bounds` relationships of the changed walls are recomputed. Each room
+that grew gets one window on its stretch of the new front in its storey's style, as wide as
+the glazing ratio needs, plus a side window when the front is too narrow. The top storey's
+stretch gets its own roof from its new walls through `roofs._rebuild` (a gable's end faces out;
+a ground-only projection on a taller house stands against the storey above: gable end or
+lean-to). The result is kept only if valid and rules-clean; the other places on the facade are
+tried next (`LAYOUT_PROJECTION_MOVED`), else `LAYOUT_PROJECTION_SKIPPED` with the first reason.
+A facade may carry two projections (a cross-gabled front: two shallow two-storey gables): the second is placed along the whole facade line, inside one of the walls the first left (MIN_PIECE from their ends), and without a requested width narrows to fit (≥ 2 m). The readers (`sheet-reading@10`, `composition-check@3`) describe every gable facing a facade as one projection (storeys all, depth 0.6–1.0 when nearly flush). Roof joins overlap without valleys (as §16.10). Tests: `tests/layout/test_projections.py`
+(incl. a Hypothesis property: any request is built valid or reported).
+
+### 16.26 Integrated garage (spec 1.5.0, 2026-12-22)
+
+`features.garage.integrated` brings the attached garage into the house. `layout/garage.py
+integrate_garage` runs on the chosen model right after the room right-sizing (and on the
+alternative plans the offset-volume search tries), before massing, projections, treatments and
+roofs. The garage keeps its planned size; when the house is at least `STORE_MIN_DEPTH` (1.5 m)
+deeper, a store room fills the rest of its depth behind it (the garage's far wall becomes the
+partition, with a door from the garage; a new far wall closes the store), else the garage simply
+deepens; the side wall lengthens, the ground slab grows, and a window of the house wall the
+garage now covers is left out (the rules check the daylight). Two or more storeys: every upper
+storey gets a room above the garage (`room:L<n>:above_garage`, a study) with new outside walls
+over the garage's (front, side, back, each glazed in the storey's window style for the glazing
+ratio), the storey's old side wall becomes the inside wall between it and the house (its windows
+left out), a door from the landing or corridor beside it (else a bedroom or study), the storey's
+floor slab grows over it; the main roof's edge on that side moves out over the top room. One
+storey: the main roof's edge moves out over the garage. Either way the garage's own roof is
+removed and its walls carry the floor or roof above. Kept only if valid and rules-clean, else
+`LAYOUT_GARAGE_KEPT_SIDE` (the garage stays beside the house). A garage roof requested in the
+composition is then reported as "inside the house, under its roof". Readers: `sheet-reading@10`
+`garage_integrated`; the generation prompt `features.garage.integrated`. Tests:
+`tests/layout/test_garage.py` (incl. a Hypothesis property over reference houses and roof types).
+
+### 16.27 Shell-first building (S1, spec 1.6.0, decision 25, 2026-12-22)
+
+A spec with `shell` (docs/building-model.md *Shell*) is built from the outside in by
+`layout/shell.py build_shell` (`shell@1`), entered through `generate_layout` (so the spec form,
+the AI generation and the imports all reach it); the layout search is not run. Pure and
+deterministic (same spec + profile + config + namespace = same model; a test builds every
+reference shell twice).
+
+1. **Volumes -> outlines.** Each box is snapped to `LayoutConfig.shell_grid` (5 cm, noted), then
+   edges of different boxes closer than the exterior wall thickness are aligned to the earliest
+   box's edge (an estimate is not a 10 cm set-back; noted). Boxes on one storey may touch but not
+   overlap; each storey's outline is the union of its boxes: one polygon, no courtyard, resting
+   on the storey below. Otherwise `LAYOUT_INFEASIBLE` with `LAYOUT_SHELL_INVALID` issues.
+2. **Walls.** Exterior walls run counter-clockwise along each outline (wall axes), split at every
+   box corner, so a wall belongs to one box (key `wall:shell:L<s>:<box>:<side>[:n]`). A wall
+   whose storey continues over it (probed just inside its line) carries `slab:L<s+1>`, else the
+   roof piece above it. A garage box gets interior walls where it meets the house.
+3. **Slabs.** Ground slab and one floor slab per upper storey: the outline at the outer wall
+   faces; a cantilevered storey's slab reaches beyond the storey below.
+4. **Roofs.** Per box, over the part of its top no storey above covers, decomposed into
+   rectangles (`roof:shell:<box>[:L<s>][:n]`). Each side of a piece is a *wall* side (overhang:
+   half the wall + the overhang), an *abut* side (along the walls of the storey above: the roof
+   meets the wall axis, no overhang, as `abutting_sides`) or a *join* (another roof of the same
+   height). Eaves must stand on a wall: a gable's ridge turns when needed, a shed rises toward a
+   side whose opposite is a wall (the requested side, else toward the roof beside it, a lean-to,
+   else the garden or the right), a hip against a taller wall keeps its hips and gets a **gable
+   end** there (`gable_end`, BuildingModel 1.6.0: the ridge runs to that side; the web roof
+   builder closes it with a trim triangle). A join never moves an eave; against a flat roof a
+   pitched roof stops at the line; otherwise the smaller pitched roof runs into the larger one
+   until its ridge end is under the larger slope (half its span + overhang, at most half the
+   neighbour's depth): the cross-gable of an L. Flat roofs of one height and make that touch
+   become one roof. A roof that cannot form as asked is built as the closest that can and
+   reported (`LAYOUT_SHELL_PART_SKIPPED`: a hip against walls on two sides -> flat; a strip
+   narrower than `shell_min_pitched_span` (2 m) -> flat; a ridge or high side that would put the
+   eaves off the walls). The geometric check `roof.overhang` accepts a side against a taller wall
+   and, since 1.6.0, a side that runs into or against another roof (a join).
+5. **Roof bands** (`roof:band:<box>:L<s>:<side>`, `role: band`): along the walls of storey `s` of
+   the volume, on the facades asked (empty = all), where the storey above continues the wall
+   line; a shed strip `depth_m` deep from the outer face, its high edge `band_rise` above the
+   next floor, rising toward the wall (`band_pitch_deg`, default 20 deg); street and garden bands
+   run past convex corners by their depth (closing the corner over the side bands), bands stop at
+   the outer face of a wall that comes out at a concave corner; stubs under `band_min_run` (1 m)
+   get none. Checked by `roof.band` (no supports; high side along the wall face).
+6. **Openings.** The entrance door on the street-most ground wall of the entrance volume (centred,
+   clear of junctions); a garage door per garage box on its street-most free wall (the spec's car
+   count, else as many cars as fit, at most 3) and an interior door from each garage into the
+   house; windows per face (`shell.faces`, later entries win): `punched` (default; garages
+   default `solid`) = `shell_window_width` (1.4 m) windows about every `shell_window_spacing`
+   (3 m) in the style's preset (upper sills at least the profile's guard sill), `ribbon` and
+   `glass_wall` as the room glazing treatments (glass walls on upper storeys with a glass guard),
+   `solid` none. Skins set the exterior finish (`facade_zone_finishes`).
+7. **Inside until S3.** One open room per storey (`room:shell:L<s>`, hall/circulation, "Ground
+   floor (open)"), a garage room per garage box, and a straight flight per storey
+   (`design_stair`): along the inside of a wall the storey above continues, with a landing
+   before it on the lower and after it on the upper storey, clear of doors, garages, windows and
+   the opening below; if no wall takes it, it stands free on a `shell_stair_grid` (0.5 m) grid
+   as near the middle of the upper storey as fits, and the upper floor splits into two open rooms
+   around its opening (`:west` / `:east`). No fit -> `LAYOUT_INFEASIBLE` saying the space needed.
+7a. **Cross gables and chimneys.** A cross gable splits its facade wall (its own facade and top storey only) at its edges; the wall under it carries a gable roof (`roof:gable:<box>:<side>[:n]`) with the main roof's eaves and overhang, its ridge running back from the facade into the main roof until it is under the main slope (half its span + overhang, scaled by the pitches, + 0.5 m, at most to the main ridge), its triangle clad with `skin` (`gable_material_id`). Not on a flat or shed roof, nor on a facade that is already a gable end (reported). A chimney (`chimney:shell:<box>:<side>`, 1.0 x 0.6 m) stands outside its facade, its stretch kept free of doors and windows on every storey, 0.6 m above the highest roof; not where another volume stands. If gables or chimneys would make the model invalid, the shell is built without them and that is reported.
+8. **Post-steps** that already exist run on the shell, each kept only if valid: the porch and
+   frames (`treatments`), the base band and gable cladding (`details`). Composition parts that
+   describe the outside another way (`upper`, `projections`, `roofs`, `faces`, `main`, the 1.3.0
+   massing) and the balconies/terrace (they attach to rooms, S3) are reported as not used yet.
+
+The built model must pass `validate_model` (else `LAYOUT_INVALID`); rules findings (e.g. a garage
+box below the profile's minimum area) are reported by the pipeline like any other. The first note
+says it was built shell-first and that the rooms come next. Reference shells:
+`data/fixtures/shells` (gable + roof band, hipped house + hipped garage, L of two gabled wings,
+set-back upper storey, cantilever, lean-to annex). Tests: `tests/layout/test_shell.py` (every
+reference shell valid, reachable, rules-clean and built as asked; determinism; each exterior wall
+carries one slab or roof; joins, gable ends, bands, set-back, cantilever, free-standing flight,
+alignment, refusals; a Hypothesis property over random two- and three-box shells with stacked,
+cantilevered and garage boxes and bands: valid or refused with a reason, never invalid). Web:
+`roof.test.ts` (a hip with a gable end). Limits (S1): rectilinear boxes only; no courtyards; one
+straight flight per storey (no half turn yet); balconies and dormers later.
+
 ## 17. MEP generator (schematic) — Phase 6
 
 Rule-based after layout: plumbing (fixtures from wet-room templates, stack, orthogonal drains at 1–2 %, supplies), electrical (board, outlets ≤ 3.6 m apart, lights, switches at the latch side, circuits), HVAC (split units or ducted trunk + branches). Orthogonal A* routing on a 0.1 m grid, deterministic tie-breaking. Labelled **schematic, not for construction**.
@@ -1038,6 +1309,23 @@ facades; fence gaps; paving UVs in meters. `models.test.ts`: every GLB self-cont
 external URIs), meshopt-compressed, recorded in ASSETS.md, < 40 MB in total; exact fit to element
 dimensions; axis conversion.
 
+### 22.4.1 Site from the design record (1.4.0, 2026-12-11)
+
+`planSite` reads `model.design.site` when present: the **pond** (an organic 40-point oval
+from a stable hash, on the asked side at `distance_m` from the facade; water = library `water`
+with a grassy bank ring, `buildPondMesh`), a **parking** pad on the street side when there is no
+garage (strip kind `parking`, at the end of the facade away from the entrance path), the asked
+number of **trees** (8 stable slots, none in the pond), a street set back by the plot's front
+setback (never under 4 m), and **uplights** every ~3 m along the street and garden facades,
+clear of doors and strips (matte black fixtures in the site mesh). Without a site record the
+plan is exactly as before (test).
+
+Viewer: **Dusk** toggle (`viewer-store.dusk`, constants `DUSK` in `render-settings.ts`) lowers
+and warms the sun, dims the HDRI and the bounce, and turns each uplight into a warm spot
+aimed up its facade. **4K image** (`viewer/ImageExporter.tsx`): renders the current view once at
+3840 x 2160 with the plain renderer (post effects not included), downloads a PNG and restores
+the canvas; the model and camera pose are unchanged.
+
 ### 22.5 Performance
 
 Furniture models are 0.2–22k triangles each (one shared geometry per file, clones per instance);
@@ -1102,3 +1390,294 @@ a misplaced canopy is reported), `building/test_migrations.py` (1.2.0 → 1.3.0)
 - One canopy shape (flat, rectangular); no recessed porch (it would change the room plan).
 - Zoning is per architectural style in `LayoutConfig`; design systems do not define it yet.
 - Gable infill takes one wall's finishes for both gable ends.
+
+## 24. UI design system — web app redesign (2026-11-10)
+
+Scope: `apps/web` presentation only. No backend, schema, engine geometry or layout change; every
+feature and every accessible name used by the tests is kept.
+
+### 24.1 Tokens and themes (`src/app/globals.css`)
+
+- Tailwind v4 `@theme`: one cool neutral scale and one brand accent (indigo). The Tailwind
+  `neutral` and `blue` scales are redefined, so existing utilities follow the system; radii,
+  shadows (`xs`–`lg`, `glow`), a `2xs` text size and motion (`ease-out-quint`, `fade-in`,
+  `rise-in`, `drawer-in`, `toast-in`, `shimmer`).
+- Semantic variables are the only values that differ between themes: `bg`, `bg-subtle`,
+  `surface`, `surface-raised`, `line`, `line-strong`, `fg`, `fg-muted`, `fg-subtle`, `accent`
+  (+ `hover`, `fg`, `soft`, `text`), `glass`, `ring`. Use them (`bg-surface`, `text-fg-muted`,
+  `border-line`…) instead of raw greys. Text colours meet WCAG AA on their surfaces in both
+  themes (`fg-subtle` is the lightest text colour allowed).
+- Theme: `data-theme` on `<html>` (`lib/theme-script.ts` sets it before first paint;
+  `lib/theme.ts` + header `ThemeToggle`). The choice is kept in `localStorage`
+  (`buildai-theme`); without one the OS setting applies. `dark:` utilities follow `data-theme`.
+  A subtree marked `data-theme="light"` stays light inside the dark UI: the floor plan is paper
+  (black on white) in both themes.
+- Utilities: `glass` (floating toolbars, toasts, summary), `hero-backdrop`, `field-sm` (dense
+  editor fields).
+- Font: Inter Variable, self-hosted through `@fontsource-variable/inter` (bundled by Next.js; no
+  runtime CDN), with a system stack as fallback. Icons: `lucide-react` (tree-shaken SVG).
+- Motion is decoration only and is switched off by `prefers-reduced-motion: reduce`.
+
+### 24.2 Component kit (`src/components/ui`)
+
+`Button` (primary / secondary / outline / ghost / danger; xs–lg; `loading`), `IconButton`
+(requires a label), `Input` / `Textarea` / `Select` (`fieldClass`), `SegmentedControl` +
+`Segment` (toggle groups, `aria-pressed`), `Tabs`, `Badge`, `Kbd`, `Tooltip` (text only in the
+DOM while shown), `Card`, `PanelSection`, `Callout`, `Drawer` + `DrawerHeader`, `Toast`
+(`toast.success|error|info`, `Toaster` in the providers), `Skeleton`, `ThemeToggle`. New UI
+uses these; feature code keeps its semantics (roles, labels) and passes them through.
+
+### 24.3 Screens
+
+- **Projects (landing):** hero with the prompt box as the centrepiece (text, counter and the
+  primary action in one surface), example chips, three-step explainer, project cards (decorative
+  art derived from the project id, not from the model), skeletons, empty state.
+- **Generation:** progress card driven only by the backend's `AI_STAGES` — one bar segment and
+  one list row per real stage, no percentages (CLAUDE.md, AI generation notes).
+- **Editor:** breadcrumb + version select + drawer buttons; both side panels collapse (buttons in
+  the status bar, keys `[` and `]`, remembered per browser in `stores/ui-store.ts`); the view
+  tools float over the viewport as glass groups (`ViewerToolbar`, `role="toolbar"`); selection,
+  pointer hints with key caps and model counts sit in the status bar (`ViewerStatus`);
+  skeletons while loading; toasts for saved versions, downloads, project create/delete, errors.
+- **Drawers** (Modify with AI, Compare, History, Report, New design / spec form) and **auth**
+  share `Drawer`, `DrawerHeader`, the kit buttons and fields.
+- The disclaimer stays in the footer of every page, in the generation summary, the report and
+  on every drawing sheet (CLAUDE.md rule 18).
+
+### 24.4 Tests and screenshots
+
+`components/ui/ui.test.tsx` (kit semantics, toasts, theme toggle and pre-paint script),
+`ProjectEditor.test.tsx` ("editor chrome": panel collapse by button and key, floating toolbar
+groups and downloads). No existing test was changed except that file's import line. Screenshots
+before/after: `docs/visual/ui/`.
+
+### 24.5 Limits
+
+- The floating toolbar wraps to several rows when the viewport is narrow (about 500 px at a
+  1024 px window with both panels open); collapsing a panel gives it room.
+- Drawers overlay the right part of the viewport (as before) and cover part of the toolbar.
+- Dense editor forms (plan edit bar, element edit section, spec form) use the tokens and
+  `field-sm` but keep their own layout; they are not rebuilt from kit components one by one.
+
+## 25. Live creation — one canvas, blueprint and construction (2026-11-13)
+
+Scope: a viewer effect only (`apps/web/src/viewer/reveal`, `stores/reveal-store.ts`; the product
+flow that feeds it is `features/live/live-creation.ts`). The BuildingModel, `engine/` (still
+pure and deterministic), geometry, materials and picking are unchanged: nothing the effect draws
+is pickable or carries an `elementId`; meshes keep `{ elementId, part }`. All constants are in
+`viewer/render-settings.ts` (`REVEAL`). It replaces the second version of this section (pieces
+rising from the element base, then the mesh fading in). Backend side: ai-pipeline.md §6.1.
+
+Everything shown is real: the stage list is the backend's stage, the chips are what the AI's
+answer states so far, the house is the laid-out model — exactly the model that is saved.
+
+### 25.1 One canvas (`viewer/ViewerHost.tsx`)
+
+`ViewerHost` renders the 3D viewer once, into an element of its own (a portal), and
+`ViewerSlot` moves that element to wherever the layout shows the 3D view: the live stage while
+a design is created, the editor's viewport once it is saved. The WebGL context, the camera and
+everything on screen survive the change of layout — no reload, no flash. `BuildingViewer`
+accepts `scene: null` (the empty site, framed by `REVEAL.waiting.bounds`); `CameraRig` then
+holds the waiting view and drops camera requests. The ground disc follows the building only in
+whole texture tiles, so the grass does not jump when a model replaces the empty site.
+
+### 25.2 Flow (`reveal/machine.ts`, pure; `features/live/live-creation.ts`)
+
+```
+idle --wait(stage)--> gathering --model--> assembling --tick / skip--> done
+                          |                     |                        |
+                          +------- fail --------+--------- fail ---------+--> collapsing --> idle
+```
+
+`flowStep(state, lead)` names the step for the UI and tests:
+`waiting → facts → blueprint → construction → built | saved` (and `failed`).
+
+| Step | What the backend reported | Canvas |
+|---|---|---|
+| waiting | a stage (`wait`), no facts yet | `WaitingGround`: a pale drafting sheet on the ground, a 1 m grid, a slow scanning line; a real stage change is one brighter pass |
+| facts | `interim_facts` of the generation (`facts`) | the same; once the floor area is stated the plot outline opens up (`plotFor`: area ÷ storeys, fixed proportion + margin — a display hint, never geometry) |
+| blueprint | `preview_model_hash`: the layout stage is done; the client fetched `…/preview` and loaded that model (`model`, `saved: false`) | the sheet fades under the real ground-floor plan, which draws itself in thin accent-blue lines |
+| construction | checking / saving still run | §25.4 |
+| built | — (construction ended or skipped, not saved yet) | the finished model |
+| saved | status `completed` and the version's `model_hash` equals the shown preview's | nothing changes on screen: the building store is **not** reloaded, the camera is not reset, a running construction continues (`saved`); the editor chrome appears around the same canvas |
+| failed | status `failed` after the house was shown | the construction stops, the canvas fades out (`REVEAL.fail.fade`), then the previous version (or the empty start view) is back; the panel shows the backend's real error |
+
+- If the generation is saved before the preview could be fetched (the window is only the
+  checking + saving time; the client polls every 250 ms from the layout stage on), the stored
+  model is loaded and built instead — same screen, `saved` from the start.
+- `skip` (§25.7) ends only the animation: `saved` and the stage stay exactly what the backend
+  reported; the stage list never marks a stage done early.
+- A failure or clarification before any house was shown simply ends the waiting. A stored
+  version is never taken away by `fail`.
+- With `prefers-reduced-motion` nothing animates: no waiting state, the finished model is
+  shown directly when it arrives (and no construction sound plays).
+- The summary card and the "Generated" banner appear only after the construction has ended.
+- Spec-form generation uses the same flow (`liveFromJob`: the job's stage and
+  `preview_model_hash`, `GET /jobs/{id}/preview`); it has no facts.
+
+### 25.3 Construction order and schedule (`reveal/order.ts`, pure)
+
+`constructionOrder(index)` — independent of the order of `model.elements`:
+
+| Per storey (level index, lowest first) | Then, for the whole building |
+|---|---|
+| floor slab (`ground`/`floor`) → room floors → exterior walls, once around the perimeter (angle of the wall midpoint, from the south-west) → interior walls and partitions → doors and windows (in the order of their host walls, then along the wall) → stairs | roofs → entrance canopy → balcony slabs and railings → furniture → site (paving and fence, then each plant) |
+
+`scheduleConstruction(steps, extents, cfg)`: every element gets `start` (its first slices
+appear), `from` (the front leaves its base) and `end` (the front is at its top) with its own
+`baseZ`/`topZ` (the bounds of its real geometry). Growth time = height × `growPerMeter`, within
+`[minGrow, maxGrow]` = 0.8–2.2 s, so windows, doors, railings, stairs and furniture are visibly
+built too. Starts follow the order (never before the step before), staggered by `stageWeight`
+with a pause `groupGap` between groups, and overlap: the next wall starts while the one before
+still grows. The whole build is fitted into `minDuration + secondsPerElement × elements`, at
+most `maxDuration` (6–10 s); the first `lead` seconds belong to the blueprint. The front moves
+with `frontEase` (sine in-out: slow off the base, slow onto the top — never linear);
+`growthAt` / `frontTime` are the two directions of that mapping.
+
+### 25.4 Growing elements (`reveal/growth.ts`, `reveal/gate.ts`, `RevealLayer`)
+
+- An element that is not complete waits on camera layer 31 (`gateScene`): no camera, shadow
+  pass or raycaster sees it; its mesh, materials, `userData` and React props are untouched.
+- While it grows, a stand-in is drawn: the element's own geometry with **copies of its real
+  materials** (same textures, roughness, glass) clipped by one horizontal plane per element
+  (three.js local clipping) that rises from its base to its top — bottom to top for every
+  element, slabs included, never sideways. `clipShadows`: the shadow grows with the building.
+  When the front is at the top the real mesh takes over, pixel for pixel.
+- **The cut is closed.** A back face of a closed solid can only be seen through its open cut,
+  so a stencil mask (`maskMaterial`, one stencil value per growing element, drawn after all
+  opaque meshes) records exactly the pixels of the section; there the cut surface is drawn
+  (`capMaterial`): shaded as a horizontal face in the material's colour, with the depth of the
+  cut plane (`gl_FragDepth`, perspective and orthographic). Walls are never hollow or
+  see-through, and N8AO sees a solid top. The canvas and the effect composer therefore have a
+  stencil buffer.
+- A faint line along the growing edge: the material's own albedo, brightened by
+  `growth.edgeGain` within `edgeWidth` below the cut, fading out before the element is complete
+  (the cut overshoots the top by `overshoot`, so the line leaves the mesh).
+- Elements the viewer draws as objects of their own — glTF furniture, the site mesh, plants
+  (`revealKey` tags) — grow from a copy of that object with copies of its materials, both sides
+  drawn (such meshes need not be closed, so they get no cut surface).
+- The clipped shader variants are compiled during the blueprint (one zero-size stand-in per
+  material), not in the middle of the build.
+- Only what the viewer currently shows takes part (isolated level, layer toggles, site toggle).
+
+### 25.5 Pieces (`reveal/pieces.ts`, pure; `reveal/gpu.ts`)
+
+Pieces exist only at the growing front — never before an element grows, never after, never
+"pieces first, then the element".
+
+- **Shape**: thin flat slices of 0.36 × 0.22 × 0.035 m, scaled to the element
+  (`perRootArea × √surface`, at least `minScale`). A slice lies flat on the surface: thin axis
+  = surface normal, long axis horizontal (level courses on walls and roof slopes; with the
+  element's own axis on flat faces), snapped to a running-bond course grid, one per cell.
+- **Targets**: `sampleSurfaces` (`reveal/sampling.ts`: the triangles of the geometry the viewer
+  draws, chosen by area, seeded PRNG) per element, seeded by `model_hash + element id`. No
+  slices on faces that look down, on flat upward faces (floors, slab tops, roof decks: the
+  front reaches them all at once — they would only flash; stair treads keep theirs), or on
+  glTF furniture and plants (their placeholder box is not their surface).
+- **Material**: the real one. Pieces are grouped by library material; each group is one
+  instanced mesh drawn with a copy of that `MaterialCache` material (albedo/normal/roughness
+  maps, glass), with UVs continuing the surface's meter projection. They receive and cast
+  shadows (a patched depth material). No accent tint, no spinning.
+- **Motion** (`pieceState`, mirrored in the vertex shader): a slice appears `settle` = 0.3 s
+  before the front reaches its height, comes from `approach` = 0.5 m above and outside with an
+  ease-out, presses the last `settleDrop` = 2.5 cm into place, and sinks into the surface over
+  `absorb` once the front has passed. One time uniform per frame.
+- **Budget**: at most `maxPieces` = 16 000 in total; the density adapts (share by area and
+  `stageDensity`, at least `minPerItem` per element), the slice size never drops below
+  `minScale`. Draw calls: one per library material in use (about 10–15).
+
+### 25.6 Blueprint and camera (`reveal/blueprint.ts`, `reveal/camera.ts`, pure)
+
+The real ground-floor plan: the outline of every wall of the lowest storey, from the model,
+drawn wall after wall in construction order as thin accent-blue ribbons with a brighter pen
+tip on a pale sheet; it fades to a faint trace while the storey is built and is gone at the end.
+
+`orbitPose(end, progress, REVEAL.camera)`: a slow dolly and orbit (`sweep` rad around the
+vertical axis through the target, further out and higher at the start, quintic ease-in-out)
+that ends exactly on `end` — the default exterior pose. The target never moves, so the whole
+house stays framed. The build leaves the camera's current pose (the waiting view, or wherever a
+replay starts) over `blend` seconds. The `changes` mode does not move the camera.
+
+### 25.7 Interaction (`reveal/RevealSurface.tsx`)
+
+The user can inspect the house while it is built: the start of a drag or the wheel hands the
+camera over (`holdCamera`: the automatic orbit stops) and the construction keeps running. The
+events are only observed in the capture phase, so the same gesture already orbits or zooms;
+clicks on the canvas do not select during the build (parts may still be unbuilt). Nothing is
+drawn over the canvas during the build (no hint, no button: it should feel like the house is
+simply being built); Esc ends the construction at once and shows the finished model.
+Waiting for the backend cannot be skipped. A build that runs to its end rests exactly on the
+exterior view, unless the user took the camera over — then the camera stays where it is. Each
+new construction gives the camera back to the automatic orbit.
+
+### 25.8 When it plays
+
+- AI generation and spec-form generation: the live flow of §25.2.
+- After "Apply" in Modify with AI: mode `changes` — only the elements the preview marked as
+  changed grow again (`REVEAL.changes.duration`, no blueprint, no camera move).
+- Not on opening an existing project, switching versions, saving plan edits or importing the demo,
+  and there is no replay control: the construction belongs to a real creation, the viewer is not
+  an animation player. (The development hook `window.__buildaiReveal.play()` runs one for
+  performance measurements.)
+
+### 25.8a Smoothness (measured on an integrated GPU, Intel UHD, D3D11)
+
+- Shader warm-up (`RevealLayer`): before the clock runs, one hidden stand-in per distinct material
+  combination of the elements to build is compiled with `renderer.compileAsync` (on the hidden
+  camera layer; compile ignores layers), and the audio device is opened. The clock holds at 0
+  meanwhile (the blueprint frame is still), at most `REVEAL.warmup.timeout`. Before: shaders
+  compiled on the first frame an element of a new material grew (2.4 s of compile, a 1.4 s
+  freeze). After: every long frame falls in the still moment at t = 0; during the build the 95th
+  percentile frame is ≈ 21–28 ms and the rare bumps stay under ≈ 60 ms.
+- `gl.debug.checkShaderErrors` is on only in development (reading every info log forces a
+  synchronous compile).
+- Furniture and site objects grow from copies created when they start (not warmed up yet).
+
+### 25.8b Construction sound (`reveal/sound.ts`)
+
+Synthesized with Web Audio (no sound files): each piece laid at a growing front is a short, bright
+plastic snap (now and then a double click-clack), tuned on a reference "building blocks"
+recording; nothing else (no music, pad or chime). `BuildSoundDriver` (pure) turns the schedule
+into cues: denser with more growing elements (capped), pitch rising with the height of the front,
+brighter for openings (glass) and lower for roofs; the site (trees, bushes, fence, paths) grows
+silently. On/off in the view toolbar, remembered per browser (`buildai.reveal.sound`). Snaps are
+skipped while the audio context is still suspended, and a context that cannot be created is not
+retried. Constants in `REVEAL.sound`.
+
+### 25.9 Tests
+
+`reveal/construction.test.ts` (order: every element once, independent of input order, storey
+by storey, stage order, perimeter, openings after their walls; schedule: order, lead, groups,
+growth from the element's own base to its top, minimum growth time, eased front, overlap,
+6–10 s, deterministic, changes; pieces: deterministic, budget, slice size, flat on the surface
+with a horizontal long axis, one batch per real material, only at the front, settle motion, no
+pieces on flat tops / glTF models; blueprint; camera; gate), `reveal/machine.test.ts` (the
+flow waiting → facts → blueprint → construction → saved, built-before-saved, skip without
+marking anything, failure before/after the house, a stored version is never removed, replay,
+seek, reduced motion), `reveal/reveal-ui.test.tsx` (`RevealSurface`: pointer-down, wheel, click,
+Esc; the event still reaches the canvas; the fade after a failure; the plot; growth stand-ins:
+clipping plane, copied materials, shadow, mask + section with their stencil values, object
+growth; the store), `features/live/live-creation.test.tsx` (the project page end to end
+against a fake backend: the same canvas node from waiting to the saved version, no reload of
+the model, skip, failure after and before the layout, saved-before-preview, reduced motion,
+spec-form job mapping), `sampling.test.ts`, `ProjectEditor.test.tsx` ("build animation
+controls").
+
+Frames were reviewed in headless Chromium (SwiftShader) with the dev-only
+`window.__buildaiReveal.freeze(t)` at 0.5 s steps plus close-ups; see `docs/visual/reveal/`.
+
+### 25.10 Limits
+
+- The laid-out preview is offered only while checking and saving run (usually well under a
+  second); when the client misses it, the stored model is built instead.
+- The failure fade is a fade of the whole canvas, not of the house alone.
+- Cut surfaces are flat-coloured (no texture) and receive no shadow; meshes that are not
+  closed (room floors, glTF models) get none.
+- At most 255 elements can have a cut surface at the same moment (stencil values); the
+  schedule keeps far fewer growing at once.
+- A texture that finishes loading while an element grows reaches its stand-in only for pieces
+  (`syncMaterial`); a stand-in keeps the maps it was created with (under a second).
+- No dust puff at wall bases (optional in the brief; left out rather than done cheaply).
+- No frame-rate measurement on a real integrated GPU was possible here (headless software
+  rendering only). The effect adds, while it runs, about 10–15 instanced draw calls for the
+  pieces and three small draw calls per element that is growing at that moment.

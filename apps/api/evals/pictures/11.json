@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "source": "Six-view sheet (front, rear, left, right, aerial, perspective; a screenshot of a generated image) of a plain two-storey side-gabled house with grey lap siding over a red brick base band, a full-width shed roof on white posts along the front covering the entrance porch and the garage, and a garage set inside the two-storey block with its door on the front right.",
+  "expect": {
+    "storeys": 2,
+    "main_roof": ["gable"],
+    "main_ridge": "along_street",
+    "roof_volumes": {"min": 1},
+    "roof_bands": ["front"],
+    "garage": true,
+    "garage_door_facade": "front",
+    "garage_under_upper": true,
+    "entrance_facade": "front",
+    "porch": true,
+    "plinth": true,
+    "skins": [
+      {"any_of": ["cladding_timber", "exterior_wall"]}
+    ],
+    "windows_min": {"front": 4, "rear": 5, "left": 2, "right": 2}
+  }
+}

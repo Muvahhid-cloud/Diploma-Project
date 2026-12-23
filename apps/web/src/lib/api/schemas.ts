@@ -177,6 +177,87 @@ export const versionSchema = versionSummarySchema.extend({
 });
 export type Version = z.infer<typeof versionSchema>;
 
+// --- Floor-plan import (mirror app/modules/plan_import/schemas.py; docs/plan-import.md) ---
+
+export const importUnitSchema = z.enum(["mm", "cm", "m", "in", "ft"]);
+export type ImportUnit = z.infer<typeof importUnitSchema>;
+
+const sheetBoxSchema = z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() });
+
+// Images/PDFs: every drawing on the sheet and the facts read from it (docs/plan-import.md §6.3).
+export const importSheetSchema = z.object({
+  summary: z.string(),
+  views: z.array(
+    z.object({
+      ref: z.string(),
+      kind: z.string(),
+      title: z.string().nullable(),
+      summary: z.string(),
+      box: sheetBoxSchema,
+      storey_index: z.number().int().nullable(),
+      main_building: z.boolean(),
+      readable: z.boolean(),
+    }),
+  ),
+  building: z.object({
+    storeys: z.number().int().nullable(),
+    floor_to_floor_m: z.number().nullable(),
+    ceiling_height_m: z.number().nullable(),
+    roof_type: z.enum(["flat", "gable", "hip", "shed"]).nullable(),
+    roof_pitch_deg: z.number().nullable(),
+    garage: z.boolean().nullable(),
+    facade_materials: z.array(z.string()),
+    roof_material: z.string().nullable(),
+    facts: z.array(z.string()),
+    // Appearance read from renders/elevations (decision 22); absent in older previews.
+    facade_material: z.string().nullable().optional(),
+    facade_color: z.string().nullable().optional(),
+    roof_color: z.string().nullable().optional(),
+    window_frame_color: z.string().nullable().optional(),
+  }),
+  plan_view: z.string().nullable(),
+  applied: z.array(z.string()),
+});
+export type ImportSheet = z.infer<typeof importSheetSchema>;
+
+export const importPreviewSchema = z.object({
+  file_name: z.string(),
+  // "drawing": a CAD file's lines; "ai_reading": an AI read the image/PDF (decision 21).
+  source: z.enum(["drawing", "ai_reading"]),
+  unit: importUnitSchema,
+  notes: z.array(z.string()),
+  counts: z.object({
+    walls: z.number().int(),
+    doors: z.number().int(),
+    windows: z.number().int(),
+    rooms: z.number().int(),
+  }),
+  warnings: z.array(
+    z.object({
+      code: z.string(),
+      message: z.string(),
+      at: z.tuple([z.number(), z.number()]).nullable(),
+    }),
+  ),
+  // Validated by the generated building schema where it is shown (building store).
+  model: z.unknown().nullable(),
+  issues: z.array(issueSchema),
+  can_import: z.boolean(),
+  // Sent back unchanged with the import (the server validates it again; no second AI call).
+  reading: z.unknown().nullable(),
+  ai_model: z.string().nullable(),
+  sheet: importSheetSchema.nullable().optional(),
+});
+export type ImportPreview = z.infer<typeof importPreviewSchema>;
+
+/** N4 step 4: the reading with the AI-corrected composition, and what it saw differ. */
+export const importRefineSchema = z.object({
+  reading: z.unknown(),
+  differences: z.array(z.string()),
+  ai_model: z.string().nullable(),
+});
+export type ImportRefine = z.infer<typeof importRefineSchema>;
+
 // --- Plan editing (mirror app/modules/editing/schemas.py and building/operations) ---
 
 /** move_wall: shift a wall sideways; + = towards its left face (docs/building-model.md §5). */
@@ -419,6 +500,8 @@ export const jobSchema = z.object({
       details: z.array(z.object({ message: z.string() }).loose()),
     })
     .nullable(),
+  /** Set while the laid-out model can be read from GET /jobs/{id}/preview. */
+  preview_model_hash: z.string().nullable().optional(),
   created_at: z.string(),
   started_at: z.string().nullable(),
   finished_at: z.string().nullable(),

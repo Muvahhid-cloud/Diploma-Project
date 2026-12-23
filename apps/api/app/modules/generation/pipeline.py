@@ -15,6 +15,7 @@ import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +29,7 @@ from app.modules.catalog.design_systems import design_catalog, resolve_design
 from app.modules.catalog.loader import load_knowledge
 from app.modules.catalog.patterns import pattern_library
 from app.modules.catalog.resolver import resolve_type_set
+from app.modules.generation.fallback import relaxations, widenings, wishes_missed
 from app.modules.layout.engine import LayoutError, LayoutResult, generate_layout
 from app.modules.projects.models import Project
 from app.modules.rules.model_checks import check_model
@@ -40,10 +42,12 @@ from app.modules.versions.schemas import (
     PatternUse,
     TopologyOut,
 )
-from app.modules.versions.service import VersionService
+from app.modules.versions.service import VersionService, model_hash
 from app.shared.data_files import material_ids, rules_profile
 
 StageCallback = Callable[[str], Awaitable[None]]
+# Receives the laid-out model as it will be stored: (model JSON, model hash).
+LayoutCallback = Callable[[dict[str, Any], str], Awaitable[None]]
 
 
 @dataclass(frozen=True)
@@ -84,8 +88,15 @@ async def layout_and_save(
     prompt: str | None = None,
     provenance: GenerationProvenance | None = None,
     on_stage: StageCallback = _noop,
+    on_layout: LayoutCallback | None = None,
 ) -> PipelineResult:
     """Run the layout engine for `spec` and store the result as the project's new version.
+
+    `on_layout` is called as soon as the layout stage has produced the model, before the
+    final validation, the rules check and saving, with exactly the JSON and hash the version
+    will store (`VersionService.create` serializes the same model the same way) — so a client
+    can show the building while the remaining stages run. A later stage can still fail.
+
 
     Raises LayoutError (LAYOUT_INFEASIBLE / LAYOUT_REQUIREMENTS_UNMET / LAYOUT_INVALID /
     MODEL_INVALID). Commits."""
@@ -125,17 +136,55 @@ async def layout_and_save(
                 type_issues,
             )
     await on_stage("layout")
-    result = await asyncio.to_thread(
-        generate_layout,
-        spec,
-        profile,
-        id_namespace=project_id,
-        seed=seed,
-        material_ids=materials,
-        type_set=type_set,
-        design_system=design_system,
-        patterns=pattern_library(registry),
-    )
+
+    def run(candidate: BuildingSpecification) -> LayoutResult:
+        return generate_layout(
+            candidate,
+            profile,
+            id_namespace=project_id,
+            seed=seed,
+            material_ids=materials,
+            type_set=type_set,
+            design_system=design_system,
+            patterns=pattern_library(registry),
+        )
+
+    eased: list[Issue] = []
+    try:
+        result = await asyncio.to_thread(run, spec)
+    except LayoutError as exc:
+        # Size targets the AI derived ("roughly 12x10 m" -> hard limits) may leave no room for
+        # the walls: ease them just enough (fallback.py), never a requirement or rules limit.
+        if source != "ai_generation" or exc.code != "LAYOUT_INFEASIBLE":
+            raise
+        for option in relaxations(spec):
+            try:
+                result = await asyncio.to_thread(run, option.spec)
+            except LayoutError as again:
+                if again.code != "LAYOUT_INFEASIBLE":
+                    raise
+                continue
+            spec, eased = option.spec, [option.issue]
+            break
+        else:
+            raise
+    if source == "ai_generation":
+        # A "roughly" footprint that leaves a wish unmet (a room off its facade, a glazing or
+        # entrance that did not fit): try it a little looser, keep it only if it misses fewer.
+        missed = wishes_missed(result.warnings)
+        for option in widenings(spec) if missed else ():
+            try:
+                better = await asyncio.to_thread(run, option.spec)
+            except LayoutError:
+                continue
+            if wishes_missed(better.warnings) < missed:
+                spec, result, eased = option.spec, better, [*eased, option.issue]
+                missed = wishes_missed(better.warnings)
+                if not missed:
+                    break
+    extra_warnings = [*(extra_warnings or []), *eased]
+    if on_layout is not None:
+        await on_layout(result.model.model_dump(mode="json"), model_hash(result.model))
     await on_stage("checking")
     model_errors = errors(validate_model(result.model, material_ids=materials))
     if model_errors:  # the engine validates its candidates; this is a last line of defence

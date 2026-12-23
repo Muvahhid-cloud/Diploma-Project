@@ -1,0 +1,233 @@
+{
+ "is_floor_plan": true,
+ "storey": "upper floor",
+ "rooms": [
+  {
+   "ref": "R1",
+   "name": "Bathroom",
+   "room_type": "en_suite",
+   "written_size": null,
+   "width_m": null,
+   "depth_m": null,
+   "box": {
+    "x0": 0.14,
+    "y0": 0.03,
+    "x1": 0.29,
+    "y1": 0.23
+   }
+  },
+  {
+   "ref": "R2",
+   "name": "Walk-in closet",
+   "room_type": "walk_in_closet",
+   "written_size": null,
+   "width_m": null,
+   "depth_m": null,
+   "box": {
+    "x0": 0.29,
+    "y0": 0.03,
+    "x1": 0.37,
+    "y1": 0.3
+   }
+  },
+  {
+   "ref": "R3",
+   "name": "BEDROOM 1",
+   "room_type": "bedroom",
+   "written_size": "3.6M X 3.2M",
+   "width_m": 3.6,
+   "depth_m": 3.2,
+   "box": {
+    "x0": 0.37,
+    "y0": 0.03,
+    "x1": 0.6,
+    "y1": 0.34
+   }
+  },
+  {
+   "ref": "R4",
+   "name": "Bathroom",
+   "room_type": "bathroom",
+   "written_size": null,
+   "width_m": null,
+   "depth_m": null,
+   "box": {
+    "x0": 0.6,
+    "y0": 0.03,
+    "x1": 0.72,
+    "y1": 0.23
+   }
+  },
+  {
+   "ref": "R5",
+   "name": "BEDROOM 2",
+   "room_type": "bedroom",
+   "written_size": "4.0M X 3.2M",
+   "width_m": 4.0,
+   "depth_m": 3.2,
+   "box": {
+    "x0": 0.72,
+    "y0": 0.03,
+    "x1": 0.97,
+    "y1": 0.34
+   }
+  },
+  {
+   "ref": "R6",
+   "name": "MASTER'S BEDROOM",
+   "room_type": "bedroom",
+   "written_size": "5.7M X 4.5M",
+   "width_m": 5.7,
+   "depth_m": 4.5,
+   "box": {
+    "x0": 0.02,
+    "y0": 0.29,
+    "x1": 0.37,
+    "y1": 0.74
+   }
+  },
+  {
+   "ref": "R7",
+   "name": "Hall",
+   "room_type": "hall",
+   "written_size": null,
+   "width_m": null,
+   "depth_m": null,
+   "box": {
+    "x0": 0.37,
+    "y0": 0.3,
+    "x1": 0.72,
+    "y1": 0.48
+   }
+  },
+  {
+   "ref": "R8",
+   "name": "FAMILY",
+   "room_type": "living",
+   "written_size": "6.0M X 4.0M",
+   "width_m": 6.0,
+   "depth_m": 4.0,
+   "box": {
+    "x0": 0.72,
+    "y0": 0.34,
+    "x1": 0.97,
+    "y1": 0.74
+   }
+  },
+  {
+   "ref": "R9",
+   "name": "BEDROOM 3",
+   "room_type": "bedroom",
+   "written_size": "3.6M X4.5M",
+   "width_m": 3.6,
+   "depth_m": 4.5,
+   "box": {
+    "x0": 0.37,
+    "y0": 0.48,
+    "x1": 0.72,
+    "y1": 0.97
+   }
+  },
+  {
+   "ref": "R10",
+   "name": "Stairs",
+   "room_type": "staircase",
+   "written_size": null,
+   "width_m": null,
+   "depth_m": null,
+   "box": {
+    "x0": 0.72,
+    "y0": 0.74,
+    "x1": 0.97,
+    "y1": 0.97
+   }
+  },
+  {
+   "ref": "R11",
+   "name": "BALCONY",
+   "room_type": "balcony",
+   "written_size": "5.7M X 2.4M",
+   "width_m": 5.7,
+   "depth_m": 2.4,
+   "box": {
+    "x0": 0.02,
+    "y0": 0.74,
+    "x1": 0.37,
+    "y1": 0.97
+   }
+  }
+ ],
+ "doors": [
+  {
+   "a": "R6",
+   "b": "R1"
+  },
+  {
+   "a": "R6",
+   "b": "R7"
+  },
+  {
+   "a": "R3",
+   "b": "R7"
+  },
+  {
+   "a": "R4",
+   "b": "R3"
+  },
+  {
+   "a": "R9",
+   "b": "R7"
+  },
+  {
+   "a": "R8",
+   "b": "R7"
+  },
+  {
+   "a": "R8",
+   "b": "R10"
+  },
+  {
+   "a": "R5",
+   "b": "R8"
+  }
+ ],
+ "windows": [
+  {
+   "room": "R3",
+   "side": "top"
+  },
+  {
+   "room": "R5",
+   "side": "top"
+  },
+  {
+   "room": "R5",
+   "side": "right"
+  },
+  {
+   "room": "R8",
+   "side": "right"
+  },
+  {
+   "room": "R6",
+   "side": "left"
+  },
+  {
+   "room": "R9",
+   "side": "bottom"
+  },
+  {
+   "room": "R1",
+   "side": "top"
+  },
+  {
+   "room": "R4",
+   "side": "top"
+  }
+ ],
+ "notes": [
+  "Room boundaries are approximate; walk-in closet and bathroom labels inferred from fixtures.",
+  "Door between Bedroom 2 and Family/hall is uncertain.",
+  "Bathroom R4 appears accessed from hall area; exact door connection uncertain."
+ ]
+}

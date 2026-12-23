@@ -1,0 +1,245 @@
+{
+ "schema_version": "1.3.0",
+ "building_type": "single_family_house",
+ "name": "Narrow brick townhouse",
+ "description": "A three-storey, 140 m² narrow townhouse on a 7 m wide plot with a flat roof and a dark brick facade with black window frames. The street-facing kitchen and dining are on the ground floor, the living room and master bedroom on the first floor, and two bedrooms on the top floor.",
+ "targets": {
+  "gross_floor_area_m2": 140.0,
+  "storeys": 3,
+  "floor_to_floor_height_m": 3.0,
+  "max_footprint_width_m": null,
+  "max_footprint_depth_m": null
+ },
+ "site": {
+  "plot_width_m": 7.0,
+  "plot_depth_m": null,
+  "setback_front_m": 0.0,
+  "setback_rear_m": 0.0,
+  "setback_side_m": 0.0,
+  "region_code": null,
+  "pond": null,
+  "parking": false,
+  "trees": null,
+  "facade_uplights": false
+ },
+ "style": {
+  "architectural_style": "contemporary",
+  "interior_style": null,
+  "roof": {
+   "type": "flat",
+   "pitch_deg": null,
+   "overhang_m": null,
+   "covering": null
+  },
+  "window_style": "standard",
+  "facade_material": "brick",
+  "interior_finish_level": "standard",
+  "design_system": null
+ },
+ "rooms": [
+  {
+   "key": "kitchen",
+   "type": "kitchen",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": "front",
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "dining",
+   "type": "dining",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [
+    "kitchen"
+   ],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "wc",
+   "type": "wc",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 0,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "living",
+   "type": "living",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "master_bedroom",
+   "type": "bedroom",
+   "name": "Master bedroom",
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 1,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [
+    "en_suite"
+   ],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "bedroom",
+   "type": "bedroom",
+   "name": null,
+   "count": 2,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 2,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  },
+  {
+   "key": "bathroom",
+   "type": "bathroom",
+   "name": null,
+   "count": 1,
+   "target_area_m2": null,
+   "min_area_m2": null,
+   "max_area_m2": null,
+   "level": 2,
+   "adjacent_to": [],
+   "open_to": [],
+   "features": [],
+   "faces": null,
+   "separate_from": [],
+   "glazing": null,
+   "own_entrance": false,
+   "fireplace": false
+  }
+ ],
+ "features": {
+  "garage": null,
+  "balconies": [],
+  "terrace": null,
+  "porch": null
+ },
+ "design": {
+  "facade_color": "anthracite",
+  "windows": null,
+  "priorities": [
+   "compactness"
+  ],
+  "footprint_shape": null,
+  "facade_finishes": [],
+  "frame_finish": "black",
+  "massing": null
+ },
+ "budget": null,
+ "requirements": [
+  {
+   "path": "/rooms/0/faces",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "kitchen on the ground floor facing the street"
+  },
+  {
+   "path": "/rooms/0/level",
+   "priority": "should",
+   "origin": "user_text",
+   "quote": "kitchen on the ground floor"
+  }
+ ],
+ "assumptions": [
+  {
+   "path": "/style/architectural_style",
+   "value": "contemporary",
+   "reason": "The flat roof, dark brick and black frames suggest a contemporary townhouse."
+  },
+  {
+   "path": "/design/facade_color",
+   "value": "anthracite",
+   "reason": "A 'dark brick' facade is shown as a dark anthracite tone."
+  },
+  {
+   "path": "/design/priorities",
+   "value": "compactness",
+   "reason": "A narrow 7 m plot calls for a compact, efficient plan."
+  },
+  {
+   "path": "/rooms",
+   "value": "kitchen, dining, wc, living, master bedroom with en-suite, 2 bedrooms, bathroom",
+   "reason": "No room programme was given, so a typical townhouse programme was chosen to fit 140 m² over 3 storeys."
+  },
+  {
+   "path": "/rooms/1/open_to",
+   "value": "kitchen",
+   "reason": "Open kitchen-dining makes the best use of a narrow ground floor."
+  },
+  {
+   "path": "/rooms/3/level",
+   "value": 1,
+   "reason": "The ground floor holds the kitchen and dining, so the living room goes on the first floor."
+  },
+  {
+   "path": "/style/window_style",
+   "value": "standard",
+   "reason": "No window size was requested."
+  }
+ ],
+ "open_questions": [
+  "How many bedrooms and bathrooms do you need?",
+  "Should the house share party walls with neighbouring townhouses? The house is modelled as detached within the 7 m plot.",
+  "Do you want an attached garage or street parking?"
+ ]
+}

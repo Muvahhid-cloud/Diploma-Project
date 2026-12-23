@@ -56,9 +56,13 @@ export class InvalidElementError extends Error {
   }
 }
 
+/** Dimensions that may be null (schema 1.5.0: a straight stair has no landing). */
+const OPTIONAL_DIMENSIONS = new Set(["landing_depth"]);
+
 /** Builders refuse non-finite or non-positive dimensions instead of emitting broken geometry. */
 export function assertDimensions(el: BuildingElement): void {
   for (const [key, value] of Object.entries(el.dimensions)) {
+    if (value === null && OPTIONAL_DIMENSIONS.has(key)) continue;
     if (typeof value !== "number" || !Number.isFinite(value)) {
       throw new InvalidElementError(el, `dimension "${key}" is not a finite number`);
     }

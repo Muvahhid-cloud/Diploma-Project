@@ -3,7 +3,7 @@
   "project_id": "e9400998-be7d-46c3-a45c-da54460c249e",
   "status": "needs_clarification",
   "stage": "done",
-  "prompt": "Create me a house.",
+  "prompt": "something nice please",
   "provider": "mock",
   "model": "mock-interpreter@1",
   "understanding": "The request does not describe the house yet.",
@@ -38,5 +38,7 @@
   "checks": [],
   "input_tokens": 0,
   "output_tokens": 0,
-  "started_at": "2026-09-28T07:17:09.380978Z"
+  "started_at": "2026-09-28T07:17:09.380978Z",
+  "interim_facts": [],
+  "preview_model_hash": null
 }

@@ -68,6 +68,14 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     ai_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    # Reading a drawing sheet (vision, long structured answers) takes longer than a text call.
+    ai_drawing_timeout_seconds: float = Field(default=300.0, gt=0, le=900)
+    # Output limit of drawing reads (sheet and plan readings): a six-view sheet with its shell
+    # needs more than a text answer (2026-12-23: 4 000 cut half the readings off).
+    ai_drawing_max_output_tokens: int = Field(default=12000, ge=1000, le=64000)
+    # Picture-only sheets are read this many times and the readings vote fact by fact
+    # (plan-import.md §6.15); 1 = one reading. Each extra read is one more paid AI call.
+    ai_picture_reads: int = Field(default=3, ge=1, le=5)
     ai_max_retries: int = Field(default=1, ge=0, le=5)  # transient errors, inside the SDK
     ai_max_repairs: int = Field(default=1, ge=0, le=2)  # repair calls after invalid output
     ai_max_output_tokens: int = Field(default=16000, ge=1000, le=64000)
@@ -75,6 +83,9 @@ class Settings(BaseSettings):
     ai_generations_per_hour: int = Field(default=30, ge=1, le=10000)  # per user
     # Log the full prompt text (off by default: only length and a hash are logged).
     ai_log_prompts: bool = False
+    # Development only: pause between two streamed pieces of the mock provider's answer, so
+    # the live "Understood so far" facts can be watched without a language model.
+    ai_mock_stream_delay_ms: int = Field(default=0, ge=0, le=2000)
 
     @field_validator("database_url")
     @classmethod

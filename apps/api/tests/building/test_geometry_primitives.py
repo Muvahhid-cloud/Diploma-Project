@@ -14,8 +14,8 @@ from app.modules.building.fixtures.demo_house import build_demo_house
 from app.modules.building.geometry import (
     is_axis_aligned,
     roof_underside,
+    stair_high_regions,
     stair_region,
-    stair_rises_above,
     wall_frame,
 )
 from app.modules.building.hosting import free_intervals, junction_zones, merge, overlap
@@ -105,9 +105,13 @@ def test_stair_region_and_rise() -> None:
     xs = sorted({round(p[0], 3) for p in stair_region(stair)})
     ys = sorted({round(p[1], 3) for p in stair_region(stair)})
     assert (xs, ys) == ([3.55, 4.65], [0.9, 4.8])
-    assert stair_rises_above(stair, 2.8) == pytest.approx(14 * 0.26)  # tread 15 is at 2.8125
-    assert stair_rises_above(stair, 0.0) == 0.0
-    assert stair_rises_above(stair, 3.0) is None  # no tread above the arrival floor
+    # The flight runs along +y from y = 0.9: the part above a height starts at its first tread
+    # above it.
+    (high,) = stair_high_regions(stair, 2.8)  # tread 15 is at 2.8125
+    assert min(p[1] for p in high) == pytest.approx(0.9 + 14 * 0.26)
+    (whole,) = stair_high_regions(stair, 0.0)
+    assert min(p[1] for p in whole) == pytest.approx(0.9)
+    assert stair_high_regions(stair, 3.0) == []  # no tread above the arrival floor
 
 
 def test_roof_underside_for_each_roof_type() -> None:

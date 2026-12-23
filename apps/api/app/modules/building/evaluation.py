@@ -52,6 +52,7 @@ CIRCULATION_GOOD = 0.15  # share of gross floor area at or below which circulati
 CIRCULATION_POOR = 0.30  # ... at or above which it scores 0
 AREA_SCORE_SPAN = 0.25  # relative area deviation at which area accuracy scores 0
 HABITABLE_ASPECT_LIMIT = 2.0
+VOLUME_SIZE_SPAN = 0.3  # summed relative width + depth deviation at which the size scores 0
 COMPACT_RATIO_SPAN = 0.5  # perimeter / (4 sqrt(area)) - 1 at which compactness scores 0
 PRIORITY_WEIGHT = 3.0  # weight multiplier of a prioritised criterion
 
@@ -610,7 +611,24 @@ def _criteria(
             and r.properties.zone != Zone.EXTERIOR
         ]
     )
-    if outline.area > 0:
+    main = spec.design.composition.main if spec.design.composition else None
+    if outline.area > 0 and main is not None:
+        # A requested main-volume size (1.4.0, N4) replaces compactness: measured on the
+        # ground floor's outer room outline (wall axes).
+        x0, y0, x1, y1 = outline.bounds
+        off = (
+            abs((x1 - x0) - main.width_m) / main.width_m
+            + abs((y1 - y0) - main.depth_m) / main.depth_m
+        )
+        add(
+            "volume_size",
+            "Requested volume size",
+            1 - off / VOLUME_SIZE_SPAN,
+            f"{x1 - x0:.1f} x {y1 - y0:.1f} m against the requested "
+            f"{main.width_m:g} x {main.depth_m:g} m",
+            base=PRIORITY_WEIGHT,  # stated explicitly
+        )
+    elif outline.area > 0:
         ratio = outline.length / (4 * math.sqrt(outline.area))
         add(
             "compactness",

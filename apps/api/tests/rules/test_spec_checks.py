@@ -149,3 +149,13 @@ def test_plot_too_small() -> None:
         site={"plot_width_m": 8, "plot_depth_m": 10, "setback_front_m": 3, "setback_side_m": 1}
     )
     assert "SPEC_PLOT_TOO_SMALL" in codes(s)
+
+
+@pytest.mark.parametrize(("depth", "refused"), [(0.8, True), (0.9, False), (1.5, False)])
+def test_a_balcony_shallower_than_the_profile_minimum_is_refused(
+    depth: float, refused: bool
+) -> None:
+    """Regression (2026-12-15): GPT-6 Luna chose the schema's 0.8 m balcony; the engine built it
+    and the rules check found it below the profile's 0.9 m minimum width."""
+    s = spec(features={"balconies": [{"level": 1, "depth_m": depth}]})
+    assert ("SPEC_OUTDOOR_TOO_SHALLOW" in codes(s)) is refused

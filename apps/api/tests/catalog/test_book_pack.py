@@ -2,7 +2,7 @@
 
 from app.modules.catalog.provenance import SourceKind, Status, SupportKind, Usage
 from app.modules.catalog.schemas import KnowledgeCategory, PackScopeKind
-from tests.catalog.helpers import BOOK_PACK, CORE_PACK, real_registry
+from tests.catalog.helpers import BOOK_PACK, CORE_PACK, CORE_V1, real_registry
 
 BOOK = "georgievsky-2004"
 
@@ -22,7 +22,7 @@ def test_pack_is_scoped_as_a_drawing_convention_profile_not_global() -> None:
     manifest = real_registry().packs[BOOK_PACK].manifest
     assert manifest.scope.kind == PackScopeKind.DRAWING_CONVENTION_PROFILE
     assert manifest.scope.drawing_profile == "spds"
-    assert manifest.depends_on == [CORE_PACK]
+    assert manifest.depends_on == [CORE_V1]
 
 
 def test_every_book_object_is_attributed_and_unreviewed() -> None:
@@ -106,5 +106,5 @@ def test_spds_profile_groups_every_drawing_item() -> None:
 def test_default_region_does_not_apply_the_book() -> None:
     region = real_registry().region("generic@1")
     assert region.drawing_profile is None
-    assert region.knowledge_packs == [CORE_PACK]
+    assert region.knowledge_packs == [CORE_V1]
     assert region.region_codes == []

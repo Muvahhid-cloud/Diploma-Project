@@ -116,10 +116,12 @@ class RoofType(StrEnum):
     FLAT = "flat"
     GABLE = "gable"
     HIP = "hip"
+    SHED = "shed"  # mono-pitch: one plane rising to `high_side` (1.4.0)
 
 
 class StairType(StrEnum):
     STRAIGHT = "straight"
+    HALF_TURN = "half_turn"  # 1.5.0: two flights side by side with a landing between (dog-leg)
 
 
 class RailingKind(StrEnum):

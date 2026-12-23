@@ -132,6 +132,30 @@ export function buildPlanDrawing(
     });
   }
 
+  // Columns (1.4.0) are cut like walls: a solid poché square or polygon.
+  for (const column of of("column")) {
+    const f = { x: column.position.x, y: column.position.y, angle: column.rotation.z };
+    const hw = column.dimensions.width / 2;
+    const hd = column.dimensions.depth / 2;
+    groups.push({
+      elementId: column.id,
+      role: "column",
+      items: [poly(mapPts(f, rect(-hw, -hd, hw, hd)), "cut", true, "solid")],
+    });
+  }
+
+  // Chimneys (1.4.0): a solid poché rectangle on the level they stand on.
+  for (const chimney of of("chimney")) {
+    const f = { x: chimney.position.x, y: chimney.position.y, angle: chimney.rotation.z };
+    const hw = chimney.dimensions.width / 2;
+    const hd = chimney.dimensions.depth / 2;
+    groups.push({
+      elementId: chimney.id,
+      role: "chimney",
+      items: [poly(mapPts(f, rect(-hw, -hd, hw, hd)), "cut", true, "solid")],
+    });
+  }
+
   // 4. Cut walls: poché panels between the openings (the 3D panel rule at plan level).
   for (const wall of walls) {
     const join = joins.get(wall.id) ?? { start: 0, end: 0 };

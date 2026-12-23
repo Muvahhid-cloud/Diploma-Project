@@ -41,7 +41,17 @@ export type DrawItem =
     };
 
 export type GroupRole =
-  "room" | "slab" | "furniture" | "stair" | "railing" | "wall" | "opening" | "label" | "dimension";
+  | "room"
+  | "slab"
+  | "furniture"
+  | "stair"
+  | "railing"
+  | "column"
+  | "chimney"
+  | "wall"
+  | "opening"
+  | "label"
+  | "dimension";
 
 export interface DrawGroup {
   /** The model element this group draws (null for annotations: dimensions). */

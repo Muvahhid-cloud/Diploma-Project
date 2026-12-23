@@ -318,6 +318,10 @@ class PackManifest(KnowledgeModel):
     scope: PackScope
     sources: list[SourceId] = Field(min_length=1)
     depends_on: list[PackRef] = Field(default_factory=list)
+    #: The earlier version of this pack it replaces (docs/knowledge.md §2, rule 7): the earlier
+    #: version stays on disk and in the lock, but only this one is loaded, and references to the
+    #: earlier version (dependencies, regions, stored data) resolve to this one.
+    supersedes: PackRef | None = None
     contents: PackContents
 
     @property

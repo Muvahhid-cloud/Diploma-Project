@@ -35,6 +35,19 @@ const SELECTION_EMISSIVE = new Color("#2f6fed");
 const CHANGED_EMISSIVE = new Color("#f59e0b");
 const HEX = /^#[0-9a-f]{6}$/;
 const DEFAULT_TINT = "#ffffff";
+/** Upper bound of a display-color factor per channel (a near-black texture must not explode). */
+const MAX_COLOR_FACTOR = 8;
+
+/**
+ * The material color that makes an albedo map whose average is `average` read as `target`
+ * (per linear channel, target / average): the map keeps its pattern, the face its asked color.
+ */
+export function colorOverAverage(target: string, average: string): Color {
+  const t = new Color(target);
+  const a = new Color(average);
+  const f = (x: number, y: number) => Math.min(MAX_COLOR_FACTOR, y > 1e-4 ? x / y : x);
+  return new Color(f(t.r, a.r), f(t.g, a.g), f(t.b, a.b));
+}
 /** Anisotropic filtering for grazing views of floors and facades (clamped by the GPU). */
 const ANISOTROPY = 8;
 
@@ -185,8 +198,12 @@ export class MaterialCache {
       this.texture(path, slot, repeat, (texture) => {
         if (slot === "albedo") {
           material.map = texture;
-          // With a map the flat color would darken it twice: use the tint (or display color).
-          material.color.set(displayColor ?? t.tint ?? DEFAULT_TINT);
+          // With a map the flat color would darken it twice: use the tint, or for a display
+          // color the factor that turns the map's measured average (else the flat color)
+          // into that color, so a red brick texture reads as the yellow brick asked for.
+          if (displayColor) {
+            material.color.copy(colorOverAverage(displayColor, t.average ?? preset.color));
+          } else material.color.set(t.tint ?? DEFAULT_TINT);
         } else if (slot === "normal") {
           material.normalMap = texture;
         } else {

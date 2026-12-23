@@ -23,7 +23,7 @@ from tests.building.helpers import DATA_DIR, SPECS_DIR, material_ids
 from tests.layout.helpers import PROFILE, SPEC_PATHS, generate, load_spec
 
 ON = DEFAULT_CONFIG.model_copy(update={"facade_bays": True})
-OFF = DEFAULT_CONFIG.model_copy(update={"facade_bays": False})
+OFF = DEFAULT_CONFIG.model_copy(update={"facade_bays": False, "room_right_sizing": False})
 
 # geometry_sha256 of main at layout@1.9.0 (V4, before V5): the bay grid switched off must
 # reproduce it exactly.

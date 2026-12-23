@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.6.0",
+  "name": "Flat-roofed house with a set-back upper storey",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "ground",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 14,
+        "depth_m": 10,
+        "storeys": 1,
+        "roof": {
+          "type": "flat"
+        }
+      },
+      {
+        "key": "upper",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 9,
+        "depth_m": 10,
+        "storeys": 1,
+        "base_storey": 1,
+        "roof": {
+          "type": "flat",
+          "overhang_m": 0.6
+        }
+      }
+    ],
+    "faces": [
+      {
+        "volume": "upper",
+        "skin": "timber_cladding"
+      },
+      {
+        "volume": "ground",
+        "facades": [
+          "rear"
+        ],
+        "openings": "glass_wall"
+      }
+    ]
+  }
+}

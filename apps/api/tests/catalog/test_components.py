@@ -69,7 +69,7 @@ def _edit(data: Path, kind: str, record_id: str, **fields: Any) -> None:
         (
             "families",
             "family.wall.basic",
-            {"element_type": "chimney"},
+            {"element_type": "beam"},  # not a model element type
             "FAMILY_ELEMENT_TYPE_UNKNOWN",
         ),
         ("families", "family.wall.basic", {"class_ref": "class.nowhere"}, "FAMILY_CLASS_UNKNOWN"),

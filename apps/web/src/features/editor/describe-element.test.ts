@@ -47,6 +47,8 @@ describe("describeElement", () => {
       design_system: null,
       facade_color: { hex: "#e8c547", name: "yellow", source: "user" },
       windows: null,
+      site: null,
+      face_colors: null,
     };
     for (const el of doc.elements) {
       if (el.type === "wall" && el.properties.wall_kind === "exterior") {

@@ -1,5 +1,5 @@
 {
-  "engine_version": "layout@1.15.0",
+  "engine_version": "layout@1.17.0",
   "seed": 0,
   "footprint_m": [
     13.6,
@@ -154,6 +154,6 @@
     "LAYOUT_AREA_DEVIATION",
     "LAYOUT_AREA_DEVIATION"
   ],
-  "model_sha256": "15946c84841600d79ca8b117f1ae4a8cca965fd602c6d555a9c8eaa14b9c385e",
+  "model_sha256": "ad858533c85a4f81f5ecbc0463337b87a314b5dbf759587699ef8bccd4460fe8",
   "geometry_sha256": "4f17c4dcd2476b996a3a210d6c269d940a8fd931de68d6892a5632e9bdceb189"
 }

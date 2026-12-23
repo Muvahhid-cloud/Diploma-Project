@@ -54,7 +54,7 @@ def test_frozen_1_1_0_fixture_is_1_1_0() -> None:
 )
 def test_historical_documents_load_as_valid_current_models(path: Path) -> None:
     model = load_model(_doc(path))
-    assert model.schema_version == SCHEMA_VERSION == "1.3.0"
+    assert model.schema_version == SCHEMA_VERSION == "1.6.0"
     assert model.design is None  # nothing is inferred on upgrade
     walls = [el for el in model.elements if el.type == "wall"]
     windows = [el for el in model.elements if el.type == "window"]
@@ -91,18 +91,19 @@ def test_upgrade_is_pure_and_idempotent() -> None:
 
 @pytest.mark.parametrize("path", [DEMO_V1_2, GENERATED_V1_2], ids=["demo-1.2", "generated-1.2"])
 def test_1_2_0_documents_upgrade_by_version_only(path: Path) -> None:
-    # 1.3.0 only adds slab_kind "canopy": a 1.2.0 document changes nothing but its version.
+    # 1.3.0 only adds slab_kind "canopy", 1.4.0 the column element, 1.5.0 half-turn stairs,
+    # 1.6.0 roof bands: a 1.2.0 document changes nothing but its version.
     doc = _doc(path)
     assert doc["schema_version"] == "1.2.0"
     upgraded = upgrade_document(doc)
-    assert upgraded == {**doc, "schema_version": "1.3.0"}
+    assert upgraded == {**doc, "schema_version": "1.6.0"}
     model = load_model(doc)
     assert errors(validate_model(model, material_ids=material_ids())) == []
 
 
 def test_current_documents_pass_through_unchanged() -> None:
     doc = _doc(FIXTURE_PATH)
-    assert doc["schema_version"] == "1.3.0"
+    assert doc["schema_version"] == "1.6.0"
     assert upgrade_document(doc) == doc
 
 

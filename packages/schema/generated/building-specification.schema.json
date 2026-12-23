@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "GENERATED from Pydantic (schema_version 1.2.0). Do not edit.",
+  "$comment": "GENERATED from Pydantic (schema_version 1.6.0). Do not edit.",
   "$defs": {
     "ArchitecturalStyle": {
       "enum": [
@@ -105,12 +105,72 @@
           "maximum": 3.0,
           "minimum": 0.8,
           "type": "number"
+        },
+        "covered": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BalconyCover"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "level"
       ],
       "title": "Balcony",
+      "type": "object"
+    },
+    "BalconyCover": {
+      "additionalProperties": false,
+      "description": "A roof over a balcony on posts that stand on the ground (1.5.0): flat, or a lean-to\n(`shed`) rising toward the house. The balcony must be on the top storey (below it, the\nstorey above already covers it) and the roof stays below the main roof's eaves.",
+      "properties": {
+        "roof": {
+          "default": "shed",
+          "enum": [
+            "flat",
+            "shed"
+          ],
+          "type": "string"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 35,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "posts": {
+          "default": "timber",
+          "enum": [
+            "metal",
+            "timber",
+            "stone"
+          ],
+          "type": "string"
+        }
+      },
+      "title": "BalconyCover",
       "type": "object"
     },
     "Budget": {
@@ -139,6 +199,143 @@
         "currency"
       ],
       "title": "Budget",
+      "type": "object"
+    },
+    "Composition": {
+      "additionalProperties": false,
+      "description": "The house as combinable parts (1.4.0, N4, decision 24): sizes in metres from the AI or\nthe user; the engine still places every wall, opening, stair and room, and builds the\nclosest valid composition, reporting every difference.",
+      "properties": {
+        "main": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VolumeSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "upper": {
+          "items": {
+            "$ref": "#/$defs/VolumeOffset"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "faces": {
+          "items": {
+            "$ref": "#/$defs/FaceDesign"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "roof_edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofEdge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roofs": {
+          "items": {
+            "$ref": "#/$defs/VolumeRoof"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "plinth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlinthDesign"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projections": {
+          "items": {
+            "$ref": "#/$defs/Projection"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
+        "gable_skin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Composition",
+      "type": "object"
+    },
+    "CrossGable": {
+      "additionalProperties": false,
+      "description": "A gable rising from a facade into the volume's pitched roof (1.6.0): the facade wall\ngoes up into a triangle and a gabled roof runs back into the main roof (a cross gable, a\nwall dormer). `center` is along the facade as seen from outside (0 = its left end).",
+      "properties": {
+        "volume": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "center": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "width_m": {
+          "maximum": 14.0,
+          "minimum": 1.5,
+          "type": "number"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "skin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "volume",
+        "facade",
+        "width_m"
+      ],
+      "title": "CrossGable",
       "type": "object"
     },
     "DesignIntent": {
@@ -185,6 +382,46 @@
             }
           ],
           "default": null
+        },
+        "facade_finishes": {
+          "items": {
+            "$ref": "#/$defs/FacadeZoneRequest"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "frame_finish": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrameFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "composition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Composition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "massing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MassingIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "DesignIntent",
@@ -202,6 +439,21 @@
       "title": "DesignPriority",
       "type": "string"
     },
+    "FacadeFinish": {
+      "description": "A visible facade finish a zone of the facade can be clad in (1.3.0). Appearance only:\nthe wall core keeps `style.facade_material`; LayoutConfig maps each to a library id.",
+      "enum": [
+        "white_plaster",
+        "graphite_concrete_panels",
+        "exposed_concrete",
+        "light_oak_cladding",
+        "timber_cladding",
+        "brick",
+        "dark_metal",
+        "stone"
+      ],
+      "title": "FacadeFinish",
+      "type": "string"
+    },
     "FacadeMaterial": {
       "description": "High-level facade choice; the layout engine maps it to material-library ids.",
       "enum": [
@@ -213,6 +465,26 @@
       "title": "FacadeMaterial",
       "type": "string"
     },
+    "FacadeOffset": {
+      "additionalProperties": false,
+      "description": "One storey's facade moved inward (1.3.0, layout/massing.py).",
+      "properties": {
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "depth_m": {
+          "maximum": 3.0,
+          "minimum": 0.6,
+          "type": "number"
+        }
+      },
+      "required": [
+        "facade",
+        "depth_m"
+      ],
+      "title": "FacadeOffset",
+      "type": "object"
+    },
     "FacadeSide": {
       "description": "Semantic facade of the house (building/facades.py). The street is on the model's south\nside (-y): front = street/entrance side, rear = garden/backyard side, left/right as seen\nfrom the street.",
       "enum": [
@@ -223,6 +495,82 @@
       ],
       "title": "FacadeSide",
       "type": "string"
+    },
+    "FacadeZoneRequest": {
+      "additionalProperties": false,
+      "description": "One zone of the facade (1.3.0): a finish on some storeys and some facades.",
+      "properties": {
+        "finish": {
+          "$ref": "#/$defs/FacadeFinish"
+        },
+        "storeys": {
+          "default": "all",
+          "enum": [
+            "all",
+            "ground",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "facades": {
+          "items": {
+            "$ref": "#/$defs/FacadeSide"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "finish"
+      ],
+      "title": "FacadeZoneRequest",
+      "type": "object"
+    },
+    "FaceDesign": {
+      "additionalProperties": false,
+      "description": "How faces of the house look (1.4.0): a skin and an opening pattern on some facades and\nstoreys. Later entries win where they overlap.",
+      "properties": {
+        "facades": {
+          "items": {
+            "$ref": "#/$defs/FacadeSide"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "storeys": {
+          "default": "all",
+          "enum": [
+            "all",
+            "ground",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "skin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "openings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpeningPattern"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "FaceDesign",
+      "type": "object"
     },
     "Features": {
       "additionalProperties": false,
@@ -255,6 +603,17 @@
             }
           ],
           "default": null
+        },
+        "porch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Porch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "Features",
@@ -281,6 +640,17 @@
       "title": "FootprintShape",
       "type": "string"
     },
+    "FrameFinish": {
+      "description": "Window/door frames and exterior metalwork (railings, canopy) (1.3.0).",
+      "enum": [
+        "anthracite",
+        "black",
+        "white",
+        "brown"
+      ],
+      "title": "FrameFinish",
+      "type": "string"
+    },
     "Garage": {
       "additionalProperties": false,
       "properties": {
@@ -288,6 +658,10 @@
           "maximum": 3,
           "minimum": 1,
           "type": "integer"
+        },
+        "integrated": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -309,6 +683,172 @@
       "title": "InteriorStyle",
       "type": "string"
     },
+    "MassingIntent": {
+      "additionalProperties": false,
+      "description": "Two offset volumes (1.3.0). `cantilever`: the ground storey's facade is set back, so\nthe upper storey projects over it (a covered strip under the overhang). `upper_setback`:\nthe upper storey's facade is set back, so the ground storey projects (a flat roof strip).",
+      "properties": {
+        "cantilever": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeOffset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "upper_setback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeOffset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "MassingIntent",
+      "type": "object"
+    },
+    "OpeningPattern": {
+      "description": "How the openings of a face are made (1.4.0, design.composition.faces).",
+      "enum": [
+        "punched",
+        "ribbon",
+        "glass_wall",
+        "solid"
+      ],
+      "title": "OpeningPattern",
+      "type": "string"
+    },
+    "PlinthDesign": {
+      "additionalProperties": false,
+      "description": "A base band along the foot of the ground storey's outside walls (1.5.0): `skin` from the\nground up to `height_m`, slightly proud of the wall finish (a stone or brick plinth).",
+      "properties": {
+        "height_m": {
+          "default": 0.6,
+          "maximum": 1.5,
+          "minimum": 0.2,
+          "type": "number"
+        },
+        "skin": {
+          "$ref": "#/$defs/FacadeFinish"
+        },
+        "facades": {
+          "items": {
+            "$ref": "#/$defs/FacadeSide"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "title": "PlinthDesign",
+      "type": "object"
+    },
+    "Pond": {
+      "additionalProperties": false,
+      "description": "A pond on the plot (1.3.0): on which side of the house, how far from its facade.",
+      "properties": {
+        "side": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "distance_m": {
+          "default": 12.0,
+          "maximum": 60,
+          "minimum": 3,
+          "type": "number"
+        },
+        "width_m": {
+          "default": 10.0,
+          "maximum": 40,
+          "minimum": 2,
+          "type": "number"
+        },
+        "depth_m": {
+          "default": 7.0,
+          "maximum": 30,
+          "minimum": 2,
+          "type": "number"
+        }
+      },
+      "required": [
+        "side"
+      ],
+      "title": "Pond",
+      "type": "object"
+    },
+    "Porch": {
+      "additionalProperties": false,
+      "description": "A covered porch over the main entrance (1.3.0): a roof on posts in front of the door.\n1.5.0: the roof's type — flat, `gable` (its gable end facing out, the ridge running from\nthe house wall) or `shed` (a lean-to rising toward the house) — pitch and covering, and\nthe posts' material.",
+      "properties": {
+        "width_m": {
+          "anyOf": [
+            {
+              "maximum": 12,
+              "minimum": 1.8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "depth_m": {
+          "default": 2.0,
+          "maximum": 4.0,
+          "minimum": 1.2,
+          "type": "number"
+        },
+        "roof": {
+          "default": "flat",
+          "enum": [
+            "flat",
+            "gable",
+            "shed"
+          ],
+          "type": "string"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "posts": {
+          "default": "metal",
+          "enum": [
+            "metal",
+            "timber",
+            "stone"
+          ],
+          "type": "string"
+        }
+      },
+      "title": "Porch",
+      "type": "object"
+    },
     "Priority": {
       "description": "MUST = mandatory: a candidate that misses it is rejected and generation fails with the\nreason rather than relaxing it. SHOULD = preference: scored, reported when missed.",
       "enum": [
@@ -317,6 +857,88 @@
       ],
       "title": "Priority",
       "type": "string"
+    },
+    "Projection": {
+      "additionalProperties": false,
+      "description": "A part of a facade brought forward (1.5.0): a front wing or bay with its own roof. The\nengine moves that stretch of the facade out by `depth_m` on the storeys asked for, the\nrooms behind it grow into it, and it gets its own roof (`roof` null = the house's roof\ntype; a gable's end faces out). `place` is along the facade as seen from outside.",
+      "properties": {
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "place": {
+          "default": "left",
+          "enum": [
+            "left",
+            "centre",
+            "right"
+          ],
+          "type": "string"
+        },
+        "width_m": {
+          "anyOf": [
+            {
+              "maximum": 12.0,
+              "minimum": 2.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "depth_m": {
+          "default": 2.0,
+          "maximum": 6.0,
+          "minimum": 0.6,
+          "type": "number"
+        },
+        "storeys": {
+          "default": "all",
+          "enum": [
+            "all",
+            "ground"
+          ],
+          "type": "string"
+        },
+        "roof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Projection",
+      "type": "object"
     },
     "RequirementOrigin": {
       "enum": [
@@ -362,6 +984,103 @@
       "title": "RequirementTrace",
       "type": "object"
     },
+    "RoofBand": {
+      "additionalProperties": false,
+      "description": "A narrow lean-to roof along faces of a volume at the top of a storey (1.6.0): the skirt\nroof between the ground and the upper storey. It hangs on the wall's outer face, rising\ntoward it.",
+      "properties": {
+        "volume": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "facades": {
+          "items": {
+            "$ref": "#/$defs/FacadeSide"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "storey": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "depth_m": {
+          "default": 0.8,
+          "maximum": 1.5,
+          "minimum": 0.3,
+          "type": "number"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "volume"
+      ],
+      "title": "RoofBand",
+      "type": "object"
+    },
+    "RoofCovering": {
+      "description": "Pitched-roof covering (1.3.0); LayoutConfig maps each to a library material.",
+      "enum": [
+        "tiles_anthracite",
+        "tiles_brown",
+        "tiles_terracotta",
+        "standing_seam_graphite",
+        "standing_seam_black"
+      ],
+      "title": "RoofCovering",
+      "type": "string"
+    },
+    "RoofEdge": {
+      "additionalProperties": false,
+      "description": "The edge of a flat or shed roof (1.4.0): how far it overhangs the walls, and the finish\nof its fascia band (None = the roof trim).",
+      "properties": {
+        "overhang_m": {
+          "default": 0.0,
+          "maximum": 2.5,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "fascia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "RoofEdge",
+      "type": "object"
+    },
     "RoofSpec": {
       "additionalProperties": false,
       "properties": {
@@ -380,6 +1099,30 @@
             }
           ],
           "default": null
+        },
+        "overhang_m": {
+          "anyOf": [
+            {
+              "maximum": 1.5,
+              "minimum": 0.1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "RoofSpec",
@@ -389,7 +1132,8 @@
       "enum": [
         "flat",
         "gable",
-        "hip"
+        "hip",
+        "shed"
       ],
       "title": "RoofType",
       "type": "string"
@@ -401,6 +1145,17 @@
         "walk_in_closet"
       ],
       "title": "RoomFeature",
+      "type": "string"
+    },
+    "RoomGlazing": {
+      "description": "How a room's outside windows are made (1.3.0); applied after the layout, kept only\nwhere the rules profile stays met (guard sills on upper floors are never lowered).",
+      "enum": [
+        "standard",
+        "floor_to_ceiling",
+        "shopfront",
+        "ribbon"
+      ],
+      "title": "RoomGlazing",
       "type": "string"
     },
     "RoomRequirement": {
@@ -533,6 +1288,25 @@
           },
           "maxItems": 8,
           "type": "array"
+        },
+        "glazing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoomGlazing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "own_entrance": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fireplace": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -540,6 +1314,407 @@
         "type"
       ],
       "title": "RoomRequirement",
+      "type": "object"
+    },
+    "Shell": {
+      "additionalProperties": false,
+      "description": "The house as its outside shell (1.6.0, S1, decision 25): what a picture shows. The AI\nmay state each volume's position and size in metres; the engine builds every wall, slab\nand roof from it, validates the result and reports every part it could not build.",
+      "properties": {
+        "volumes": {
+          "items": {
+            "$ref": "#/$defs/ShellVolume"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "bands": {
+          "items": {
+            "$ref": "#/$defs/RoofBand"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "faces": {
+          "items": {
+            "$ref": "#/$defs/ShellFace"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "gables": {
+          "items": {
+            "$ref": "#/$defs/CrossGable"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "chimneys": {
+          "items": {
+            "$ref": "#/$defs/ShellChimney"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/$defs/ShellOpening"
+          },
+          "maxItems": 80,
+          "type": "array"
+        },
+        "plinth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlinthDesign"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "entrance": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "volumes"
+      ],
+      "title": "Shell",
+      "type": "object"
+    },
+    "ShellChimney": {
+      "additionalProperties": false,
+      "description": "A chimney stack on the outside of a facade (1.6.0), from the ground up past the roof.",
+      "properties": {
+        "volume": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "center": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "skin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "volume",
+        "facade"
+      ],
+      "title": "ShellChimney",
+      "type": "object"
+    },
+    "ShellFace": {
+      "additionalProperties": false,
+      "description": "How faces of the shell look (1.6.0): a skin and an opening pattern on some facades and\nstoreys of one volume (`volume` null = every volume). Later entries win where they\noverlap.",
+      "properties": {
+        "volume": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facades": {
+          "items": {
+            "$ref": "#/$defs/FacadeSide"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "storeys": {
+          "default": "all",
+          "enum": [
+            "all",
+            "ground",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "skin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeFinish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "openings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpeningPattern"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^(#[0-9a-f]{6}|[a-z][a-z_]{1,30})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ShellFace",
+      "type": "object"
+    },
+    "ShellOpening": {
+      "additionalProperties": false,
+      "description": "A window, glass door or the entrance door where the picture shows it (1.6.0, S4): on\n`facade` of `volume`, storey `storey` (0 = ground), its middle at `center` along that facade\nas seen from outside (0 = the left end). Where a facade's storey lists openings they\nreplace the face's opening pattern there; the builder keeps margins, clearances and guard\nsills and reports what it cannot place.",
+      "properties": {
+        "volume": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "storey": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "center": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "width_m": {
+          "maximum": 8.0,
+          "minimum": 0.4,
+          "type": "number"
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "maximum": 4.0,
+              "minimum": 0.4,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sill_m": {
+          "anyOf": [
+            {
+              "maximum": 2.5,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "default": "window",
+          "enum": [
+            "window",
+            "glass_door",
+            "entrance"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "volume",
+        "facade",
+        "center",
+        "width_m"
+      ],
+      "title": "ShellOpening",
+      "type": "object"
+    },
+    "ShellRoof": {
+      "additionalProperties": false,
+      "description": "The roof of one shell volume (1.6.0). `ridge` as in VolumeRoof; `high_side` is the facade\na shed rises toward (None = the engine's choice). Null numbers = the style's or engine's.",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/RoofType"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ridge": {
+          "anyOf": [
+            {
+              "enum": [
+                "along_street",
+                "across_street"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "high_side": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FacadeSide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overhang_m": {
+          "anyOf": [
+            {
+              "maximum": 1.5,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ShellRoof",
+      "type": "object"
+    },
+    "ShellVolume": {
+      "additionalProperties": false,
+      "description": "One box of the outside shell (1.6.0, decision 25). Plan position in metres in the\nstreet frame: `x_m` along the street facade from the left (as seen from the street), `y_m`\nback from the street; the first volume's front-left corner is usually (0, 0). Sizes are wall\naxes. The box stands on storey `base_storey` (0 = the ground; higher = it rests on, or\nprojects beyond, the storey below) and has `storeys` storeys and its own roof.",
+      "properties": {
+        "key": {
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "x_m": {
+          "maximum": 40,
+          "minimum": -40,
+          "type": "number"
+        },
+        "y_m": {
+          "maximum": 40,
+          "minimum": -40,
+          "type": "number"
+        },
+        "width_m": {
+          "maximum": 40,
+          "minimum": 0.6,
+          "type": "number"
+        },
+        "depth_m": {
+          "maximum": 40,
+          "minimum": 0.6,
+          "type": "number"
+        },
+        "storeys": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "base_storey": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "roof": {
+          "$ref": "#/$defs/ShellRoof"
+        },
+        "garage": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "x_m",
+        "y_m",
+        "width_m",
+        "depth_m",
+        "roof"
+      ],
+      "title": "ShellVolume",
       "type": "object"
     },
     "Site": {
@@ -602,6 +1777,38 @@
             }
           ],
           "default": null
+        },
+        "pond": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pond"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "parking": {
+          "default": false,
+          "type": "boolean"
+        },
+        "trees": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facade_uplights": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "title": "Site",
@@ -774,6 +1981,110 @@
       "title": "Terrace",
       "type": "object"
     },
+    "VolumeOffset": {
+      "additionalProperties": false,
+      "description": "The upper storeys' facade moved relative to the storey below (1.4.0): `offset_m` > 0\nprojects beyond it (a cantilever), < 0 recedes from it (a set-back, the ground storey's roof\nshows).",
+      "properties": {
+        "facade": {
+          "$ref": "#/$defs/FacadeSide"
+        },
+        "offset_m": {
+          "maximum": 3.0,
+          "minimum": -3.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "facade",
+        "offset_m"
+      ],
+      "title": "VolumeOffset",
+      "type": "object"
+    },
+    "VolumeRoof": {
+      "additionalProperties": false,
+      "description": "The roof of one volume (1.5.0, N4 step 6): the main block, the wing of an L/T plan and\nthe attached garage can each have their own roof. `ridge` turns a gable or hip ridge (or a\nshed's slope) along or across the street facade — across = the gable end faces the street.\nNull = the engine's choice (the main roof's pitch and covering, the ridge along the longer\nside; a garage's ridge runs away from the house wall it stands against).",
+      "properties": {
+        "volume": {
+          "enum": [
+            "main",
+            "wing",
+            "garage"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/RoofType"
+        },
+        "pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ridge": {
+          "anyOf": [
+            {
+              "enum": [
+                "along_street",
+                "across_street"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofCovering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "volume",
+        "type"
+      ],
+      "title": "VolumeRoof",
+      "type": "object"
+    },
+    "VolumeSize": {
+      "additionalProperties": false,
+      "description": "Plan size of the main volume (1.4.0): wall axes, metres. The engine keeps as close to it\nas the rooms and rules allow and reports the size it built.",
+      "properties": {
+        "width_m": {
+          "maximum": 40,
+          "minimum": 4,
+          "type": "number"
+        },
+        "depth_m": {
+          "maximum": 40,
+          "minimum": 4,
+          "type": "number"
+        }
+      },
+      "required": [
+        "width_m",
+        "depth_m"
+      ],
+      "title": "VolumeSize",
+      "type": "object"
+    },
     "WindowIntent": {
       "additionalProperties": false,
       "description": "Where the emphasised (large/panoramic) windows go. Facades not listed keep\n`style.window_style`; excluded facades never get emphasised windows (standard ones).",
@@ -816,11 +2127,15 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "1.2.0",
+      "default": "1.6.0",
       "enum": [
         "1.0.0",
         "1.1.0",
-        "1.2.0"
+        "1.2.0",
+        "1.3.0",
+        "1.4.0",
+        "1.5.0",
+        "1.6.0"
       ],
       "type": "string"
     },
@@ -874,6 +2189,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/Budget"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "shell": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shell"
         },
         {
           "type": "null"

@@ -29,10 +29,13 @@ from app.modules.building.elements import (
 )
 from app.modules.building.enums import DoorKind, RelationshipKind, RoofType, RoomType
 from app.modules.building.geometry import (
+    flight_risers,
     is_axis_aligned_rectangle,
     is_rectilinear,
     perimeter,
     signed_area,
+    stair_arrival,
+    stair_start,
     to_absolute,
     wall_axis,
 )
@@ -222,8 +225,14 @@ class _Checker:
                             b.id,
                         )
             covered = unary_union(slabs_by_level.get(level_id, []))
+            # A staircase over its own stair opening is intended (stacked stairs, 1.5.0): only
+            # the part outside the slabs' outlines counts for it.
+            outlines = unary_union(
+                [ShapelyPolygon(sp.exterior) for sp in slabs_by_level.get(level_id, [])]
+            )
             for room, poly in rooms:
-                if poly.difference(covered).area > OVERLAP_TOLERANCE:
+                support = outlines if room.properties.room_type == RoomType.STAIRCASE else covered
+                if poly.difference(support).area > OVERLAP_TOLERANCE:
                     self.add(
                         "warning",
                         "ROOM_NOT_ON_SLAB",
@@ -327,12 +336,17 @@ class _Checker:
                     f"{el.name}: risers x riser_height != rise_total",
                     el.id,
                 )
-            if abs((p.risers - 1) * p.tread_depth - d.run_length) > p.risers * 0.0005 + EPS:
+            # A half turn's run is its first flight plus the landing (docs/building-model.md).
+            n1 = flight_risers(el)[0]
+            run = (n1 - 1) * p.tread_depth + (d.landing_depth or 0.0)
+            if abs(run - d.run_length) > p.risers * 0.0005 + EPS:
                 self.add(
                     "error",
                     "STAIR_RUN",
                     self.path(el.id, "/properties/tread_depth"),
-                    f"{el.name}: (risers - 1) x tread_depth != run_length",
+                    f"{el.name}: (risers - 1) x tread_depth != run_length"
+                    if d.landing_depth is None
+                    else f"{el.name}: first flight + landing_depth != run_length",
                     el.id,
                 )
             lo, hi = self.levels.get(p.from_level_id), self.levels.get(p.to_level_id)
@@ -420,15 +434,8 @@ class _Checker:
         for el in self.model.elements:
             if not isinstance(el, Stair):
                 continue
-            c, s = math.cos(el.rotation.z), math.sin(el.rotation.z)
-            along = el.dimensions.run_length + 0.3
-            half = el.dimensions.width / 2
-            start = ShapelyPoint(
-                el.position.x + 0.1 * c - half * s, el.position.y + 0.1 * s + half * c
-            )
-            top = ShapelyPoint(
-                el.position.x + along * c - half * s, el.position.y + along * s + half * c
-            )
+            start = ShapelyPoint(stair_start(el, -0.1))  # on the first tread
+            top = ShapelyPoint(stair_arrival(el, 0.3))
             bottom_rooms = [
                 r.id
                 for r in rooms
@@ -556,3 +563,22 @@ def _shared_segments(a: list[Point2], b: list[Point2]) -> list[tuple[Point2, Poi
 
 def errors(issues: Iterable[ModelIssue]) -> list[ModelIssue]:
     return [i for i in issues if i.severity == "error"]
+
+
+def error_keys(issues: list[Issue]) -> set[tuple[str, str]]:
+    """Identity of each error, stable when elements are added or moved: (code, element id) —
+    or (code, message) for model-level errors."""
+    return {
+        (i.code, str(i.element_id) if i.element_id is not None else i.message)
+        for i in errors(issues)
+    }
+
+
+def new_errors(issues: list[Issue], known: set[tuple[str, str]]) -> list[Issue]:
+    """The errors of `issues` not in `known` (error_keys of the model a change started from):
+    a post-step on an imported model that already had errors must not add any (N4 step 2)."""
+    return [
+        i
+        for i in errors(issues)
+        if (i.code, str(i.element_id) if i.element_id is not None else i.message) not in known
+    ]

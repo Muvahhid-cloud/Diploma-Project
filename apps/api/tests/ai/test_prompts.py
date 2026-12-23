@@ -38,7 +38,7 @@ def test_system_prompt_describes_the_supported_design_intent() -> None:
     """K3: the vocabulary is generated from the facade enum, synonym table and color palette —
     only capabilities the engine actually implements."""
     text = system_prompt()
-    assert PROMPT_VERSION == "building-generation@5"
+    assert PROMPT_VERSION == "building-generation@10"
     for side in FacadeSide:
         assert side.value in text
     for word in FACADE_SYNONYMS:
@@ -51,6 +51,14 @@ def test_system_prompt_describes_the_supported_design_intent() -> None:
         "rooms[].faces",
         "style.design_system",
         "excluded_facades",
+        # spec 1.3.0 (building-generation@6)
+        "rooms[].glazing",
+        "rooms[].own_entrance",
+        "design.facade_finishes",
+        "design.frame_finish",
+        "design.massing",
+        "site.pond",
+        "style.roof.overhang_m",
     ):
         assert field in text
     assert '"yellow walls" -> design.facade_color = "yellow"' in text
@@ -167,3 +175,12 @@ def test_output_schema_is_the_specification_draft() -> None:
     text = json.dumps(schema)
     for forbidden in ('"position"', '"boundary"', '"outline"', '"level_id"'):
         assert forbidden not in text  # no geometry can be expressed
+
+
+def test_system_prompt_describes_one_roof_per_volume() -> None:
+    """Spec 1.5.0: the AI may give each volume its own roof, with the engine's vocabulary."""
+    text = system_prompt()
+    assert "roofs: [{volume: main|wing|garage" in text
+    for roof_type in RoofType:
+        assert roof_type.value in text
+    assert "never hip" in text

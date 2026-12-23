@@ -198,6 +198,43 @@ def read_knowledge(data_dir: Path, *, verify: bool = True) -> KnowledgeRegistry:
                 )
             )
         packs[pack.ref] = pack
+    # A newer version supersedes an older one: only the newest is active (rule 7).
+    superseded: dict[str, str] = {}
+    for pack in packs.values():
+        old = pack.manifest.supersedes
+        if old is None:
+            continue
+        old_id, _, old_version = old.partition("@")
+        if old_id != pack.manifest.id or int(old_version) >= pack.manifest.version:
+            issues.append(
+                Issue(
+                    severity="error",
+                    code="PACK_SUPERSEDES_INVALID",
+                    path=pointer("packs", pack.ref),
+                    message=f"{pack.ref} may only supersede its own earlier version, not {old}",
+                )
+            )
+        elif old not in packs:
+            issues.append(
+                Issue(
+                    severity="error",
+                    code="PACK_SUPERSEDES_INVALID",
+                    path=pointer("packs", pack.ref),
+                    message=f"{pack.ref} supersedes {old}, which does not exist",
+                )
+            )
+        elif old in superseded:
+            issues.append(
+                Issue(
+                    severity="error",
+                    code="PACK_SUPERSEDES_INVALID",
+                    path=pointer("packs", pack.ref),
+                    message=f"{old} is superseded twice",
+                )
+            )
+        else:
+            superseded[old] = pack.ref
+    packs = {ref: p for ref, p in packs.items() if ref not in superseded}
     regions: dict[str, RegionProfile] = {}
     for path in sorted((knowledge_dir / REGIONS_DIR).glob("*.yaml")):
         rel = path.relative_to(knowledge_dir).as_posix()
@@ -214,7 +251,9 @@ def read_knowledge(data_dir: Path, *, verify: bool = True) -> KnowledgeRegistry:
                 )
             )
         regions[region.ref] = region
-    registry = KnowledgeRegistry(sources=sources, packs=packs, regions=regions)
+    registry = KnowledgeRegistry(
+        sources=sources, packs=packs, regions=regions, superseded=superseded
+    )
     if not issues:
         issues += check_registry(
             registry,

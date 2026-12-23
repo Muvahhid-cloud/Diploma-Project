@@ -1,4 +1,6 @@
 import type { BuildingElement, ElementOfType, ElementType } from "../model/types";
+import { buildChimney } from "./chimney";
+import { buildColumn } from "./column";
 import { buildFloor } from "./floor";
 import { buildFurniture } from "./furniture";
 import { buildDoor, buildWindow } from "./openings";
@@ -24,6 +26,8 @@ export const BUILDERS: { [T in ElementType]: Builder<T> } = {
   stair: buildStair,
   roof: buildRoof,
   railing: buildRailing,
+  column: buildColumn,
+  chimney: buildChimney,
   furniture: buildFurniture,
 };
 

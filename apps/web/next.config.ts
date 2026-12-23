@@ -11,8 +11,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@buildai/schema"],
   experimental: {
     // AI-assisted modification (Phase 5) answers synchronously; a real model call can take longer
-    // than the proxy's 30 s default. Above the API's own AI timeout (120 s + one repair call).
-    proxyTimeout: 300_000,
+    // than the proxy's 30 s default. Above the API's own AI timeouts: 120 s + one repair call,
+    // and reading a drawing sheet (AI_DRAWING_TIMEOUT_SECONDS 300 s x (2 rounds + 1 repair)).
+    proxyTimeout: 900_000,
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiProxyUrl}/api/:path*` }];

@@ -33,7 +33,8 @@ from app.modules.ai.schemas.generation import (
     InterpretationOutcome,
     SpecificationDraft,
 )
-from app.modules.ai.structured import AITask, RepairInput, StructuredResult
+from app.modules.ai.structured import AITask, RepairInput, StructuredResult, TextCallback
+from app.modules.building.essentials import complete_essentials
 from app.modules.building.footprint import normalize_shape_requirement
 from app.modules.building.issues import Issue, errors, pointer
 from app.modules.building.requirements import changed_facts, spec_facts
@@ -109,6 +110,7 @@ class _Checked:
     blocking: list[Issue]  # what must be repaired (paths into the model's answer)
     schema_failure: bool
     notes: list[str] = field(default_factory=list)  # deterministic normalizations applied
+    added: list[str] = field(default_factory=list)  # essential rooms added (essentials.py)
 
     @property
     def user_limits(self) -> list[Issue]:
@@ -188,13 +190,20 @@ def _check(result: StructuredResult, validate_spec: SpecValidator) -> _Checked:
     if draft.outcome is InterpretationOutcome.CLARIFICATION or draft.specification is None:
         return _Checked(draft, [], [], schema_failure=False)
     spec, note = normalize_shape_requirement(draft.specification)
+    # Rooms every home needs that the answer left out (cheaper models read prompts literally).
+    spec, added = complete_essentials(spec)
     draft = draft.model_copy(update={"specification": spec})
     spec_issues = validate_spec(spec)
     blocking = [
         i.model_copy(update={"path": "/specification" + i.path}) for i in errors(spec_issues)
     ]
     return _Checked(
-        draft, spec_issues, blocking, schema_failure=False, notes=[note] if note else []
+        draft,
+        spec_issues,
+        blocking,
+        schema_failure=False,
+        notes=[note] if note else [],
+        added=added,
     )
 
 
@@ -235,7 +244,11 @@ async def interpret(
     max_repairs: int = 1,
     max_tokens: int = 16000,
     on_stage: StageCallback | None = None,
+    on_text: TextCallback | None = None,
 ) -> Interpretation:
+    """`on_text` receives the text of the first answer while it is written (the same single
+    call, streamed). It is for interim display only: nothing seen there is ever accepted —
+    the complete answer goes through the validation below."""
     attempts: list[AttemptRecord] = []
 
     async def stage(name: str) -> None:
@@ -246,7 +259,11 @@ async def interpret(
         try:
             if repair is None:
                 return await provider.generate_building_specification(
-                    prompt, options=options, context=context, max_tokens=max_tokens
+                    prompt,
+                    options=options,
+                    context=context,
+                    max_tokens=max_tokens,
+                    on_text=on_text,
                 )
             return await provider.repair_building_specification(
                 prompt, options=options, context=context, repair=repair, max_tokens=max_tokens
@@ -314,6 +331,7 @@ async def interpret(
     warnings = [_warn("AI_REQUIREMENT_CONFLICT", c) for c in draft.conflicts]
     warnings += [_warn("AI_UNSUPPORTED_REQUEST", u) for u in draft.unsupported_requests]
     warnings += [_warn("AI_SHAPE_PRIORITY", n) for n in checked.notes]
+    warnings += [_warn("AI_ROOM_ADDED", n) for n in checked.added]
     if (
         repairs
         and draft.specification is not None
