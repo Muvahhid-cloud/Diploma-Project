@@ -201,6 +201,17 @@ file ─► adapter ─► Drawing (segments, arcs, texts; meters)
 - Verified with the user's real JPG and the real model (OpenRouter Claude): 11 rooms, 19 walls,
   7 doors, 8 windows, no model errors; imported and built in 3D. The AI's answer is a regression
   fixture: `tests/plan_import/fixtures/ai-reading-upper-floor.json` (`test_fit.py`).
+- Angled rooms: `fit_reading(..., parts={ref: [Box, ...]})` gives a room further boxes; no wall stands between boxes of
+  one room, and its name is written once. The AI's `PlanReading` is unchanged; only our own plan recognizer
+  (docs/recognizer.md) fills it. Its reading
+  also carries `more_boxes`, `openings`, `seen` and `width_m` on `SheetPlan`, and walls closer than 0.6 m stay two walls
+  (`service.OWN_WALLS`).
+- Openings where they are drawn: `fit_reading(..., spots={(room, room|"outside"|side): [(x, y, width)]})`; without it an
+  opening stands in the middle of its wall (AI readings give no positions). A window is as wide as drawn, up to what the
+  recognizer accepts as an opening.
+- Fixed 2026-12-25: the arc of a door near a wall's end made the open stretch beside it a 2-3 m wide door. An arc now
+  belongs to a gap only when it is as wide as the gap (or two leaves of half its width).
+- Furniture seen on a plan: `domain/things.py` (room types, storeys, placing); not wired into the import service yet.
 
 ## 6.3 Implemented (I2.1, whole-sheet reading)
 
@@ -333,7 +344,8 @@ the same design and colours as the picture; the AI must fill what a drawing leav
   `window_frame_brown` (existing CC0 roof texture with a tint; no new assets). Every textured
   material now records its measured albedo `average`; the viewer applies a display colour as
   target / average per linear channel (`colorOverAverage`), so a red brick texture reads as the
-  yellow brick asked for (before: the colour was multiplied into the red texture → orange-red).
+  yellow brick asked for. A map too strongly coloured for that (orange cedar has almost no blue: sage
+  green came out lime) has a hue-free copy, `paint_albedo`, used only under a display colour (before: the colour was multiplied into the red texture → orange-red).
 - One roof: a single-storey outline filling ≥ 85 % of its outer rectangle gets one pitched roof
   over the rectangle; the recesses under it become covered-terrace ground slabs
   (`slab:terrace:n`, never overlapping the ground slab); posts are not modelled yet (noted).
@@ -661,3 +673,281 @@ storeys, the house volumes, the garage or the main roof's type or ridge keeps th
 volumes and takes only its other corrections (bands, faces, gables, chimneys, openings, base
 course). Before this rule, one comparison call removed a garage three readings agreed on
 (pictures 06 and 11).
+
+## 6.16 Shape score (S6 score version 2, 2026-12-23)
+
+`evals/shape.py` measures how closely the built elevations match the picture. A person traces each
+straight elevation of a test picture once (skyline, visible roof surfaces, openings; format in
+`evals/pictures/README.md`); the model's exterior (`views.element_faces`) is drawn in the same
+view, and three parts are compared:
+
+| Part | Weight | Measure |
+|---|---|---|
+| Skyline | 35 % | overlap of the silhouettes; 60 % overlap or less scores 0, since unrelated houses overlap that much |
+| Roof | 35 % | intersection / union of the visible roof surfaces (left out when neither shows roof) |
+| Openings | 30 % | paired by position and size; missing and extra openings earn nothing |
+
+Each view is compared at its own width because a picture has no scale, so wrong proportions cost.
+A photo's perspective is not the house's fault: the model is drawn from six camera distances and
+the best match counts. The front counts double. Chimneys, railings, outside stairs, colours and surface detail are
+not measured here.
+
+Checked against wrong houses (every picture against every built house, 2026-12-23): the picture's
+own house comes first for 7 of 11 and second for 01 and 06. It comes fifth for 04 and seventh for
+03, whose houses were built much too low for their width; a better-proportioned stranger matches
+those pictures better. So a low score is a real difference, but the measure is not proof of
+likeness on its own: read it with the `<name>.shape.png` comparison.
+
+**Ceiling test of the roofs (`shell@2`, 2026-12-23).** Picture 01 (craftsman) described by hand with
+low eaves, dormers and openings measured from its trace builds a house with shape 59.2 (its saved AI
+reading: 37.6). That is what the builder can reach with a good description, not what the AI reads
+today. `sheet-reading@17` and `shell-check@4` ask for `eaves_m` and `gables[].type`; this has not been
+tried on a real AI yet. The saved readings do not have these fields, so their replay stays at 68.6
+(parts 93.3, shape 43.9).
+
+Earlier saved houses, same measure: rooms first (`@10`) 30.1, shell first with openings (`@16`, one
+reading) 38.2, three voted readings 43.9, plus the AI's refine round 43.8. Shell first and voting
+helped; the refine round did not move the shape.
+
+## 6.17 Sizes measured from marks (decision 26, 2026-12-23)
+
+The AI judged every size in metres by eye while storey heights are fixed, so houses came out with
+wrong proportions (picture 03 and 04 much too low for their width). Now the AI only **marks** where
+things are and code measures.
+
+- **Marking** (`picture-marks@2`, `ai/plan_reading.mark_picture`): after the vote, each facade view of
+  the sheet is cropped and marked in its own call (at most 4; titled aerial and perspective views
+  are left out; a written title such as REAR VIEW decides the side). Marks are positions on a 0-1000
+  grid: ground line, each box's wall edges, eaves and roof top, cross gables, openings, porch. On the
+  whole sheet in one call a model ran boxes across neighbouring views. The marks replace the
+  separate openings read (§6.14), which remains for pictures without a facade view.
+- **Measuring** (`plan_import/domain/marks.py measure_shell`, pure; at build time, so a better rule
+  helps saved readings too): known wall heights and doors (2.2 m) give each view's scale. All views
+  show one roof top, so they vote on the height of the house and marks that disagree are not used.
+  Widths and x come from front/rear, depths and y from left/right, gable slopes from the gable end;
+  hidden edges move with their neighbours. Openings are placed as shares of their box's facade. Upper
+  windows above low-lying eaves of a gabled box mean low eaves (`eaves_m`).
+- **Limits.** Marks never add or remove a box. A box measured at under half or over twice the read
+  size, a view that makes the house under 4 m or over 40 m, or boxes that would overlap are not used
+  and the read sizes are kept; the review says what was measured. Angled views give openings only.
+- **Cost:** about four small image calls per picture instead of one openings call (paid providers).
+
+**Measured** (the saved voted readings, marks by a free small model, `gemini-3.5-flash-lite`, two
+independent trials; `.tmp/pictures-marks2` with `@1` prompt, `pictures-marks3` with `@2`):
+
+| | Overall | Parts | Shape |
+|---|---|---|---|
+| Sizes by eye | 68.6 | 93.3 | 43.9 |
+| Marks, trial 1 | 71.2 | 92.1 | 50.3 |
+| Marks, trial 2 | 71.9 | 92.3 | 51.4 |
+
+Picture 03 rose most in shape (14.5 to about 43), then 04 (40 to about 62). The measuring rules were
+adjusted on these same 11 pictures, so new pictures may gain less. Still limiting: a misread
+structure (01 read as a hip, garage boxes of 03 and 04 without the storey over them), which marks
+cannot correct. Not run yet: a full new reading with the current prompts on a paid model.
+
+## 6.18 The house scan: angled walls, unseen sides, no setbacks (2026-12-23)
+
+**Walls at an angle** (`domain/angled.py`, prompt `angled-marks@1`). When straight views leave sides
+of the house unmarked, up to 2 more views are marked: a side view that turned out to be taken at
+an angle, then the views titled as a corner or perspective (a single street photo is this case). The AI
+marks each whole wall's two vertical edges and its openings. A wall's near edge is drawn taller than
+its far edge in proportion to distance, which gives the true place of every opening. The two edges
+are believed only if the wall's top and bottom lines meet at the height of a camera (0.3-6 m); else
+the openings keep their number, order and storey, sized by their own rows (two rows of windows are
+one storey apart, a door is about 2.1 m). A side wall is named by where it stands beside the front
+or rear, not by the AI. Tried and rejected on the test pictures: the length of a wall from an angled
+view (small errors of the edges change it too much), and depth scaled by the whole house's width.
+Openings by eye (§6.14) are now the fallback when no wall could be marked.
+
+**Unseen sides** (`domain/hidden.py`). A facade no view shows is designed to match the seen ones:
+their usual window per storey, the front's rhythm at the rear with a garden door, fewer windows on the
+sides, windows above each other, none behind a garage or under low eaves. A pattern that was read
+(glazed, ribbon, blank) wins. These are habits of house design, not facts; the review says so.
+
+**The scan in the review** (`domain/scan.py`, `SheetOut.sides` and `lines`): every side of the house as
+measured, seen at an angle, read by eye, guessed or not seen, and the marks drawn over the picture.
+
+**No setbacks** (`evals/picture_guard.py`, `tests/evals/test_picture_guard.py`): the saved readings of
+all 11 houses, from the whole sheet (`pictures/readings`) and from the one corner photo
+(`pictures/readings-corner`), are rebuilt in every test run; a house that loses more than 1 point
+against `evals/picture_baseline.json` fails the test. A new problem picture is added to the set
+before it is fixed. A new baseline (`--accept`) needs a reason in the commit.
+
+**Measured** (free small model; openings score 0-100, mean of the traced sides):
+
+| | Before | After |
+|---|---|---|
+| Whole sheet, overall score | 71.9 | 71.9 |
+| Only the front marked: unseen rear (5 houses not used for tuning) | 26 | 39 |
+| Only the front marked: all unseen sides | 21 | 22 |
+| One corner photo: front / rear openings | 27 / 22 | 30 / 26 |
+
+Before, for one corner photo, = evenly spaced windows; the boxes of the house still came from the
+reading of the whole sheet, so a real single photo will do worse. The limit is the marked wall
+edges: the small model finds almost every window but often draws a wall's outline wrong (where
+it was right, house 09 went from 27 to 68). The user can put them right (§6.19).
+
+## 6.19 Correcting the photo (2026-12-23)
+
+"Correct the photo" in the import review opens the picture with the scanner's lines
+(`PhotoEditor.tsx`): drag wall corners, roof lines, windows and doors (mouse, touch, or arrow keys on a
+focused dot), add or remove walls and windows, say which part and side a wall is, and choose each part's
+roof and number of floors. "Rebuild the house" sends the corrected reading to the preview endpoint:
+no AI call, the server validates it like any reading. `marks-edit.ts` is pure and changes only the
+marks and the volumes' roof and storeys; a move that would turn a mark inside out is refused.
+
+- `checked` (on `WallMark` and `ViewMarks`) is set when the user moves a wall's or view's edges, never by
+  the AI (it is not in the schema the AI answers). A checked wall is believed as it is; a checked
+  straight view weighs 4 times in the vote on the house's height.
+- After a correction every opening belongs to the wall it now lies on (`angled.regrouped`).
+- Images only: a PDF has no picture in the browser to draw over.
+
+**Measured** on five corner photos whose wall corners were put right by hand (windows as the AI found
+them): front openings 37 to 46, left side 23 to 29, overall 69.2 to 70.1. House 09 lost 0.7. They
+are in the guard (`pictures/readings-corrected`).
+
+Not yet: zooming in further, lengths of walls from checked angled edges.
+
+## 6.20 Adding and removing parts of the house (2026-12-23)
+
+The photo editor shows the parts of the house (`shell.volumes`) from above, the street at the bottom
+(`HousePlan.tsx`, rules in `parts-edit.ts`, pure). The user adds a garage, a wing or a room on top, removes
+a part, drags it, drags its corners or types its width and depth. The editor is offered only when the
+house is built from the pictures (no floor plan is used).
+
+- The plan starts from the **measured** sizes (`sheet.building.shell` of the preview). The first change
+  writes them into the reading and sets `marks.placed`: from then on the places and sizes are the
+  user's and `measure_shell` keeps them; the marks still give openings, eaves and roof slopes.
+  "Measure on the photo again" clears it. "Known house width" still scales the whole house.
+- A new part takes the main house's roof type, covering and facade skins, at the first free side
+  (right, left, back, front); a room on top goes over the lowest part
+  (in a one-storey house over the main house, where a stair fits).
+- Removing a part removes its bands, faces, gables, chimneys, openings, walls and boxes on the photo,
+  and renumbers `shell_evidence`. The last part with rooms on the ground cannot be removed.
+- Edges within 0.4 m join; a moved part is pushed out of the parts it runs into. A part that stands
+  loose, hangs in the air or is inside another is named, and the house cannot be rebuilt until it is
+  put right. A one-storey garage may go under the house (§6.21).
+- If placed parts still cannot be built (no room for a stair), the server answers with the reason
+  (`ImportReadingInvalidError`); it never designs another house instead.
+
+**Checked** on all 11 test houses, both readings (22): adding each kind of part and removing each part
+that can be removed builds a valid house.
+
+## 6.21 The garage under the house, and every window counted (2026-12-23)
+
+Found by drawing the built house next to the picture and counting windows and doors per side: on
+the saved marks the scanner had them right (203 marked, 198 really there), the builder did not.
+
+- **Garage under the house.** When the front view shows the garage door starting at least 1 m inside
+  the front of the house, the garage reaches under it (`marks.under_the_house`): it takes the ends the
+  marks show, one storey. If its own roof ends below the house's eaves it stands in front of the wall:
+  `FORWARD` = 1.2 m, an assumption, because no single view gives that distance. Its slope is measured
+  across its depth. The builder: docs/3d-engine.md §16.27, step 1a.
+- **Garage door** where and as wide as marked (`ShellOpening.kind: garage_door`).
+- **A gable below the eaves is the porch's roof**, not a cross gable of the house.
+- **The front door is the one on the front**, also when it is up an outside stair (built on the
+  ground); a door marked on another side never replaces it.
+- **Blank walls stay blank** on a side seen straight on (`_blank_where_seen`). A side seen at an angle, or a
+  part the user added, keeps its usual windows.
+- **Shown windows are kept**: one higher than the walls (in a gable) is built as high as the wall goes,
+  one slightly too wide for its place is made up to 45 % narrower. A window marked on a garage that
+  stands behind the house on that side is in the house's wall.
+
+**Measured** (11 houses, whole sheets, 40 sides): 193 of 198 windows and doors built, 29 sides with
+exactly the right number. Mean score 71.9 to 72.4; house 03 +3.4, 01 +2.2. House 06 lost about 3 points: its
+garage and roof are right now, but the AI also read narrow roofs along its sides that the picture
+does not have, and the wrong garage box used to hide one of them. House 04 lost 0.9: its checklist says the
+garage is not under the upper storey (never edited to match a result).
+
+(Shutters and windows in a gable: §6.22; raised ground floors: §6.23.)
+
+## 6.22 Shutters, false narrow roofs, windows in a gable (2026-12-24)
+
+Marking prompts `picture-marks@3` and `angled-marks@2` ask two more things of each view.
+
+- **Shutters.** `OpeningMark.shutters` per window and one `shutter_color` per view (an unreadable
+  colour is left out; without any, dark). The house gets one colour, the one most views show, the
+  front first. It becomes `ShellOpening.shutters` and then `Window.properties.shutter_color`
+  (building-model.md). The photo editor has a "Shutters beside it" box per window.
+  A model asked about shutters tends to mark the window *with* them (twice too wide), so the prompt
+  says that x0 and x1 are the shutters' inner edges.
+- **False narrow roofs.** The first read takes a porch or garage roof seen from its end for a roof
+  band along the wall. `ViewMarks.skirt_roof` asks each facade seen straight on; a band is dropped
+  where the answer is no, but only when the marks found such a roof on another facade. A free model
+  answered no on house 10, which has real ones: marks that find none anywhere overrule nothing.
+
+**Tried** with the free `gemini-3.5-flash-lite`: house 04 8 of 8 shuttered windows, none false on
+houses 01, 03, 06, 08, 10 and 11; house 06 without its false side roofs scores 66.9 instead of 64.3.
+The saved readings of the test set were made with the older prompts and do not have these answers.
+
+- **Windows in a gable.** The sill of a marked window is no longer cut at 2.5 m, so one above the
+  walls reaches the builder at its real height and goes into the gable triangle over its wall
+  (3d-engine.md §16.27, 6c). On the saved readings: 3 windows (house 06 one, house 08 two); mean 72.4 to
+  72.5, house 08 +0.9, no house more than 0.1 lower.
+
+(Raised houses: §6.23. Garage roofs: §6.24.)
+
+## 6.23 Raised houses with outside stairs (2026-12-24)
+
+No new question to the AI: the marks already tell it (`marks.py _raise_of`).
+
+- **Height.** On the straight front view, an entrance whose foot is more than 0.35 door heights above
+  the ground line is up a stair. That height, in metres, is `shell.raised_m` (0.5-2.5 m). Among the 11
+  test houses only 06 qualifies (0.61); the others are at 0.04-0.21, a step.
+- **Everything else is measured from the floor.** The other views get the same share of their wall below
+  the floor, except where their ground-floor windows show that the ground line was marked at the
+  floor already.
+- **Too many full storeys.** Seen from the floor, the walls of a raised house may be far lower than its
+  doors say full walls would be. The top storey is then inside the roof (`storey_in_the_roof`).
+- The builder: 3d-engine.md §16.27, 6d.
+
+**Measured.** House 06: floor 1.5 m above the ground (by eye about 1.6), 11.3 m wide (18 with its walls taken as full height), window above the garage
+door. Score 66.0 to 66.2; no other house changes. The shape score now leaves **outside stairs** out of
+both houses, like railings: the traces leave them out (in the side views of house 06 the photo shows
+them outside the traced outline). With the stairs counted the house would score 57.7.
+
+**Roof covering.** A light grey metal roof came out as red tiles: only tiles could be chosen and light grey is
+nearest to terracotta by plain colour distance. A roof read as metal now gets a standing-seam covering (new:
+`roof_metal_seam_light`), and a grey roof never a red or brown tile (`elevations.py roof_covering`).
+
+**Limits of house 06**, all in its saved reading: narrow side roofs that are not there and a depth that
+includes the porches on one side view, so the main roof is too flat (27 instead of about 45 degrees).
+Only a straight front view with a marked entrance is used; an angled photo does not raise a house yet.
+The base is always closed (no open posts or lattice) and a stair is always straight ahead of its door.
+
+## 6.24 Garage roofs (2026-12-24)
+
+- **Gable to the street beside a taller house** (house 02): the ridge runs along the street and the front
+  gets a cross gable (3d-engine.md §16.27, 6e). The slope used to be measured over the garage's width
+  (52 degrees); over its depth it is 43.
+- **A part with the wrong name** (house 08): on the rear view the AI named the tall wing "garage", which gave
+  the garage roof 57 degrees. A low part whose eaves are marked as high as those of a part with a storey
+  more does not give a slope on that view (`_misnamed`); now 43.
+
+**Measured.** House 02 73.8 to 75.0, house 08 72.9 to 76.1, no other house changes; mean 72.5 to 72.9.
+
+(The garage's width: §6.25.) The dormer on the garage of house 08 is not read.
+
+## 6.25 The garage's width (2026-12-24)
+
+The garage of house 02 came out 3.3 m wide with a 2.25 m door. Two causes, both checked on the pictures:
+
+- **The house was marked out to its eaves or porch**, about 1 m past its corner, and the garage gave way. On houses
+  01, 02 and 10 the garage's own mark is on the real corner. A pitched house whose edge lies past the garage's by at
+  most 15 % of its width now ends at the garage (`without_eaves`), judged in one view, front or rear. A flat
+  roof has no such eaves (house 03: the house's mark is the better one).
+- **From behind, the house hides part of a garage.** One narrower than its marked doors plus 0.4 m of wall on each side
+  counts as that wide, where that agrees with the front view (`whole_garages`).
+
+A gable window that does not fit where it is marked, at most 0.5 m beside the peak, goes under the peak, up
+to 0.3 m lower.
+
+**Measured.** House 02: garage 4.2 m, door 3.0 m, gable window built, nothing left out; score 75.0 to 75.6. House 01
++0.6, 10 +0.2, 08 +0.1, no house lower; mean 72.9 to 73.0.
+
+## 6.26 Rooms inside (2026-12-24)
+
+A house from pictures now gets rooms, inside walls, doors and furniture (3d-engine.md §16.28). The picture shows
+no rooms: they are designed from the program that was read or assumed, around the windows it shows, and rooms
+that found no place are named in the review. The outside and the scores do not change.
