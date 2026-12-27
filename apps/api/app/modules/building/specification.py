@@ -17,7 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.building.enums import RoofType
 
-SPEC_SCHEMA_VERSION = "1.6.0"
+SPEC_SCHEMA_VERSION = "1.7.0"
+# 1.7.0 (additive): low eaves (`shell.volumes[].roof.eaves_m`: the top storey partly inside the
+# roof) and dormers with a lean-to roof (`shell.gables[].type`).
 # 1.6.0 (S1, decision 25, additive): `shell` — the house as its outside shell: boxes (volumes)
 # with a position and size in metres, storeys and one roof each; roof bands along chosen faces;
 # skins and window patterns per face; the entrance and garage door. The engine builds the shell
@@ -39,7 +41,7 @@ SPEC_SCHEMA_VERSION = "1.6.0"
 # 1.1.0 (K3, additive): style.design_system, design (facade color, window intent), rooms[].faces.
 # Every added field is optional / empty by default with "not requested" meaning, so an older
 # document is a valid newer document with unchanged meaning.
-SUPPORTED_SPEC_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0")
+SUPPORTED_SPEC_VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0")
 
 KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
 SpecKey = Annotated[str, Field(pattern=KEY_PATTERN, min_length=1, max_length=40)]
@@ -441,6 +443,10 @@ class ShellRoof(SpecModel):
     high_side: FacadeSide | None = None
     overhang_m: float | None = Field(default=None, ge=0.0, le=1.5)
     covering: RoofCovering | None = None
+    # Low eaves (1.7.0): the height of the walls under the eaves above the floor of the
+    # volume's top storey, when that storey is partly inside the roof (a one-and-a-half storey
+    # house, a roof that comes down to the ground storey). None = walls of full height.
+    eaves_m: float | None = Field(default=None, ge=0.0, le=2.5)
 
 
 class ShellVolume(SpecModel):
@@ -460,7 +466,8 @@ class ShellVolume(SpecModel):
     base_storey: int = Field(default=0, ge=0, le=2)
     roof: ShellRoof
     # A garage box: its ground storey is the garage (door on its street-most free face);
-    # storeys above it are house (an integrated garage under the upper storey).
+    # storeys above it are house (an integrated garage under the upper storey). A one-storey
+    # garage may overlap a house volume: it reaches under the house, which goes on above it.
     garage: bool = False
 
     @model_validator(mode="after")
@@ -504,9 +511,12 @@ class ShellFace(SpecModel):
 class CrossGable(SpecModel):
     """A gable rising from a facade into the volume's pitched roof (1.6.0): the facade wall
     goes up into a triangle and a gabled roof runs back into the main roof (a cross gable, a
-    wall dormer). `center` is along the facade as seen from outside (0 = its left end)."""
+    wall dormer). `center` is along the facade as seen from outside (0 = its left end). With
+    low eaves (`roof.eaves_m`) it is a dormer; `type` shed gives it a lean-to roof that rises
+    gently toward the ridge (1.7.0)."""
 
     volume: SpecKey
+    type: Literal["gable", "shed"] = "gable"
     facade: FacadeSide
     center: float = Field(default=0.5, ge=0.0, le=1.0)
     width_m: float = Field(ge=1.5, le=14.0)
@@ -527,8 +537,12 @@ class ShellOpening(SpecModel):
     center: float = Field(ge=0.0, le=1.0)
     width_m: float = Field(ge=0.4, le=8.0)
     height_m: float | None = Field(default=None, ge=0.4, le=4.0)
-    sill_m: float | None = Field(default=None, ge=0.0, le=2.5)
-    kind: Literal["window", "glass_door", "entrance"] = "window"
+    # Above the walls: a window in the gable triangle (3d-engine.md §16.27, 6c).
+    sill_m: float | None = Field(default=None, ge=0.0, le=6.0)
+    # garage_door: only on the ground storey of a garage volume.
+    kind: Literal["window", "glass_door", "entrance", "garage_door"] = "window"
+    # The colour of the shutters beside a window or glass door; None = it has no shutters.
+    shutters: ColorValue | None = None
 
 
 class ShellChimney(SpecModel):
@@ -553,6 +567,9 @@ class Shell(SpecModel):
     openings: list[ShellOpening] = Field(default_factory=list, max_length=80)
     # A stone or brick base course along the foot of the ground storey (as composition.plinth).
     plinth: PlinthDesign | None = None
+    # The house stands above the ground (1.7.0): the ground floor is this much higher, on a base;
+    # garages stay at ground level. None = on the ground.
+    raised_m: float | None = Field(default=None, ge=0.5, le=2.5)
     # The volume with the entrance door (None = the first non-garage volume); it is on the
     # street-most free face of that volume's ground storey.
     entrance: SpecKey | None = None
@@ -737,7 +754,9 @@ class Assumption(SpecModel):
 
 
 class BuildingSpecification(SpecModel):
-    schema_version: Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"] = "1.6.0"
+    schema_version: Literal[
+        "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0"
+    ] = "1.7.0"
     building_type: Literal["single_family_house"] = "single_family_house"
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=2000)

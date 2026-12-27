@@ -44,7 +44,14 @@ _ALL = [
         "host.is_wall",
         "HOST_INCOMPATIBLE",
         "error",
-        "The host of a door or window is a wall.",
+        "The host of a door or window is a wall, or a roof for a window in its gable.",
+    ),
+    GeometryConstraint(
+        "window.in_gable",
+        "OPENING_OUTSIDE_WALL",
+        "error",
+        "A window hosted by a roof is in the triangle of one of its gables: above the wall, "
+        "under both slopes, on the roof's level, clear of the other windows there.",
     ),
     GeometryConstraint(
         "host.same_level",
@@ -94,7 +101,7 @@ _ALL = [
         "opening.no_overlap",
         "OPENINGS_OVERLAP",
         "error",
-        "Openings in the same wall do not overlap along the wall (touching is allowed).",
+        "Openings in the same wall do not overlap (touching is allowed); one may be above another.",
     ),
     # --- walls ---
     GeometryConstraint(
@@ -201,6 +208,19 @@ _ALL = [
         "arrival level.",
     ),
     GeometryConstraint(
+        "stair.outside",
+        "STAIR_LEVELS",
+        "error",
+        "An outside stair climbs from the ground to the edge of a ground slab with a base: as "
+        "high as the base, outside the walls and the slabs.",
+    ),
+    GeometryConstraint(
+        "slab.base",
+        "SLAB_BASE_INVALID",
+        "error",
+        "Only a ground slab at floor level has a base, and all bases reach the same ground.",
+    ),
+    GeometryConstraint(
         "stair.slab_opening",
         "STAIR_SLAB_CONFLICT",
         "error",
@@ -226,20 +246,23 @@ _ALL = [
         "support.slab",
         "SLAB_RELATIONSHIP_INVALID",
         "error",
-        "A wall that supports a slab lies under the slab and its top meets the slab's underside.",
+        "A wall that supports a slab lies under the slab, but for a part that carries "
+        "something else, and its top meets the slab's underside.",
     ),
     GeometryConstraint(
         "roof.shape",
         "ROOF_GEOMETRY_INVALID",
         "error",
         "A flat roof has no pitch; a pitched roof has a pitch and no parapet; roofs are untilted; "
-        "only a hip roof has a gable end, and its ridge runs to it.",
+        "only a hip roof has a gable end, and its ridge runs to it; only a pitched roof has "
+        "notches, inside its outline.",
     ),
     GeometryConstraint(
         "roof.covers_supports",
         "ROOF_FOOTPRINT_INVALID",
         "error",
-        "A roof's outline covers the walls that support it.",
+        "A roof's outline covers the walls that support it, but for a part of a wall that carries "
+        "something else.",
     ),
     GeometryConstraint(
         "roof.overhang",

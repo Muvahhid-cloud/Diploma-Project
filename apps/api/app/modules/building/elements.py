@@ -162,10 +162,18 @@ class WindowProperties(Frozen):
     # A guard built into the glazing (1.5.0): "glass" = a laminated glass guard / balustrade
     # behind an upper-floor pane whose sill is below the profile's guard height. None = none.
     guard: Literal["glass"] | None = None
+    # Open shutters beside the window on the facade, in this colour (1.7.0). None = no shutters.
+    # Appearance only: their width follows from the free wall (`hosting.shutter_width`).
+    shutter_color: HexColor | None = None
+    # A window in the triangle of a gable (1.7.0): it is hosted by the gable roof, whose end
+    # walls are derived, on this end of it. None = hosted by a wall.
+    gable_end: Literal["N", "S", "E", "W"] | None = None
 
 
 class Window(ElementBase):
-    """Window hosted by a wall. position (host-wall-local): x = start offset, z = sill height."""
+    """Window hosted by a wall. position (host-wall-local): x = start offset, z = sill height.
+    Hosted by a gable roof (`gable_end`): x = start offset from the left end of the gable as
+    seen from outside (the outline's corner), z = sill above the roof's `position.z`."""
 
     type: Literal["window"] = "window"
     dimensions: WindowDimensions
@@ -202,10 +210,20 @@ class SlabDimensions(Frozen):
     area: SquareMeters  # outline minus holes
 
 
+class SlabBase(Frozen):
+    """What a ground slab stands on where the ground is lower than the floor (1.7.0): a closed
+    base from under the slab down to the ground, `height` below the slab's top."""
+
+    height: PositiveMeters
+    material_id: MaterialId
+    color: HexColor | None = None
+
+
 class SlabProperties(Frozen):
     slab_kind: SlabKind
     outline: Polygon  # CCW, relative to position
     holes: list[Polygon]
+    base: SlabBase | None = None  # ground slabs only; None = the slab lies on the ground
 
 
 class Slab(ElementBase):
@@ -232,6 +250,9 @@ class StairProperties(Frozen):
     tread_depth: PositiveMeters
     from_level_id: uuid.UUID
     to_level_id: uuid.UUID
+    # An outside stair (1.7.0) from the ground up to a ground slab with a base: it starts and
+    # arrives on its own level, `rise_total` below the floor.
+    outside: bool = False
 
 
 class Stair(ElementBase):
@@ -262,6 +283,26 @@ class RoofDimensions(Frozen):
     overhang: NonNegativeMeters
 
 
+class RoofNotch(Frozen):
+    """A rectangle of a pitched roof that is left open (1.7.0), in the outline's local
+    coordinates: a gable or dormer rises through the roof there."""
+
+    x0: Meters
+    y0: Meters
+    x1: Meters
+    y1: Meters
+
+
+class DormerCheeks(Frozen):
+    """The side walls of a dormer (1.7.0), derived like gable triangles: from the eaves of the
+    dormer's roof down `height` at its front wall, running back `depth` to where the main roof
+    reaches those eaves. `front` is the side the dormer faces."""
+
+    front: Literal["N", "S", "E", "W"]
+    height: PositiveMeters
+    depth: PositiveMeters
+
+
 class RoofProperties(Frozen):
     roof_type: RoofType
     outline: Polygon  # eaves outline (incl. overhang), rectangle for pitched roofs in v1
@@ -284,6 +325,10 @@ class RoofProperties(Frozen):
     # a taller wall (a hipped garage against the house): the ridge runs to that side. The ridge
     # axis is across it (x pairs with E/W, y with N/S). None = hipped at both ends.
     gable_end: Literal["N", "S", "E", "W"] | None = None
+    # Pitched roofs (1.7.0): where the covering is cut open for a gable or dormer.
+    notches: list[RoofNotch] = Field(default_factory=list, max_length=12)
+    # A dormer's roof (1.7.0): its derived side walls. None = not a dormer.
+    cheeks: DormerCheeks | None = None
 
 
 class Roof(ElementBase):

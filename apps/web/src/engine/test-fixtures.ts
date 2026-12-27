@@ -3,6 +3,7 @@
 import demoHouse from "@data/fixtures/demo-house.model.json";
 import generatedHouse from "@data/fixtures/generated-house.model.json";
 import generatedLHouse from "@data/fixtures/generated-l-house.model.json";
+import generatedShellHouse from "@data/fixtures/generated-shell-house.model.json";
 import generatedTHouse from "@data/fixtures/generated-t-house.model.json";
 
 import { parseBuildingModel } from "./model/parse";
@@ -26,6 +27,11 @@ export function generatedLModelJson(): BuildingModel {
 
 export function generatedTModelJson(): BuildingModel {
   return structuredClone(generatedTHouse) as BuildingModel;
+}
+
+/** Reference shell 08: low eaves, gabled and lean-to dormers (schema 1.7.0). */
+export function generatedShellModelJson(): BuildingModel {
+  return structuredClone(generatedShellHouse) as BuildingModel;
 }
 
 /** The demo house with its exterior walls typed (schema 1.1.0 snapshots; test data only). */

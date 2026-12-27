@@ -99,6 +99,9 @@ class WallRules(RulesModel):
     exterior_thickness_m: Range
     interior_thickness_m: Range
     min_height_m: float = Field(gt=0)
+    # The lowest exterior wall under the eaves of a pitched roof (a storey partly inside the
+    # roof); None = min_height_m.
+    min_eaves_height_m: float | None = Field(default=None, gt=0)
 
 
 class RailingRules(RulesModel):

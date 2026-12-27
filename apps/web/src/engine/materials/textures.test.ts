@@ -74,7 +74,7 @@ describe("material library textures", () => {
   it("references only files under data/materials/textures that ASSETS.md accounts for", () => {
     const assets = readFileSync(`${MATERIALS_DIR}ASSETS.md`, "utf-8");
     for (const file of libraryTextureFiles()) {
-      expect(file).toMatch(/^textures\/[a-z_]+\/(albedo|normal|roughness)\.jpg$/);
+      expect(file).toMatch(/^textures\/[a-z_]+\/(albedo|albedo_neutral|normal|roughness)\.jpg$/);
       const folder = file.split("/").slice(0, 2).join("/");
       expect(assets, folder).toContain(`${folder}/`);
     }
@@ -174,6 +174,37 @@ describe("MaterialCache textures", () => {
     expect(yellow.color.r * average.r).toBeCloseTo(target.r, 5);
     expect(yellow.color.g * average.g).toBeCloseTo(target.g, 5);
     expect(yellow.color.b * average.b).toBeCloseTo(target.b, 5);
+  });
+
+  it("shows any paint color true on every textured facade finish", () => {
+    // Regression: painted cedar boards needed 50 x more blue than the factor limit allows, so
+    // sage green came out lime and white came out yellow.
+    const finishes = [...MATERIAL_PRESETS.values()].filter(
+      (m) => ["facade_finish", "masonry"].includes(m.category) || m.id === "exterior_wall",
+    );
+    const checked = finishes.filter((m) => m.textures?.albedo);
+    expect(checked.map((m) => m.id)).toContain("cladding_timber");
+    for (const m of checked) {
+      for (const color of ["#858875", "#f4f4f0", "#86aeb6", "#2b2d30"]) {
+        const fake = fakeSource();
+        const painted = new MaterialCache(fake.source).get(`${m.id}@${color}`);
+        fake.resolve();
+        const t = m.textures!;
+        const map = new Color((t.paint_albedo ? t.paint_average : t.average) ?? m.color);
+        const target = new Color(color);
+        for (const c of ["r", "g", "b"] as const)
+          expect(painted.color[c] * map[c], `${m.id} ${color} ${c}`).toBeCloseTo(target[c], 4);
+      }
+    }
+  });
+
+  it("keeps the natural wood photo when the boards are not painted", () => {
+    const fake = fakeSource();
+    const cache = new MaterialCache(fake.source);
+    cache.get("cladding_timber");
+    cache.get("cladding_timber@#858875");
+    expect(fake.requests).toContain("textures/cladding_cedar/albedo.jpg");
+    expect(fake.requests).toContain("textures/cladding_cedar/albedo_neutral.jpg");
   });
 
   it("does not texture ghosted materials", () => {

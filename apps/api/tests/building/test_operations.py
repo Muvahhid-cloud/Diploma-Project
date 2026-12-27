@@ -7,7 +7,7 @@ from functools import cache
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from app.modules.building.elements import Door, Furniture, Room, Wall, Window
@@ -25,7 +25,13 @@ from app.modules.editing.evaluate import blocking, evaluate_edits
 from app.shared.data_files import material_ids, rules_profile
 
 DATA = Path(__file__).resolve().parents[4] / "data"
-FIXTURES = ["demo-house", "generated-house", "generated-l-house", "generated-t-house"]
+FIXTURES = [
+    "demo-house",
+    "generated-house",
+    "generated-l-house",
+    "generated-t-house",
+    "generated-shell-house",
+]
 PROFILE = rules_profile(DATA, "generic-residential@1")
 MATERIALS = material_ids(DATA)
 
@@ -217,6 +223,7 @@ def _all_moves() -> list[tuple[str, str]]:
     case=st.sampled_from(_all_moves()),
     offset=st.sampled_from([-0.9, -0.5, -0.25, -0.05, 0.05, 0.25, 0.5, 0.9]),
 )
+@example(case=("generated-shell-house", "wall:rooms:L1:9"), offset=0.9)  # beside the stair opening
 def test_every_move_is_either_refused_or_consistent(case: tuple[str, str], offset: float) -> None:
     base = fixture(case[0])
     wall = by_key(base, case[1])
@@ -248,6 +255,13 @@ def test_every_move_is_either_refused_or_consistent(case: tuple[str, str], offse
     for el in out.elements:
         if el.level_id != wall.level_id:
             assert el == old[el.id]
+
+
+def test_a_wall_beside_a_stair_opening_does_not_give_floor_to_nobody() -> None:
+    base = fixture("generated-shell-house")
+    with pytest.raises(OperationRejected) as refused:
+        move(base, by_key(base, "wall:rooms:L1:9"), 0.9)
+    assert refused.value.code == "WALL_BESIDE_OPENING"
 
 
 def test_a_wall_that_leaves_a_straight_line_gets_a_step() -> None:

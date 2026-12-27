@@ -7,7 +7,14 @@ import { materialCache } from "@/engine/materials/material-cache";
 import { fitToHeight, type ModelEntry, modelsFor } from "@/engine/materials/models";
 import { MODEL_ROOT_ROTATION } from "@/engine/math/coords";
 import type { SceneGraph } from "@/engine/scene/build-scene";
-import { buildPondMesh, buildSiteMesh, planSite, type SitePlant } from "@/engine/scene/site";
+import {
+  buildPondMesh,
+  buildSiteMesh,
+  GROUND_TOP,
+  groundDepth,
+  planSite,
+  type SitePlant,
+} from "@/engine/scene/site";
 import { useViewerStore } from "@/stores/viewer-store";
 
 import { ModelInstance } from "./ModelInstance";
@@ -30,6 +37,7 @@ export function SiteLayer({ scene }: { scene: SceneGraph }) {
   const sectioned = useViewerStore((s) => s.section.enabled);
   const served = useServedAssets();
   const plan = useMemo(() => planSite(scene.index, scene.bounds), [scene.index, scene.bounds]);
+  const depth = useMemo(() => groundDepth(scene.index), [scene.index]);
   const mesh = useMemo(() => buildSiteMesh(plan), [plan]);
   useEffect(() => () => mesh.geometry.dispose(), [mesh]);
   const materials = useMemo(() => mesh.materials.map((id) => materialCache.get(id)), [mesh]);
@@ -63,7 +71,7 @@ export function SiteLayer({ scene }: { scene: SceneGraph }) {
       if (!options.length) continue;
       const model = options[p.slot % options.length];
       const matrix = new Matrix4()
-        .makeTranslation(p.x, p.y, -0.05)
+        .makeTranslation(p.x, p.y, GROUND_TOP)
         .multiply(fitToHeight(model, p.height, p.rotation));
       out.push({ key: `${p.kind}:${p.slot}`, model, matrix, revealKey: plantKey(p.kind, p.slot) });
     }
@@ -73,44 +81,46 @@ export function SiteLayer({ scene }: { scene: SceneGraph }) {
   if (!show) return null;
   return (
     <group name="site-root" rotation={MODEL_ROOT_ROTATION}>
-      <mesh
-        geometry={mesh.geometry}
-        material={materials}
-        receiveShadow
-        castShadow={!sectioned}
-        raycast={NO_RAYCAST}
-        userData={SITE_TAG}
-        dispose={null}
-      />
-      {pond && (
+      <group position-z={-depth}>
         <mesh
-          geometry={pond.geometry}
-          material={pondMaterials}
+          geometry={mesh.geometry}
+          material={materials}
           receiveShadow
+          castShadow={!sectioned}
           raycast={NO_RAYCAST}
           userData={SITE_TAG}
           dispose={null}
         />
-      )}
-      {dusk &&
-        uplights.map(({ key, u, target }) => (
-          <group key={key}>
-            <primitive object={target} />
-            <spotLight
-              position={[u.x, u.y, 0.1]}
-              target={target}
-              color={DUSK.uplight.color}
-              intensity={DUSK.uplight.intensity}
-              distance={DUSK.uplight.distance}
-              angle={DUSK.uplight.angle}
-              penumbra={DUSK.uplight.penumbra}
-              decay={1.5}
-            />
-          </group>
+        {pond && (
+          <mesh
+            geometry={pond.geometry}
+            material={pondMaterials}
+            receiveShadow
+            raycast={NO_RAYCAST}
+            userData={SITE_TAG}
+            dispose={null}
+          />
+        )}
+        {dusk &&
+          uplights.map(({ key, u, target }) => (
+            <group key={key}>
+              <primitive object={target} />
+              <spotLight
+                position={[u.x, u.y, 0.1]}
+                target={target}
+                color={DUSK.uplight.color}
+                intensity={DUSK.uplight.intensity}
+                distance={DUSK.uplight.distance}
+                angle={DUSK.uplight.angle}
+                penumbra={DUSK.uplight.penumbra}
+                decay={1.5}
+              />
+            </group>
+          ))}
+        {plants.map((p) => (
+          <ModelInstance key={p.key} model={p.model} matrix={p.matrix} revealKey={p.revealKey} />
         ))}
-      {plants.map((p) => (
-        <ModelInstance key={p.key} model={p.model} matrix={p.matrix} revealKey={p.revealKey} />
-      ))}
+      </group>
     </group>
   );
 }

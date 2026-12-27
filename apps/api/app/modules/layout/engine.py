@@ -156,7 +156,7 @@ def _shell_layout(
     design: DesignRecord | None,
 ) -> LayoutResult:
     """Shell-first (spec 1.6.0, layout/shell.py): the outside shell decides the house; the
-    rooms are fitted into it in S3. A shell that cannot be built is a user-fixable
+    rooms are planned inside it (layout/interior.py). A shell that cannot be built is a user-fixable
     LAYOUT_INFEASIBLE whose issues say why (LAYOUT_SHELL_INVALID)."""
     try:
         built = build_shell(

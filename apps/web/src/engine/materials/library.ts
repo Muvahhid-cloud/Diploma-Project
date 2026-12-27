@@ -17,6 +17,13 @@ const texturesSchema = z.object({
   tint: z.string().regex(HEX_COLOR).optional(),
   /** Measured average color of the albedo map: a K3 display color is applied relative to it. */
   average: z.string().regex(HEX_COLOR).optional(),
+  /**
+   * The albedo without its hue, used instead of it under a display color, with its own measured
+   * average. For strongly colored maps: orange cedar has almost no blue, so no factor can turn
+   * it into sage green or white.
+   */
+  paint_albedo: z.string().regex(ASSET_PATH).optional(),
+  paint_average: z.string().regex(HEX_COLOR).optional(),
 });
 
 const presetSchema = z.object({
@@ -74,7 +81,7 @@ export function libraryTextureFiles(): string[] {
   for (const m of MATERIAL_PRESETS.values()) {
     const t = m.textures;
     if (!t) continue;
-    for (const f of [t.albedo, t.normal, t.roughness]) if (f) files.add(f);
+    for (const f of [t.albedo, t.paint_albedo, t.normal, t.roughness]) if (f) files.add(f);
   }
   return [...files].sort();
 }

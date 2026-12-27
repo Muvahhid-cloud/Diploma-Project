@@ -9,6 +9,7 @@ import type {
   Room,
   TypeSnapshot,
   Wall,
+  Window,
 } from "./types";
 
 export interface ModelIndex {
@@ -22,6 +23,8 @@ export interface ModelIndex {
   readonly hostedOpenings: ReadonlyMap<string, readonly Opening[]>;
   /** Host wall per opening id. */
   readonly hostOf: ReadonlyMap<string, Wall>;
+  /** Windows in the gables of a roof (1.7.0, `gable_end`), by roof id; they have no host wall. */
+  readonly gableWindows: ReadonlyMap<string, readonly Window[]>;
   /** Walls that `bounds` each room. */
   readonly wallsBounding: ReadonlyMap<string, readonly Wall[]>;
   /** Type and assembly snapshots by id (schema 1.1.0; empty for untyped models). */
@@ -62,6 +65,7 @@ export function indexModel(model: BuildingModel): ModelIndex {
   const hostedOpenings = new Map<string, Opening[]>();
   const hostOf = new Map<string, Wall>();
   const wallsBounding = new Map<string, Wall[]>();
+  const gableWindows = new Map<string, Window[]>();
 
   const typesById = new Map<string, TypeSnapshot>(model.types.map((t) => [t.id, t]));
   const assembliesById = new Map<string, AssemblySnapshot>(model.assemblies.map((a) => [a.id, a]));
@@ -87,6 +91,10 @@ export function indexModel(model: BuildingModel): ModelIndex {
     if (el.type === "door" || el.type === "window") {
       const hosts = el.relationships.filter((r) => r.kind === "hosted_by");
       const host = hosts.length === 1 ? elementsById.get(hosts[0].target_id) : undefined;
+      if (host?.type === "roof" && el.type === "window" && el.properties.gable_end) {
+        push(gableWindows, host.id, el);
+        continue;
+      }
       if (host?.type !== "wall") {
         issues.push(`${el.type} ${el.name} must be hosted by exactly one wall`);
         continue;
@@ -108,6 +116,7 @@ export function indexModel(model: BuildingModel): ModelIndex {
     elementsByLevel,
     hostedOpenings,
     hostOf,
+    gableWindows,
     wallsBounding,
     typesById,
     assembliesById,

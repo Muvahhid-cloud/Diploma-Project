@@ -46,6 +46,10 @@ _NAMES = {
 }
 
 
+def default_name(room_type: RoomType) -> str:
+    return _NAMES[room_type]
+
+
 def zone_of(room_type: RoomType) -> Zone:
     if room_type in PUBLIC:
         return Zone.PUBLIC

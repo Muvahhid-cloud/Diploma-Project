@@ -36,7 +36,7 @@ const CHANGED_EMISSIVE = new Color("#f59e0b");
 const HEX = /^#[0-9a-f]{6}$/;
 const DEFAULT_TINT = "#ffffff";
 /** Upper bound of a display-color factor per channel (a near-black texture must not explode). */
-const MAX_COLOR_FACTOR = 8;
+const MAX_COLOR_FACTOR = 16;
 
 /**
  * The material color that makes an albedo map whose average is `average` read as `target`
@@ -188,8 +188,10 @@ export class MaterialCache {
     const t = preset.textures;
     if (!t || !this.source) return;
     const repeat = textureRepeat(t.tile_size_m);
+    const painted = displayColor !== null && t.paint_albedo !== undefined;
+    const average = (painted ? t.paint_average : t.average) ?? preset.color;
     const slots: [TextureSlot, string | undefined][] = [
-      ["albedo", t.albedo],
+      ["albedo", painted ? t.paint_albedo : t.albedo],
       ["normal", t.normal],
       ["roughness", t.roughness],
     ];
@@ -202,7 +204,7 @@ export class MaterialCache {
           // color the factor that turns the map's measured average (else the flat color)
           // into that color, so a red brick texture reads as the yellow brick asked for.
           if (displayColor) {
-            material.color.copy(colorOverAverage(displayColor, t.average ?? preset.color));
+            material.color.copy(colorOverAverage(displayColor, average));
           } else material.color.set(t.tint ?? DEFAULT_TINT);
         } else if (slot === "normal") {
           material.normalMap = texture;

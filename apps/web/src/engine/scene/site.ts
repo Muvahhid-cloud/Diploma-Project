@@ -7,7 +7,19 @@ import { fnv1a } from "../builders/common";
 import { type BuiltMesh, MeshBuilder } from "../geometry/mesh-builder";
 import { openingMatrix } from "../math/transform";
 import type { ModelIndex } from "../model/model-index";
-import type { Door } from "../model/types";
+import type { Door, Stair } from "../model/types";
+
+/** Top of the ground disc under a house that stands on the ground, just below its floor (m). */
+export const GROUND_TOP = -0.05;
+
+/** How far the ground lies below the ground floor (schema 1.7.0; 0 on the ground). The site is
+ * planned with its ground at 0 and moved down by this much. */
+export function groundDepth(index: ModelIndex): number {
+  let depth = 0;
+  for (const e of index.elementsById.values())
+    if (e.type === "slab") depth = Math.max(depth, e.properties.base?.height ?? 0);
+  return depth;
+}
 
 /** Ground disc radius for a model's bounds (meters): generous, so the horizon stays distant. */
 export function siteRadius(bounds: Box3): number {
@@ -93,6 +105,53 @@ interface DoorOnFacade {
   width: number;
   point: P2; // centre of the opening on the facade (outer) face
   out: P2; // unit outward direction in plan
+}
+
+interface StairFoot {
+  point: P2; // middle of the first riser
+  out: P2; // away from the house
+  top: P2; // middle of the arrival
+  width: number;
+}
+
+/** Outside stairs of a raised house (1.7.0). */
+function outsideStairs(index: ModelIndex): StairFoot[] {
+  return [...index.elementsById.values()]
+    .filter((e): e is Stair => e.type === "stair" && e.properties.outside === true)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map((s) => {
+      const [c, n] = [Math.cos(s.rotation.z), Math.sin(s.rotation.z)];
+      const { width, run_length: run } = s.dimensions;
+      const x = s.position.x - (n * width) / 2;
+      const y = s.position.y + (c * width) / 2;
+      return {
+        point: [round(x), round(y)],
+        out: [round(-c), round(-n)],
+        top: [round(x + c * run), round(y + n * run)],
+        width,
+      };
+    });
+}
+
+/** The house in plan: without its outside stairs, which reach far into the garden. */
+function houseBounds(index: ModelIndex, bounds: Box3, stairs: StairFoot[]): Box3 {
+  const out = bounds.clone();
+  for (const s of stairs) {
+    if (s.out[1] < -0.7) out.min.y = Math.max(out.min.y, s.top[1]);
+    if (s.out[1] > 0.7) out.max.y = Math.min(out.max.y, s.top[1]);
+    if (s.out[0] < -0.7) out.min.x = Math.max(out.min.x, s.top[0]);
+    if (s.out[0] > 0.7) out.max.x = Math.min(out.max.x, s.top[0]);
+  }
+  return out;
+}
+
+/** The stair that leads up to a door: in front of it, going the same way. */
+function stairTo(d: DoorOnFacade, stairs: StairFoot[]): StairFoot | undefined {
+  return stairs.find(
+    (s) =>
+      s.out[0] * d.out[0] + s.out[1] * d.out[1] > 0.9 &&
+      Math.hypot(s.top[0] - d.point[0], s.top[1] - d.point[1]) < 6,
+  );
 }
 
 function doorsOfKind(index: ModelIndex, kind: string): DoorOnFacade[] {
@@ -190,7 +249,9 @@ function planUplights(bounds: Box3, strips: SiteStrip[], doors: DoorOnFacade[]):
 }
 
 /** The site around a building. Same model + bounds => identical plan. */
-export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
+export function planSite(index: ModelIndex, sceneBounds: Box3): SitePlan {
+  const stairs = outsideStairs(index);
+  const bounds = houseBounds(index, sceneBounds, stairs);
   const { min, max } = bounds;
   const site = index.model.design?.site ?? null;
   // A plot's front setback brings the street closer (never nearer than 4 m).
@@ -198,10 +259,12 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
   const streetY = round(min.y - setback);
   const strips: SiteStrip[] = [];
   for (const d of doorsOfKind(index, "entrance")) {
+    const stair = stairTo(d, stairs);
+    const from = stair ? { ...d, point: stair.point, width: stair.width } : d;
     strips.push({
       kind: "path",
-      points: routeToStreet(d, bounds, streetY),
-      width: round(Math.max(PATH_MIN_WIDTH, d.width + 0.4)),
+      points: routeToStreet(from, bounds, streetY),
+      width: stair ? stair.width : round(Math.max(PATH_MIN_WIDTH, d.width + 0.4)),
       doorId: d.id,
     });
   }
@@ -229,9 +292,20 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
     });
   }
 
+  const clearOfStairs = (x: number, y: number, clearance: number) =>
+    stairs.every(
+      (s) =>
+        distanceToStrip(x, y, {
+          kind: "path",
+          points: [s.top, s.point],
+          width: s.width,
+          doorId: "",
+        }) > clearance,
+    );
   const free = (x: number, y: number, clearance: number, margin: number) =>
     !(x > min.x - margin && x < max.x + margin && y > min.y - margin && y < max.y + margin) &&
     strips.every((s) => distanceToStrip(x, y, s) > clearance) &&
+    clearOfStairs(x, y, clearance) &&
     y > streetY + 1;
 
   const plants: SitePlant[] = [];
@@ -296,6 +370,7 @@ export function planSite(index: ModelIndex, bounds: Box3): SitePlan {
   for (let i = 0; i < count; i++) {
     const x = min.x + 0.6 + i * BUSH_SPACING;
     if (!strips.every((s) => distanceToStrip(x, by, s) > BUSH_CLEARANCE)) continue;
+    if (!clearOfStairs(x, by, BUSH_CLEARANCE)) continue;
     plants.push({
       kind: "bush",
       slot: 100 + i,

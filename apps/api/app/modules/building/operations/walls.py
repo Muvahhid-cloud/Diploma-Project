@@ -299,7 +299,26 @@ def move_wall(model: BuildingModel, op: MoveWall) -> BuildingModel:
         from app.modules.building.operations.envelope import move_facade
 
         return move_facade(model, wall, delta)
-    return shift_wall(model, wall, delta)
+    moved = shift_wall(model, wall, delta)
+    # An interior wall only passes floor from one room to another. Beside a stair opening there is
+    # no room to take it: the strip of floor would belong to none.
+    if abs(_floor_area(moved, wall) - _floor_area(model, wall)) > EPS:
+        raise OperationRejected(
+            "WALL_BESIDE_OPENING",
+            f"{wall.name} stands beside an opening in the floor, such as a stair: moved, it "
+            "would leave a strip of floor that belongs to no room.",
+            element_id=wall.id,
+        )
+    return moved
+
+
+def _floor_area(model: BuildingModel, wall: Wall) -> float:
+    """The area of all rooms on the wall's level."""
+    return sum(
+        abs(signed_area(room_ring(e)))
+        for e in model.elements
+        if isinstance(e, Room) and e.level_id == wall.level_id
+    )
 
 
 def shift_wall(

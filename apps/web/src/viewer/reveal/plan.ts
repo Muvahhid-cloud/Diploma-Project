@@ -5,7 +5,7 @@ import { Box3, type BufferGeometry, Matrix4 } from "three";
 
 import { furnitureSource } from "@/engine/builders/furniture/assets";
 import type { SceneGraph } from "@/engine/scene/build-scene";
-import { buildSiteMesh, planSite } from "@/engine/scene/site";
+import { buildSiteMesh, planSite, GROUND_TOP, groundDepth } from "@/engine/scene/site";
 
 import { REVEAL } from "../render-settings";
 import { plantKey, SITE_KEY } from "./gate";
@@ -43,9 +43,6 @@ export interface RevealPlan {
   /** Geometry made for sampling only; dispose with the effect. */
   owned: BufferGeometry[];
 }
-
-/** Ground level of the site in model space (SceneEnvironment GROUND_Y). */
-const SITE_Z = -0.05;
 
 function extentOf(parts: readonly { geometry: BufferGeometry; matrix: Matrix4 }[]): StepExtent {
   const box = new Box3();
@@ -86,10 +83,16 @@ export function buildRevealPlan(scene: SceneGraph, options: RevealPlanOptions): 
   const siteKeys: string[] = [];
   if (options.site) {
     const plan = planSite(scene.index, scene.bounds);
+    const depth = groundDepth(scene.index);
+    const ground = GROUND_TOP - depth;
     const built = buildSiteMesh(plan);
     owned.push(built.geometry);
     if ((built.geometry.getAttribute("position")?.count ?? 0) > 0) {
-      const part = { geometry: built.geometry, matrix: new Matrix4(), materials: built.materials };
+      const part = {
+        geometry: built.geometry,
+        matrix: new Matrix4().makeTranslation(0, 0, -depth),
+        materials: built.materials,
+      };
       items.set(SITE_KEY, { key: SITE_KEY, density: REVEAL.stageDensity.site, parts: [part] });
       extents.set(SITE_KEY, extentOf([part]));
       objects.add(SITE_KEY);
@@ -99,7 +102,7 @@ export function buildRevealPlan(scene: SceneGraph, options: RevealPlanOptions): 
     for (const p of plan.plants) {
       if (!options.site.plants.has(p.kind)) continue;
       const key = plantKey(p.kind, p.slot);
-      extents.set(key, { baseZ: SITE_Z, topZ: SITE_Z + p.height });
+      extents.set(key, { baseZ: ground, topZ: ground + p.height });
       objects.add(key);
       keys.add(key);
       siteKeys.push(key);

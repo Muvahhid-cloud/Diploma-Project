@@ -164,7 +164,7 @@ export type Priority = "must" | "should";
 export type RequirementOrigin = "user_text" | "form" | "assumption";
 
 export interface BuildingSpecification {
-  schema_version?: "1.0.0" | "1.1.0" | "1.2.0" | "1.3.0" | "1.4.0" | "1.5.0" | "1.6.0";
+  schema_version?: "1.0.0" | "1.1.0" | "1.2.0" | "1.3.0" | "1.4.0" | "1.5.0" | "1.6.0" | "1.7.0";
   building_type?: "single_family_house";
   name: string;
   description?: string;
@@ -619,6 +619,7 @@ export interface Shell {
    */
   openings?: ShellOpening[];
   plinth?: PlinthDesign | null;
+  raised_m?: number | null;
   entrance?: string | null;
 }
 /**
@@ -656,6 +657,7 @@ export interface ShellRoof {
   high_side?: FacadeSide | null;
   overhang_m?: number | null;
   covering?: RoofCovering | null;
+  eaves_m?: number | null;
 }
 /**
  * A narrow lean-to roof along faces of a volume at the top of a storey (1.6.0): the skirt
@@ -698,13 +700,16 @@ export interface ShellFace {
 /**
  * A gable rising from a facade into the volume's pitched roof (1.6.0): the facade wall
  * goes up into a triangle and a gabled roof runs back into the main roof (a cross gable, a
- * wall dormer). `center` is along the facade as seen from outside (0 = its left end).
+ * wall dormer). `center` is along the facade as seen from outside (0 = its left end). With
+ * low eaves (`roof.eaves_m`) it is a dormer; `type` shed gives it a lean-to roof that rises
+ * gently toward the ridge (1.7.0).
  *
  * This interface was referenced by `BuildingSpecification`'s JSON-Schema
  * via the `definition` "CrossGable".
  */
 export interface CrossGable {
   volume: string;
+  type?: "gable" | "shed";
   facade: FacadeSide;
   center?: number;
   width_m: number;
@@ -741,7 +746,8 @@ export interface ShellOpening {
   width_m: number;
   height_m?: number | null;
   sill_m?: number | null;
-  kind?: "window" | "glass_door" | "entrance";
+  kind?: "window" | "glass_door" | "entrance" | "garage_door";
+  shutters?: string | null;
 }
 /**
  * Priority and origin of one spec value (1.2.0), so each design decision can be traced

@@ -13,7 +13,9 @@ intent fingerprints exactly as before while a colored model does not. 1.4.0: a r
 every straight stair); a window's `guard` (null on every unguarded window); a wall's
 plinth band and a roof's gable material (null unless a composition asks for them); 1.6.0:
 a roof's `role` (null on every roof but a roof band) and `gable_end` (null on every roof
-but a hip against a wall).
+but a hip against a wall); 1.7.0: a roof's `notches` and `cheeks` (empty and null on every roof
+without a gable or dormer through it), a window's `shutter_color` (null without shutters), a
+ground slab's `base` (null on the ground) and a stair's `outside` (false inside).
 """
 
 import hashlib
@@ -39,6 +41,11 @@ NULLABLE_APPEARANCE_FIELDS = frozenset(
         "gable_material_id",
         "role",
         "gable_end",
+        "notches",
+        "cheeks",
+        "shutter_color",
+        "base",
+        "outside",
     }
 )
 
@@ -48,7 +55,8 @@ def _strip(node: Any) -> Any:
         return {
             k: _strip(v)
             for k, v in node.items()
-            if k not in TYPE_METADATA_FIELDS and not (k in NULLABLE_APPEARANCE_FIELDS and v is None)
+            if k not in TYPE_METADATA_FIELDS
+            and not (k in NULLABLE_APPEARANCE_FIELDS and (v in (None, []) or v is False))
         }
     if isinstance(node, list):
         return [_strip(v) for v in node]

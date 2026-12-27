@@ -18,9 +18,9 @@ faces. `build_shell` turns that shell into a BuildingModel deterministically:
 5. roof bands (`roof.properties.role: band`): lean-to strips hung on the walls at the top of a
    storey, where the storey above continues the facade;
 6. openings: the entrance door, a garage door per garage box, windows per face pattern;
-7. the inside, until S3 fits the rooms: one open room per storey (a garage box is its own
-   room behind an interior wall) and a straight flight per storey, so the shell is a valid,
-   reachable model;
+7. the inside: the rooms planned by `layout/interior.py` (§16.28) or, without a plan that fits,
+   one open room per storey (a garage box is its own room behind an interior wall) and a
+   straight flight per storey; valid and reachable either way;
 8. the existing post-steps for parts the spec already describes: the porch, frames
    (`treatments`), the base band and gable cladding (`details`), each kept only if valid.
 
@@ -28,11 +28,12 @@ Every part that is not built as asked is reported (`LAYOUT_SHELL_PART_SKIPPED`),
 silently. Pure: same spec + profile + config + namespace = same model.
 """
 
+import hashlib
 import itertools
 import math
 import uuid
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from shapely import Point as ShapelyPoint
@@ -52,10 +53,15 @@ from app.modules.building.elements import (
     Door,
     DoorDimensions,
     DoorProperties,
+    DormerCheeks,
     Element,
+    Railing,
+    RailingDimensions,
+    RailingProperties,
     Relationship,
     Roof,
     RoofDimensions,
+    RoofNotch,
     RoofProperties,
     Room,
     RoomDimensions,
@@ -78,6 +84,7 @@ from app.modules.building.enums import (
     DoorSwing,
     Layer,
     Origin,
+    RailingKind,
     RelationshipKind,
     RoofType,
     RoomType,
@@ -87,7 +94,7 @@ from app.modules.building.enums import (
     WindowKind,
     Zone,
 )
-from app.modules.building.geometry import Point
+from app.modules.building.geometry import Point, gable_end
 from app.modules.building.hosting import free_intervals, junction_zones
 from app.modules.building.issues import Issue
 from app.modules.building.model import (
@@ -97,6 +104,7 @@ from app.modules.building.model import (
     Level,
     ModelMetadata,
 )
+from app.modules.building.operations.rooms import room_zone
 from app.modules.building.primitives import EPS, Rotation, Vec2, Vec3
 from app.modules.building.specification import (
     BuildingSpecification,
@@ -117,12 +125,18 @@ from app.modules.building.validation import error_keys, errors, validate_model
 from app.modules.layout.build import Ids, door_sizes
 from app.modules.layout.config import LayoutConfig
 from app.modules.layout.details import apply_details
+from app.modules.layout.furnish import FurnishRoom, furnish_rooms
+from app.modules.layout.interior import Flight, Hole, InteriorPlan, Storey, Want, plan_interior
+from app.modules.layout.plan import Rect as PlanRect
 from app.modules.layout.plan import StairDesign
 from app.modules.layout.planner import PlanningError, design_stair
+from app.modules.layout.program import default_name
+from app.modules.layout.raised import GARAGE_SLAB, raise_house
+from app.modules.layout.street_gables import with_street_gables
 from app.modules.layout.treatments import apply_treatments
 from app.modules.rules.profile import BuildingRulesProfile
 
-SHELL_VERSION = "shell@1"
+SHELL_VERSION = "shell@7"  # @6: rooms inside the shell
 # Skins a picture's facade colour may tint (painted render, plaster, boards or siding).
 PAINTABLE = frozenset({None, FacadeFinish.WHITE_PLASTER, FacadeFinish.TIMBER_CLADDING})
 
@@ -150,6 +164,7 @@ _NORMAL: dict[Compass, tuple[float, float]] = {
     "east": (1.0, 0.0),
 }
 _STREET_ORDER: dict[Compass, int] = {"south": 0, "east": 1, "west": 2, "north": 3}
+NOTCH_INSET = 0.02  # the main roof starts this far behind the face of a full-height gable (m)
 _PROBE = 0.05  # how far inside a wall's line its storey is probed (m)
 
 
@@ -175,6 +190,25 @@ def _r(v: float) -> float:
     return round(v, 3)
 
 
+#: Height kept of a window the picture shows above the walls of its storey (m).
+_LOWER = 0.3  # and may stand this much (m) lower there than marked
+_NEAR_PEAK = 0.5  # a gable window marked this close (m) to the middle belongs under the peak
+_LOW_WINDOW = 1.2
+#: The last room plans by everything they depend on (a cache: the same input gives the same).
+_PLANNED: dict[str, list[InteriorPlan]] = {}
+#: Where the door from the garage leads, best first.
+_GARAGE_DOOR_TO = {
+    RoomType.HALL: 0,
+    RoomType.UTILITY: 0,
+    RoomType.LAUNDRY: 0,
+    RoomType.KITCHEN: 1,
+    RoomType.STORAGE: 2,
+    RoomType.DINING: 3,
+    RoomType.LIVING: 4,
+    RoomType.OPEN_KITCHEN_LIVING: 4,
+}
+
+
 @dataclass(frozen=True)
 class _Box:
     index: int
@@ -197,6 +231,13 @@ class _Box:
         return box(*self.rect)
 
 
+def _under_the_house(a: _Box, b: _Box) -> bool:
+    """A one-storey garage may reach into a house box: its ground storey takes that part of the
+    house's ground storey, and the house goes on above it."""
+    garage, house = (a, b) if a.garage else (b, a)
+    return garage.garage and not house.garage and garage.lo == 0 and garage.hi == 1
+
+
 @dataclass
 class _Wall:
     key: str
@@ -206,8 +247,11 @@ class _Wall:
     side: Compass | None  # outward facade of an exterior wall; None = interior
     owner: _Box | None
     carries: str | None = None  # semantic key of the slab or roof it supports
+    # What else stands on parts of it (the front of a garage that reaches under the house).
+    carries_too: list[str] = field(default_factory=list)
     occupied: list[tuple[float, float]] = field(default_factory=list)
     junctions: list[tuple[float, float]] = field(default_factory=list)
+    height: float = 0.0
 
     @property
     def length(self) -> float:
@@ -235,6 +279,19 @@ class _Wall:
         return [(a, b) for a, b in spans if b - a >= width - 1e-6]
 
 
+@dataclass(frozen=True)
+class _LowEaves:
+    """A volume whose top storey is partly inside its roof (1.7.0): walls `height` high under
+    the eaves; its gable-end walls rise to `mid` between points `run` in from both corners."""
+
+    ridge: Literal["x", "y"]
+    eaves: tuple[Compass, ...]
+    height: float
+    slope: float
+    mid: float
+    run: float  # from the outer face of the eaves wall
+
+
 @dataclass
 class _RoofPiece:
     key: str
@@ -259,9 +316,27 @@ class _Opening:
     mullions: int = 0
     size_class: WindowStyle | None = None
     guard: Literal["glass"] | None = None
+    shutters: str | None = None
+
+
+@dataclass
+class _HighWindow:
+    """A shown window whose middle is above the walls: it belongs in the gable triangle."""
+
+    index: int
+    shown: ShellOpening
+    wall: _Wall
+    centre: float
+    key: str
+    missed: str | None = None  # why the wall below cannot take it either
 
 
 # --- geometry helpers -----------------------------------------------------------------------
+
+
+def _hex(color: str | None) -> str | None:
+    found = resolve_color(color) if color else None
+    return found.hex if found else None
 
 
 def _snap(v: float, grid: float) -> float:
@@ -377,11 +452,16 @@ class _Builder:
         self.walls: list[_Wall] = []
         self.roofs: list[_RoofPiece] = []
         self.openings: list[_Opening] = []
+        self.design: StairDesign | None = None
         self.voids: dict[int, Rect] = {}  # storey -> stair opening region (to the wall axis)
-        self.stairs: list[tuple[int, Point, float]] = []  # storey, start, yaw
+        self.stairs: list[tuple[int, Point, float, bool]] = []  # storey, start, yaw, half turn
         self.alias: dict[str, str] = {}  # merged flat roof piece -> the roof that holds it
+        self.low = self._low_eaves()
         self.gable_spans = self._gable_spans()
+        self.high_windows: list[_HighWindow] = []
+        self.raised = _r(shell.raised_m or 0.0)
         self.chimney_spots: list[_Spot] = []
+        self.interior: InteriorPlan | None = None  # None: open floors
 
     # --- 1. volumes and outlines ------------------------------------------------------------
 
@@ -432,7 +512,7 @@ class _Builder:
                 if b.index <= a.index or not (a.lo < b.hi and b.lo < a.hi):
                     continue
                 shared = a.poly.intersection(b.poly).area
-                if shared > 0.01:
+                if shared > 0.01 and not _under_the_house(a, b):
                     bad(
                         b.path,
                         f"Volumes {a.key} and {b.key} overlap by {shared:.1f} m² on the same "
@@ -515,6 +595,94 @@ class _Builder:
         above = self.outline(storey + 1)
         return above is not None and above.contains(ShapelyPoint(p))
 
+    def _pitch(self, req: ShellRoof, roof_type: RoofType) -> float:
+        style = self.spec.style.roof
+        style_pitch = style.pitch_deg if style.type == roof_type else None
+        shed = roof_type == RoofType.SHED
+        default = self.cfg.shed_pitch_deg if shed else self.cfg.roof_pitch_deg
+        return float(req.pitch_deg or style_pitch or default)
+
+    @property
+    def _min_eaves_wall(self) -> float:
+        rules = self.profile.walls
+        if rules is None:
+            return self.cfg.shell_min_knee_wall
+        return rules.min_eaves_height_m or rules.min_height_m
+
+    def _low_eaves(self) -> dict[int, _LowEaves]:
+        """The volumes whose top storey is partly inside the roof, by box index."""
+        out: dict[int, _LowEaves] = {}
+        for b in self.boxes:
+            want = b.roof.eaves_m
+            if want is None or want >= self.wall_h - 0.1:
+                continue
+            s = b.hi - 1
+            above = self.outline(s + 1)
+            x0, y0, x1, y1 = b.rect
+            ridge: Literal["x", "y"] = "x" if x1 - x0 >= y1 - y0 else "y"
+            if b.roof.ridge is not None:
+                ridge = "x" if b.roof.ridge == "along_street" else "y"
+            eaves = self._eave_sides(b.roof.type, ridge)
+            free = all(
+                _on_boundary(_edge(b.rect, e), self.outlines[s]) >= _edge(b.rect, e).length - 0.01
+                for e in eaves
+            )
+            span = min(x1 - x0, y1 - y0) if b.roof.type == RoofType.HIP else 0.0
+            span = span or ((y1 - y0) if ridge == "x" else (x1 - x0))
+            why = (
+                f"its roof is {b.roof.type.value}"
+                if b.roof.type not in (RoofType.GABLE, RoofType.HIP)
+                else "it has no storey below the one in the roof"
+                if s == 0
+                else "another storey stands on it"
+                if above is not None and above.intersection(b.poly).area > 0.05
+                else "another volume stands along its eaves"
+                if not free
+                else "it is too narrow"
+                if span < self.cfg.shell_min_pitched_span
+                else None
+            )
+            if why is not None:
+                self._skip(
+                    b.path + "/roof/eaves_m",
+                    f"The low eaves of {b.key} were not built, its walls have full height: {why}",
+                )
+                continue
+            height = _r(max(want, self._min_eaves_wall))
+            slope = math.tan(math.radians(self._pitch(b.roof, b.roof.type)))
+            outer = span + 2 * self.half
+            run, mid = (self.wall_h - height) / slope, self.wall_h
+            if run > 0.3 * outer:  # a low roof: the gable walls stop below the ceiling height
+                run = 0.3 * outer
+                mid = _r(height + run * slope - 0.001)
+            g = self.cfg.shell_grid
+            run = _r(math.ceil((run - self.half) / g - 1e-6) * g + self.half)
+            out[b.index] = _LowEaves(ridge, tuple(eaves), height, slope, mid, run)
+            self.notes.append(
+                f"The top storey of {b.key} is partly inside the roof: its walls are "
+                f"{height:.1f} m high under the eaves, so its ceiling slopes there."
+            )
+        return out
+
+    def _wall_height(self, w: _Wall) -> float:
+        b = w.owner
+        low = self.low.get(b.index) if b is not None else None
+        if b is None or low is None or w.side is None or w.storey != b.hi - 1:
+            return self.wall_h
+        a, e = _along(w, w.side), _along_end(w, w.side)
+        if w.side in low.eaves:
+            for g in self.gable_spans:
+                if g.box is b and g.side == w.side and g.a <= a + 1e-6 and e <= g.b + 1e-6:
+                    return g.height
+            return low.height
+        lo, hi = self._gable_wall(b, low)
+        return low.mid if lo - 1e-6 <= a and e <= hi + 1e-6 else low.height
+
+    def _gable_wall(self, b: _Box, low: _LowEaves) -> tuple[float, float]:
+        """The stretch of a gable end where the roof leaves room for a high wall."""
+        lo, hi = (b.rect[1], b.rect[3]) if low.ridge == "x" else (b.rect[0], b.rect[2])
+        return _r(lo - self.half + low.run), _r(hi + self.half - low.run)
+
     # --- 2. walls ---------------------------------------------------------------------------
 
     def build_walls(self) -> None:
@@ -536,11 +704,38 @@ class _Builder:
                     if g.side == side and abs(g.line - line) < 1e-6 and s == g.box.hi - 1
                     for c in (g.a, g.b)
                 ]
+                for bx in self.boxes:  # the high part of a gable end over low eaves
+                    low = self.low.get(bx.index)
+                    if low is None or s != bx.hi - 1 or side in low.eaves:
+                        continue
+                    r = bx.rect
+                    edge = {"south": r[1], "north": r[3], "west": r[0], "east": r[2]}[side]
+                    if abs(edge - line) < 1e-6:
+                        own += self._gable_wall(bx, low)
+                # The front of a garage that reaches under the house is one wall: its door may
+                # stand across the line of the house's side wall above.
+                whole = [
+                    (g.rect[0], g.rect[2]) if horizontal else (g.rect[1], g.rect[3])
+                    for g in self.boxes
+                    if s == 0
+                    and self._reaches_in(g)
+                    and abs(
+                        {
+                            "south": g.rect[1],
+                            "north": g.rect[3],
+                            "west": g.rect[0],
+                            "east": g.rect[2],
+                        }[side]
+                        - line
+                    )
+                    < 1e-6
+                ]
                 cuts = sorted(
                     {
                         c
                         for c in [*(xs if horizontal else ys), *own]
                         if min(lo, hi) + 1e-6 < c < max(lo, hi) - 1e-6
+                        and not any(p + 1e-6 < c < q - 1e-6 for p, q in whole)
                     }
                 )
                 cuts.sort(reverse=hi < lo)
@@ -553,7 +748,7 @@ class _Builder:
                     owner = next(
                         (
                             bx
-                            for bx in self.boxes
+                            for bx in sorted(self.boxes, key=lambda x: not self._reaches_in(x))
                             if bx.on(s) and bx.poly.contains(ShapelyPoint(probe))
                         ),
                         None,
@@ -564,16 +759,24 @@ class _Builder:
                     seen[base] = seen.get(base, 0) + 1
                     wall.key = base if seen[base] == 1 else f"{base}:{seen[base]}"
                     wall.owner = owner
+                    wall.height = self._wall_height(wall)
                     self.walls.append(wall)
         self._garage_walls()
 
+    def _reaches_in(self, g: _Box) -> bool:
+        """The garage stands partly or wholly inside a house box."""
+        return g.garage and any(
+            not b.garage and b.on(0) and b.poly.intersection(g.poly).area > 0.05 for b in self.boxes
+        )
+
     def _garage_walls(self) -> None:
-        """Interior walls between a garage box and the house beside it (storey 0): the parts
-        of each side of the garage that run along the house."""
+        """Interior walls between a garage box and the house beside or around it (storey 0):
+        the parts of each side of the garage that run along the house's rooms."""
         house = [b.poly for b in self.boxes if b.on(0) and not b.garage]
         if not house:
             return
-        boundary = unary_union(house).boundary
+        garages = unary_union([b.poly for b in self.boxes if b.garage])
+        boundary = _clean(unary_union(house).difference(garages)).boundary
         for g in self.boxes:
             if not g.garage:
                 continue
@@ -592,7 +795,7 @@ class _Builder:
                     start, end = sorted([(_r(ax), _r(ay)), (_r(bx), _r(by))])
                     n += 1
                     key = f"wall:shell:L0:{g.key}:house" + (f":{n}" if n > 1 else "")
-                    self.walls.append(_Wall(key, 0, start, end, None, g))
+                    self.walls.append(_Wall(key, 0, start, end, None, g, height=self.wall_h))
 
     # --- 3/4. slabs and roofs ---------------------------------------------------------------
 
@@ -604,6 +807,12 @@ class _Builder:
                 if not b.on(s):
                     continue
                 part = _clean(exposed.intersection(b.poly))
+                if self._reaches_in(b):  # the house's own roof or storey is over the rest
+                    part = _clean(
+                        part.difference(
+                            unary_union([h.poly for h in self.boxes if h.on(s) and not h.garage])
+                        )
+                    )
                 rects = [r for r in _rectangles(part) if (r[2] - r[0]) * (r[3] - r[1]) > 0.05]
                 for n, rect in enumerate(rects):
                     key = f"roof:shell:{b.key}" + (f":L{s}" if s != b.hi - 1 else "")
@@ -626,6 +835,10 @@ class _Builder:
             if not w.exterior:
                 continue
             probe = w.inward(w.length / 2)
+            if w.storey == 0 and w.owner is not None and self._reaches_in(w.owner):
+                over = self._all_over(w)
+                w.carries, w.carries_too = (over[0] if over else None), over[1:]
+                continue
             if self.covered_above(w.storey, probe):
                 w.carries = f"slab:L{w.storey + 1}"
                 continue
@@ -639,6 +852,19 @@ class _Builder:
                 None,
             )
             w.carries = carrier.key if carrier is not None else None
+
+    def _all_over(self, w: _Wall) -> list[str]:
+        """Everything that stands on a wall, the longest part first: the storey above where it
+        goes on over the wall, and the roof pieces along it."""
+        line = LineString([w.start, w.end])
+        parts: list[tuple[float, str]] = []
+        above = self.outline(w.storey + 1)
+        if above is not None:
+            parts.append((line.intersection(above).length, f"slab:L{w.storey + 1}"))
+        for p in self.roofs:
+            if p.storey == w.storey and p.box is w.owner:
+                parts.append((line.intersection(box(*p.rect)).length, p.key))
+        return [key for n, key in sorted(parts, key=lambda c: (-c[0], c[1])) if n > 0.2]
 
     def slabs(self, levels: list[Level]) -> list[Element]:
         out: list[Element] = []
@@ -678,7 +904,57 @@ class _Builder:
                     ),
                 )
             )
-        return out
+        return self._sunken_garages(out) if self.raised else out
+
+    def _sunken_garages(self, slabs: list[Element]) -> list[Element]:
+        """The ground slab without the garages, whose own slabs lie on the ground."""
+        ground = slabs[0]
+        garages = [b for b in self.boxes if b.garage]
+        if not garages or not isinstance(ground, Slab):
+            return slabs
+        outer = _clean(self.outlines[0].buffer(self.half, join_style="mitre"))
+        house = _clean(self.outlines[0].difference(unary_union([g.poly for g in garages])))
+        house = _clean(house.buffer(self.half, join_style="mitre").intersection(outer))
+        parts: list[tuple[str, str, BaseGeometry, float]] = [
+            (ground.semantic_key, ground.name, house, 0.0)
+        ]
+        for g in garages:
+            own = _clean(g.poly.buffer(self.half, join_style="mitre").intersection(outer))
+            parts.append(
+                (
+                    f"{GARAGE_SLAB}{g.key}",
+                    f"Garage slab {g.key}",
+                    _clean(own.difference(house)),
+                    -self.raised,
+                )
+            )
+        made: list[Element] = []
+        for key, name, shape, z in parts:
+            if not isinstance(shape, ShapelyPolygon) or shape.interiors:
+                raise ShellError(
+                    "LAYOUT_SHELL_INVALID",
+                    "The shell cannot be built",
+                    [_invalid("/shell/raised_m", "the garage splits the raised ground floor")],
+                )
+            ring = _ring(shape)
+            ox, oy = min(p[0] for p in ring), min(p[1] for p in ring)
+            made.append(
+                ground.model_copy(
+                    update={
+                        "id": self.ids(key),
+                        "name": name,
+                        "semantic_key": key,
+                        "position": Vec3(x=ox, y=oy, z=z),
+                        "dimensions": SlabDimensions(
+                            thickness=ground.dimensions.thickness, area=shape.area
+                        ),
+                        "properties": ground.properties.model_copy(
+                            update={"outline": [Vec2(x=_r(x - ox), y=_r(y - oy)) for x, y in ring]}
+                        ),
+                    }
+                )
+            )
+        return [*made, *slabs[1:]]
 
     def _hole(self, storey: int) -> list[Point]:
         """The slab opening of a stair void: the void region shrunk to the wall's inner face."""
@@ -728,6 +1004,12 @@ class _Builder:
             span = (y1 - y0) if req.ridge == "along_street" else (x1 - x0)
         elif roof_type == RoofType.SHED and req.high_side is not None:
             span = (y1 - y0) if req.high_side in (FacadeSide.FRONT, FacadeSide.REAR) else (x1 - x0)
+        # The part of a garage's roof in front of the house it reaches under: the front slope
+        # of the roof beside it goes on along the house wall.
+        strip = self._reaches_in(b) and roof_type in (RoofType.GABLE, RoofType.HIP)
+        strip = strip and abut in (["south"], ["north"])
+        if strip:
+            roof_type, span = RoofType.SHED, y1 - y0
         leans_on = [s for s, kind in piece.sides.items() if kind in ("join", "abut")]
         if roof_type in (RoofType.GABLE, RoofType.HIP) and span < cfg.shell_min_pitched_span:
             if leans_on:
@@ -765,25 +1047,22 @@ class _Builder:
         if roof_type == RoofType.FLAT:
             return self._flat_roof(piece, levels)
         shed = roof_type == RoofType.SHED
-        style = self.spec.style.roof
-        default_pitch = cfg.shed_pitch_deg if shed else cfg.roof_pitch_deg
-        style_pitch = style.pitch_deg if style.type == roof_type else None
-        pitch = req.pitch_deg or style_pitch or default_pitch
-        over = (
-            req.overhang_m
-            if req.overhang_m is not None
-            else (style.overhang_m or cfg.roof_overhang)
-        )
+        pitch = self._pitch(req, roof_type)
+        low = self.low.get(b.index) if piece.storey == b.hi - 1 else None
+        wall_h = low.height if low is not None else self.wall_h
+        over = self._overhang(req)
         wanted: Literal["x", "y"] | None = (
             None if req.ridge is None else ("x" if req.ridge == "along_street" else "y")
         )
+        if low is not None:
+            wanted = low.ridge
         high: Literal["N", "S", "E", "W"] | None = None
         gable_end: Literal["N", "S", "E", "W"] | None = None
         if abut:
             across: Literal["x", "y"] = "x" if axes.pop() == "x" else "y"
             along: Literal["x", "y"] = "y" if across == "x" else "x"
             ridge: Literal["x", "y"] = along if shed else across
-            if wanted is not None and wanted != ridge:
+            if wanted is not None and wanted != ridge and not strip:
                 self._skip(
                     b.path + "/roof/ridge",
                     f"{what} keeps its ridge "
@@ -832,15 +1111,17 @@ class _Builder:
             )
             return self._flat_roof(piece, levels)
         joins = self._join_extensions(piece, eaves, over)
+        if self._reaches_in(b):  # its pieces lie in one plane and meet at a line
+            joins = {side: 0.0 if side not in eaves else j for side, j in joins.items()}
         outline = self._outline(piece, {"wall": self.half + over, "abut": 0.0}, joins)
-        eave_z = _r(self.wall_h - over * math.tan(math.radians(pitch)) + t)
+        eave_z = _r(wall_h - over * math.tan(math.radians(pitch)) + t)
         return self._roof_element(
             piece,
             levels,
             outline,
             eave_z,
             roof_type,
-            float(pitch),
+            pitch,
             over,
             ridge,
             0.0,
@@ -849,6 +1130,11 @@ class _Builder:
             t,
             gable_end=gable_end,
         )
+
+    def _overhang(self, req: ShellRoof) -> float:
+        if req.overhang_m is not None:
+            return req.overhang_m
+        return self.spec.style.roof.overhang_m or self.cfg.roof_overhang
 
     def _flat_roof(self, piece: _RoofPiece, levels: list[Level]) -> Roof:
         cfg, b = self.cfg, piece.box
@@ -1104,6 +1390,19 @@ class _Builder:
             )
             return []
         sides = [COMPASS_OF[f] for f in band.facades] or ["south", "east", "north", "west"]
+        low = self.low.get(b.index)
+        if low is not None and s + 1 == b.hi - 1:
+            inside = [c for c in sides if c in low.eaves]
+            if inside and band.facades:
+                self._skip(
+                    path,
+                    f"The roof band on {b.key} was not built on the "
+                    f"{', '.join(FACADE_OF[c].value for c in inside)} facade: the main roof "
+                    "itself comes down there",
+                )
+            sides = [c for c in sides if c not in low.eaves]
+            if not sides:
+                return []
         cfg = self.cfg
         pitch = band.pitch_deg or cfg.band_pitch_deg
         depth = band.depth_m
@@ -1299,14 +1598,44 @@ class _Builder:
                 )
                 continue
             a, e, line = span
+            # Its eaves stay inside the corners: past them they would stick out of the side wall.
+            x0, y0, x1, y1 = b.rect
+            lo, hi = (x0, x1) if side in ("south", "north") else (y0, y1)
+            keep = self._overhang(b.roof) - self.half + 0.05
+            a, e = _r(max(a, lo + keep)), _r(min(e, hi - keep))
             if any(o.box is b and o.side == side and o.a < e and a < o.b for o in out):
                 self._skip(
                     path, f"The cross gable on {b.key} was not built: it overlaps another one"
                 )
                 continue
+            low = self.low.get(b.index)
+            height = self.wall_h
+            if low is not None:
+                across = (b.rect[3] - b.rect[1]) if low.ridge == "x" else (b.rect[2] - b.rect[0])
+                height = _r(min(height, low.height + 0.85 * (across / 2 + self.half) * low.slope))
+                x0, y0, x1, y1 = b.rect
+                ends = (x0, x1) if side in ("south", "north") else (y0, y1)
+                back = (height - low.height) / low.slope
+                corner = min(a - ends[0], ends[1] - e) + self.half
+                why = (
+                    "that facade is already a gable end of its roof"
+                    if side not in low.eaves
+                    else "it is too close to the hip of the roof"
+                    if b.roof.type == RoofType.HIP and corner < back
+                    else None
+                )
+            else:
+                why = (
+                    "a lean-to dormer needs low eaves (the roof below the top storey's ceiling)"
+                    if gable.type == "shed"
+                    else None
+                )
+            if why is not None:
+                self._skip(path, f"The {gable.type} dormer on {b.key} was not built: {why}")
+                continue
             n = sum(1 for o in out if o.box is b and o.side == side) + 1
             key = f"roof:gable:{b.key}:{side}" + (f":{n}" if n > 1 else "")
-            out.append(_GableSpan(i, gable, b, side, line, a, e, key))
+            out.append(_GableSpan(i, gable, b, side, line, a, e, key, height))
         return out
 
     def gable_elements(self, levels: list[Level], roofs: list[Element]) -> list[Element]:
@@ -1346,13 +1675,30 @@ class _Builder:
                 continue
             over = main.dimensions.overhang
             pm = main.properties.pitch_deg
-            pg = g.gable.pitch_deg or pm
+            shed = g.gable.type == "shed"
+            pg = g.gable.pitch_deg or (self.cfg.shell_dormer_pitch_deg if shed else pm)
             mo = _abs_poly(main).bounds
             depth_main = (mo[3] - mo[1]) if across == "y" else (mo[2] - mo[0])
             width = g.b - g.a
-            reach = (width / 2 + over) * math.tan(math.radians(pg)) / math.tan(
-                math.radians(pm)
-            ) + 0.5
+            slope_m = math.tan(math.radians(pm))
+            low = self.low.get(g.box.index)
+            # A dormer's front wall is `up` higher than the main roof's eaves wall; the main
+            # roof reaches its top `back` behind the facade's outer face.
+            up = g.height - (low.height if low is not None else self.wall_h)
+            back = up / slope_m
+            if shed:
+                # Rises gently until it meets the main slope, at the ridge at the latest.
+                slope_g = min(math.tan(math.radians(pg)), slope_m - up / (depth_main / 2 - over))
+                pg = math.floor(math.degrees(math.atan(slope_g)) * 100) / 100
+                reach = over + up / (slope_m - math.tan(math.radians(pg)))
+            else:
+                rise = (width / 2) * math.tan(math.radians(pg))
+                # An estimated gable a little higher than the main ridge ends at it.
+                top = (depth_main / 2 - over) * slope_m - up
+                if 0.6 * rise <= top < rise:
+                    pg = math.floor(math.degrees(math.atan(top / (width / 2))) * 100) / 100
+                    rise = top
+                reach = over + back + rise / slope_m + 0.5
             reach = min(reach, depth_main / 2)
             nx, ny = _NORMAL[g.side]
             outer = g.line + (nx + ny) * (self.half + over)  # the gable's eave line outside
@@ -1375,7 +1721,7 @@ class _Builder:
                     position=Vec3(
                         x=_r(ox),
                         y=_r(oy),
-                        z=_r(self.wall_h - over * math.tan(math.radians(pg)) + t),
+                        z=_r(g.height - over * math.tan(math.radians(pg)) + t),
                     ),
                     rotation=Rotation(),
                     material_id=main.material_id,
@@ -1384,20 +1730,53 @@ class _Builder:
                     semantic_key=g.key,
                     dimensions=RoofDimensions(thickness=t, overhang=_r(over)),
                     properties=RoofProperties(
-                        roof_type=RoofType.GABLE,
+                        roof_type=RoofType.SHED if shed else RoofType.GABLE,
                         outline=[Vec2(x=_r(x - ox), y=_r(y - oy)) for x, y in pts],
                         pitch_deg=float(pg),
-                        ridge_axis=across,
+                        ridge_axis=("x" if across == "y" else "y") if shed else across,
                         parapet_height=0.0,
+                        high_side=_LETTER[_OPPOSITE[g.side]] if shed else None,
                         gable_material_id=skin,
+                        cheeks=DormerCheeks(front=_LETTER[g.side], height=_r(up), depth=_r(back))
+                        if up > 0.05
+                        else None,
                     ),
                 )
             )
             for w in under:
                 w.carries = g.key
+            # The main roof is open where the gable or dormer rises through it: a gable of full
+            # height interrupts the eaves, a dormer stands behind them.
+            face = g.line + (nx + ny) * self.half
+            near = outer if up <= 0.05 else face
+            far = face - (nx + ny) * max(NOTCH_INSET, back)
+            lo_c, hi_c = sorted((near, far))
+            mx, my = main.position.x, main.position.y
+            cut = (
+                (g.a - mx, lo_c - my, g.b - mx, hi_c - my)
+                if across == "y"
+                else (lo_c - mx, g.a - my, hi_c - mx, g.b - my)
+            )
+            x_max = max(p.x for p in main.properties.outline)
+            y_max = max(p.y for p in main.properties.outline)
+            notch = RoofNotch(
+                x0=_r(max(0.0, cut[0])),
+                y0=_r(max(0.0, cut[1])),
+                x1=_r(min(x_max, cut[2])),
+                y1=_r(min(y_max, cut[3])),
+            )
+            opened = main.model_copy(
+                update={
+                    "properties": main.properties.model_copy(
+                        update={"notches": [*main.properties.notches, notch]}
+                    )
+                }
+            )
+            roofs[next(i for i, r in enumerate(roofs) if r.id == main.id)] = opened
+            by_key[main.semantic_key] = opened
             self.notes.append(
-                f"A cross gable {width:.1f} m wide rises from the {FACADE_OF[g.side].value} "
-                f"facade of {g.box.key}."
+                f"A {'dormer' if up > 0.05 else 'cross gable'} {width:.1f} m wide rises from the "
+                f"{FACADE_OF[g.side].value} facade of {g.box.key}."
             )
         return out
 
@@ -1545,7 +1924,7 @@ class _Builder:
             coord = y0 + o.center * (y1 - y0)
         for w in self.walls:
             if (
-                w.owner is b
+                (w.owner is b or (self._sunken(w) and w.owner.poly.intersects(b.poly)))  # type: ignore[union-attr]
                 and w.side == side
                 and w.storey == o.storey
                 and _along(w, side) - 1e-6 <= coord <= _along_end(w, side) + 1e-6
@@ -1553,11 +1932,35 @@ class _Builder:
                 return w, _param(w, coord)
         return None
 
+    def _sunken(self, w: _Wall) -> bool:
+        """An outside wall of a garage at ground level under a raised house: it starts at the
+        ground, so there may be a window of the house above the garage door."""
+        return (
+            bool(self.raised)
+            and w.exterior
+            and w.storey == 0
+            and w.owner is not None
+            and (w.owner.garage)
+        )
+
+    def _above_the_door(self, w: _Wall, width: float, centre: float, sill: float) -> float | None:
+        """The offset of a window above the garage door of a sunken wall; None if not above it."""
+        doors = [o for o in self.openings if o.wall is w and o.door == DoorKind.GARAGE]
+        start = _r(min(max(centre - width / 2, self.margin), w.length - self.margin - width))
+        if not self._sunken(w) or start < self.margin - 1e-6:
+            return None
+        for o in self.openings:
+            if o.wall is not w or o.offset >= start + width or start >= o.offset + o.width:
+                continue
+            if o not in doors or sill < o.height - self.raised + 0.15:
+                return None
+        return start
+
     def _listed(self, w: _Wall) -> bool:
         """True when the picture lists openings on this wall's volume, facade and storey."""
         return any(
             w.owner is not None
-            and o.kind != "entrance"
+            and o.kind not in ("entrance", "garage_door")
             and o.volume == w.owner.key
             and COMPASS_OF[o.facade] == w.side
             and o.storey == w.storey
@@ -1570,8 +1973,8 @@ class _Builder:
         preset = cfg.window_presets[self.spec.style.window_style]
         guard = self.profile.windows.guard_required_below_sill_m
         for i, o in enumerate(self.shell.openings):
-            if o.kind == "entrance":
-                continue
+            if o.kind in ("entrance", "garage_door"):
+                continue  # doors()
             path = f"/shell/openings/{i}"
             spot = self._listed_spot(o)
             if spot is None:
@@ -1582,35 +1985,61 @@ class _Builder:
                 )
                 continue
             w, centre = spot
+            key = f"window:{w.key}:listed:{i}"
+            up = None
+            middle = (o.sill_m or 0.0) + (o.height_m or 0.0) / 2
+            if o.kind == "window" and middle > w.height:
+                up = _HighWindow(i, o, w, centre, key)
+                self.high_windows.append(up)
             upper = w.storey > 0
             if o.kind == "glass_door":
                 sill = 0.0
-                height = o.height_m or (self.wall_h - cfg.glazing_head_margin)
+                height = o.height_m or (w.height - cfg.glazing_head_margin)
             else:
                 sill = o.sill_m if o.sill_m is not None else preset.sill
                 height = o.height_m or preset.height
-            height = min(height, self.wall_h - sill - cfg.glazing_head_margin)
+            head = w.height - cfg.glazing_head_margin
+            least = self.profile.windows.min_height_m
+            height = max(height, least)
+            if o.kind == "window" and head - sill < min(height, _LOW_WINDOW):
+                # Up in the gable, above the walls: as high as the wall goes, never left out.
+                height = max(min(height, _LOW_WINDOW), least)
+                sill = max(_r(head - height), 0.0)
+            height = min(height, head - sill)
             width = max(o.width_m, self.profile.windows.min_width_m)
             if height < self.profile.windows.min_height_m:
-                self._skip(
-                    path,
+                why = (
                     f"The window on {o.volume} was not built: no height left "
-                    "under the storey's head",
+                    "under the storey's head"
                 )
+                if up is not None:
+                    up.missed = why
+                else:
+                    self._skip(path, why)
                 continue
-            offset = self._place(w, width, centre)
+            offset = self._above_the_door(w, width, centre, sill)
             if offset is None:
-                self._skip(
-                    path,
+                offset = self._place(w, width, centre)
+            for narrower in (0.85, 0.7, 0.55):  # a little too wide for its place: still there
+                slim = _r(max(o.width_m * narrower, self.profile.windows.min_width_m))
+                if offset is None and slim < width:
+                    offset = self._place(w, slim, centre)
+                    width = slim if offset is not None else width
+            if offset is None:
+                why = (
                     f"The window on {o.volume} was not built: its place on the "
-                    f"{o.facade.value} facade is taken or too close to a corner",
+                    f"{o.facade.value} facade is taken or too close to a corner"
                 )
+                if up is not None:
+                    up.missed = why
+                else:
+                    self._skip(path, why)
                 continue
             low = upper and sill < guard
             tall = o.kind == "glass_door" or height >= self.wall_h - cfg.glazing_head_margin - 0.3
             self.openings.append(
                 _Opening(
-                    f"window:{w.key}:listed:{i}",
+                    key,
                     w,
                     offset,
                     _r(width),
@@ -1620,8 +2049,95 @@ class _Builder:
                     mullions=max(0, math.ceil(width / preset.mullion_spacing) - 1),
                     size_class=WindowStyle.PANORAMIC if tall else self.spec.style.window_style,
                     guard="glass" if low else None,
+                    shutters=_hex(o.shutters),
                 )
             )
+
+    def gable_windows(self, levels: list[Level], roofs: list[Element]) -> list[Element]:
+        """The shown windows above the walls, in the triangle of the gable they are seen in. One
+        that finds no room there stays in the wall below it (`listed_windows`)."""
+        out: list[Element] = []
+        taken: dict[tuple[uuid.UUID, str], list[tuple[float, float]]] = {}
+        frame = (
+            self.cfg.frame_finishes[self.spec.design.frame_finish]
+            if self.spec.design.frame_finish is not None
+            else "window_frame"
+        )
+        preset = self.cfg.window_presets[self.spec.style.window_style]
+        for h in self.high_windows:
+            placed = None
+            for roof in roofs:
+                if isinstance(roof, Roof) and roof.level_id == levels[h.wall.storey].id:
+                    placed = placed or self._in_gable(h, roof, taken)
+            if placed is None:
+                if h.missed is not None:
+                    self._skip(f"/shell/openings/{h.index}", h.missed)
+                continue
+            roof, u, width, sill, height = placed
+            self.openings = [o for o in self.openings if o.key != h.key]
+            out.append(
+                Window(
+                    id=self.ids(h.key),
+                    name=self.name("WN", h.wall.storey),
+                    layer=Layer.ARCHITECTURE,
+                    level_id=levels[h.wall.storey].id,
+                    position=Vec3(x=u, y=0, z=sill),
+                    rotation=Rotation(),
+                    material_id="glass",
+                    relationships=[
+                        Relationship(kind=RelationshipKind.HOSTED_BY, target_id=roof.id)
+                    ],
+                    origin=Origin.GENERATED,
+                    semantic_key=h.key,
+                    dimensions=WindowDimensions(width=width, height=height),
+                    properties=WindowProperties(
+                        window_kind=WindowKind.CASEMENT,
+                        frame_material_id=frame,
+                        mullions=max(0, math.ceil(width / preset.mullion_spacing) - 1),
+                        gable_end=_LETTER[h.wall.side or "south"],
+                    ),
+                )
+            )
+        return out
+
+    def _in_gable(
+        self,
+        h: _HighWindow,
+        roof: Roof,
+        taken: dict[tuple[uuid.UUID, str], list[tuple[float, float]]],
+    ) -> tuple[Roof, float, float, float, float] | None:
+        """(roof, offset, width, sill, height) of a high window in this roof's gable over its
+        wall, a little smaller where the slopes leave less room; None if it is not there."""
+        side = h.wall.side
+        end = gable_end(roof, _LETTER[side]) if side is not None else None
+        if side is None or end is None or roof.properties.role is not None:
+            return None
+        (cx, cy), (dx, dy) = end.corner, end.direction
+        x, y = h.wall.point(h.centre)
+        out_of_plane = (x - cx) * dy - (y - cy) * dx  # the corner lies outside the wall's axis
+        if abs(out_of_plane + end.overhang + self.half) > 0.05:
+            return None
+        middle = (x - cx) * dx + (y - cy) * dy
+        rules, edge = self.profile.windows, self.cfg.glazing_head_margin
+        least = end.headroom(end.overhang) + edge  # above the walls
+        shown = max((h.shown.sill_m or 0.0) - roof.position.z, least)
+        gone = taken.setdefault((roof.id, side), [])
+        # Where it is shown; one marked just beside the peak with no room there goes under it, a
+        # little lower if need be.
+        places = [(middle, shown)]
+        if abs(middle - end.length / 2) <= _NEAR_PEAK:
+            places += [(end.length / 2, low) for low in (shown, max(shown - _LOWER, least))]
+        for (middle, low), share in itertools.product(places, (1.0, 0.85, 0.7, 0.55)):
+            width = _r(max(h.shown.width_m * share, rules.min_width_m))
+            a, b = middle - width / 2, middle + width / 2
+            room = min(end.headroom(a), end.headroom(b)) - edge - low
+            height = _r(min(h.shown.height_m or 1.0, room) - 0.001)
+            gap = max(self.clearance, 0.15)
+            if height < rules.min_height_m or any(a < q + gap and p - gap < b for p, q in gone):
+                continue
+            gone.append((a, b))
+            return roof, _r(a), width, _r(low), height
+        return None
 
     def doors(self) -> None:
         sizes = door_sizes(self.cfg, self.profile)
@@ -1687,6 +2203,8 @@ class _Builder:
         for g in self.boxes:
             if not g.garage:
                 continue
+            if self._shown_garage_doors(g, g_height):
+                continue
             done = False
             for w in self._street_walls(g):
                 room = w.length - 2 * self.margin
@@ -1714,11 +2232,13 @@ class _Builder:
                 self._skip(
                     g.path, f"The garage door of {g.key} was not built: no free wall is wide enough"
                 )
-        # A door from each garage into the house (until S3 plans the rooms behind it).
+        # A door from each garage into the house (open floors; the room plan places its own).
         d_width, d_height = sizes["door.interior"]
         for w in self.walls:
             if w.exterior or w.owner is None or not w.owner.garage:
                 continue
+            if self.raised:
+                continue  # the garage's floor is lower than the house's
             offset = self._place(w, d_width)
             if offset is not None:
                 self.openings.append(
@@ -1732,6 +2252,36 @@ class _Builder:
                         material="wood",
                     )
                 )
+
+    def _shown_garage_doors(self, g: _Box, height: float) -> int:
+        """The garage doors where the picture shows them, as wide as it shows them; how many
+        were built (none: the usual door is placed instead)."""
+        built = 0
+        for o in self.shell.openings:
+            if o.kind != "garage_door" or o.volume != g.key or o.storey != 0:
+                continue
+            spot = self._listed_spot(o)
+            if spot is None:
+                continue
+            wall, centre = spot
+            width = _r(min(o.width_m, wall.length - 2 * self.margin))
+            offset = self._place(wall, width, centre) if width >= 2.0 else None
+            if offset is None:
+                continue
+            built += 1
+            self.openings.append(
+                _Opening(
+                    f"door:garage:{g.key}" + (f":{built}" if built > 1 else ""),
+                    wall,
+                    offset,
+                    width,
+                    min(height, self.wall_h - 0.2),
+                    door=DoorKind.GARAGE,
+                    swing=DoorSwing.SLIDING,
+                    material="metal",
+                )
+            )
+        return built
 
     def _street_walls(self, b: _Box) -> list[_Wall]:
         """Ground-floor exterior walls of `b`, the street side first, then the longest."""
@@ -1785,7 +2335,7 @@ class _Builder:
             if pattern == OpeningPattern.PUNCHED:
                 width = cfg.shell_window_width
                 sill = max(preset.sill, guard if upper else 0.0)
-                height = min(preset.height, self.wall_h - sill - cfg.glazing_head_margin)
+                height = min(preset.height, w.height - sill - cfg.glazing_head_margin)
                 usable = w.length - 2 * self.margin
                 if usable < width or height < self.profile.windows.min_height_m:
                     continue
@@ -1812,10 +2362,10 @@ class _Builder:
             ribbon = pattern == OpeningPattern.RIBBON
             if ribbon:
                 sill = max(cfg.ribbon_sill, guard if upper else 0.0)
-                height = min(cfg.ribbon_height, self.wall_h - sill - cfg.glazing_head_margin)
+                height = min(cfg.ribbon_height, w.height - sill - cfg.glazing_head_margin)
             else:
                 sill = 0.0
-                height = self.wall_h - cfg.glazing_head_margin
+                height = w.height - cfg.glazing_head_margin
             if height < self.profile.windows.min_height_m:
                 continue
             gap = max(self.clearance, 0.15)
@@ -1852,22 +2402,248 @@ class _Builder:
             design = design_stair(self.f2f, self.profile, self.cfg)
         except PlanningError as exc:
             raise ShellError("LAYOUT_SHELL_INVALID", str(exc), []) from exc
-        needed = design.run + 2 * max(self.profile.stairs.landing_min_depth_m, design.width)
+        self.design = design
+        if self.interior is not None and self.interior.flight is not None:
+            (x0, y0, x1, y1), (ux, uy) = self.interior.flight
+            # The stair's width lies to the left of its (first flight's) direction.
+            start = (x0 if ux > 0 or uy < 0 else x1, y0 if ux > 0 or uy > 0 else y1)
+            self.voids[1] = self._to_the_wall((x0, y0, x1, y1))
+            self.stairs.append((0, start, math.atan2(uy, ux), self.interior.turns))
+            return design
+        landing = max(self.profile.stairs.landing_min_depth_m, design.width)
+        needed = design.run + 2 * landing
         for k in range(self.storeys - 1):
-            if not self._place_flight(k, design):
+            if not self._place_flight(k, design):  # nor a half turn
                 raise ShellError(
                     "LAYOUT_SHELL_INVALID",
                     "The shell has no place for a stair",
                     [
                         _invalid(
                             "/shell/volumes",
-                            f"No straight flight from storey {k + 1} to {k + 2} fits: it needs "
+                            f"No stair from storey {k + 1} to {k + 2} fits: it needs "
                             f"about {needed:.1f} x {design.width + 0.4:.1f} m free inside both "
-                            "storeys (with a landing at each end)",
+                            "storeys (with a landing at each end), or "
+                            f"{design.turn_run + landing:.1f} x {2 * design.width + 0.4:.1f} m to "
+                            "turn half way",
                         )
                     ],
                 )
         return design
+
+    def _to_the_wall(self, rect: Rect) -> Rect:
+        """A stair opening out to the outside walls it stands along."""
+        lo_x, lo_y, hi_x, hi_y = self.outlines[1].bounds
+        x0, y0, x1, y1 = rect
+        return (
+            _r(lo_x if x0 - lo_x < 0.3 else x0),
+            _r(lo_y if y0 - lo_y < 0.3 else y0),
+            _r(hi_x if hi_x - x1 < 0.3 else x1),
+            _r(hi_y if hi_y - y1 < 0.3 else y1),
+        )
+
+    # --- 7b. rooms inside the shell (S3, layout/interior.py) ---
+
+    def interiors(self) -> list[InteriorPlan]:
+        """Room plans for this house as built with open floors, best first: its outside, with
+        every window and door, is given."""
+        garages = [b.poly for b in self.boxes if b.garage]
+        storeys = []
+        for s, outline in enumerate(self.outlines):
+            shape: BaseGeometry = outline
+            if s == 0 and garages:
+                shape = _clean(shape.difference(unary_union(garages)))
+            if not isinstance(shape, ShapelyPolygon) or shape.interiors:
+                return []
+            holes = []
+            for o in self.openings:
+                if o.wall.storey != s or not o.wall.exterior or o.door == DoorKind.GARAGE:
+                    continue
+                a, b = o.wall.point(o.offset), o.wall.point(o.offset + o.width)
+                if shape.exterior.distance(ShapelyPoint(a)) > 0.02:
+                    continue  # the garage's own
+                low = o.door is None and o.sill < 0.3 and o.height > 1.8
+                kind: Literal["window", "glass_door", "entrance"] = (
+                    "entrance" if o.door is not None else "glass_door" if low else "window"
+                )
+                holes.append(Hole(a, b, kind, 0.0 if o.door else o.width * o.height))
+            way_in: list[tuple[Point, Point]] = []
+            if s == 0 and garages and not any(h.kind == "entrance" for h in holes):
+                shared = shape.exterior.intersection(unary_union(garages).buffer(0.005))
+                for ln in getattr(shared, "geoms", [shared]):
+                    pts = list(ln.simplify(0.01).coords) if isinstance(ln, LineString) else []
+                    way_in += [
+                        ((_r(a[0]), _r(a[1])), (_r(b[0]), _r(b[1])))
+                        for a, b in itertools.pairwise(pts)
+                    ]
+            storeys.append(Storey(ShapelyPolygon(_ring(shape)), tuple(holes), tuple(way_in)))
+        stairs: list[Flight] = []
+        given: list[object] = [self.profile.ref, self.cfg.model_dump_json(), self._wants()]
+        given += [(s.outline.wkb, s.holes, s.way_in) for s in storeys]
+        if self.storeys == 2:
+            d = design_stair(self.f2f, self.profile, self.cfg)
+            lo = self.outlines[0].buffer(-self.half - 0.02, join_style="mitre")
+            hi = self._headroom(1, self.outlines[1].buffer(-self.half - 0.02, join_style="mitre"))
+            under = unary_union(garages) if garages else None
+            landing = max(self.profile.stairs.landing_min_depth_m, d.width)
+            fixed = [o for o in self.openings if o.door is not None and o.wall.exterior]
+            given += [lo.wkb, hi.wkb, under.wkb if under is not None else None, d]
+            given += [(o.wall.start, o.wall.end, o.offset, o.width) for o in fixed]
+
+            def fits(rect: Rect, run: Point) -> bool:
+                return self._flight_fits(0, rect, run, landing, lo, hi, under, doors=fixed)
+
+            def turn_fits(rect: Rect, run: Point) -> bool:
+                return self._flight_fits(0, rect, run, landing, lo, hi, under, fixed, turns=True)
+
+            stairs = [
+                Flight(d.run, d.width, landing, fits),
+                Flight(d.turn_run, 2 * d.width, landing, turn_fits, turns=True),
+            ]
+        # A preview and its import build the same house: planned once.
+        key = hashlib.sha256(repr(given).encode()).hexdigest()
+        if key not in _PLANNED:
+            plans = plan_interior(storeys, self._wants(), stairs, self.profile, self.cfg)
+            while len(_PLANNED) >= 16:
+                _PLANNED.pop(next(iter(_PLANNED)), None)
+            _PLANNED[key] = plans
+        return _PLANNED[key]
+
+    def _wants(self) -> list[Want]:
+        """The rooms of the spec by storey: sleeping and bathing upstairs unless it says."""
+        out = []
+        for i, r in enumerate(self.spec.rooms):
+            t = RoomType(r.type.value)
+            if t == RoomType.GARAGE:
+                continue
+            level = r.level
+            if level is None:
+                level = 1 if t in (RoomType.BEDROOM, RoomType.BATHROOM, RoomType.EN_SUITE) else 0
+            name = r.name or default_name(t)
+            for n in range(r.count):
+                many = r.count > 1
+                out.append(
+                    Want(
+                        f"{r.key}_{n + 1}" if many else r.key,
+                        t,
+                        f"{name} {n + 1}" if many else name,
+                        min(level, self.storeys - 1),
+                        f"/rooms/{i}",
+                    )
+                )
+        return out
+
+    def interior_walls(self) -> None:
+        for s, storey in enumerate(self.interior.storeys if self.interior else ()):
+            for n, (a, b) in enumerate(storey.walls):
+                self.walls.append(
+                    _Wall(f"wall:rooms:L{s}:{n + 1}", s, a, b, None, None, height=self.wall_h)
+                )
+
+    def take_openings(self, other: "_Builder") -> None:
+        """The outside openings of the same shell with open floors, and the inside doors."""
+        walls = {w.key: w for w in self.walls}
+        self.openings = [
+            replace(o, wall=walls[o.wall.key]) for o in other.openings if o.wall.exterior
+        ]
+        if self.interior is None:
+            return
+        doors = door_sizes(self.cfg, self.profile)
+        for s, storey in enumerate(self.interior.storeys):
+            kinds = {r.key: r.type for r in storey.rooms}
+            for a, b, p, q in storey.doors:
+                wet = {kinds[a], kinds[b]} & {RoomType.WC, RoomType.BATHROOM, RoomType.EN_SUITE}
+                size = self.cfg.wet_room_door if wet else doors["door.interior"]
+                self._inside_door(f"door:{a}:{b}", s, p, q, size)
+        if self.raised:
+            return  # the garage's floor is lower than the house's
+        inside = self.interior.storeys[0].rooms
+        flight = self.interior.flight  # no door opens into the stair
+        stair = box(*flight[0]).buffer(0.3) if flight is not None else ShapelyPolygon()
+        for g in self.boxes:
+            shared = [
+                w
+                for w in self.walls
+                if g.garage and w.owner is g and not w.exterior and w.storey == 0
+            ]
+            spots = []
+            for w in shared:
+                line = LineString([w.start, w.end])
+                for r in inside:
+                    part = line.intersection(r.poly.exterior.buffer(0.002)).difference(stair)
+                    for ln in getattr(part, "geoms", [part]):
+                        if isinstance(ln, LineString) and ln.length > 1.2:
+                            rank = _GARAGE_DOOR_TO.get(r.type, 9)
+                            ends = (*sorted((x, y) for x, y in ln.coords),)
+                            spots.append((rank, -_r(ln.length), w.key, ends[0], ends[-1]))
+            for _, _, key, p, q in sorted(spots):
+                if self._inside_door(f"door:{key}", 0, p, q, doors["door.interior"]):
+                    break
+
+    def _inside_door(
+        self, key: str, storey: int, p: Point, q: Point, size: tuple[float, float]
+    ) -> bool:
+        """An interior door in the wall between `p` and `q`: near one end, so the rest of the
+        wall is free for furniture, or wherever it fits."""
+        for w in self.walls:
+            if w.exterior or w.storey != storey:
+                continue
+            line = LineString([w.start, w.end])
+            if max(line.distance(ShapelyPoint(p)), line.distance(ShapelyPoint(q))) > 0.005:
+                continue
+            a, b = sorted((math.dist(w.start, p), math.dist(w.start, q)))
+            free = w.free(size[0], self.clearance, max(self.clearance, 0.15))
+            spans = [(max(a, x), min(b, y)) for x, y in free]
+            # 30 cm from a corner where there is room for that.
+            spots = [
+                min(max(want, x), y - size[0])
+                for x, y in spans
+                if y - x >= size[0] - 1e-6
+                for want in (a + 0.3, b - 0.3 - size[0])
+            ]
+            if spots:
+                offset = _r(min(spots, key=lambda v: (min(v - a, b - size[0] - v), v)))
+                w.occupied.append((offset, offset + size[0]))
+                self.openings.append(
+                    _Opening(key, w, offset, *size, door=DoorKind.INTERIOR, material="wood")
+                )
+                return True
+        return False
+
+    def furniture(self, levels: list[Level], rooms: list[Element]) -> list[Element]:
+        """The usual furniture of each room, clear of its doors (layout/furnish.py)."""
+        out: list[Element] = []
+        if self.interior is None:
+            return out
+        for s, storey in enumerate(self.interior.storeys):
+            made = {r.semantic_key: r for r in rooms if isinstance(r, Room)}
+            zones: list[PlanRect] = []
+            for o in self.openings:
+                if o.door is not None and o.wall.storey == s:
+                    a, b = o.wall.point(o.offset), o.wall.point(o.offset + o.width)
+                    zones.append(PlanRect(*LineString([a, b]).buffer(1.0, cap_style="flat").bounds))
+            if s == 0 and self.interior.flight is not None:
+                (fx0, fy0, fx1, fy1), _ = self.interior.flight
+                zones.append(PlanRect(fx0 - 0.9, fy0 - 0.9, fx1 + 0.9, fy1 + 0.9))
+            items = []
+            for r in storey.rooms:
+                x0, y0, x1, y1 = max(
+                    _rectangles(r.poly), key=lambda q: ((q[2] - q[0]) * (q[3] - q[1]), q)
+                )
+                here = [z for z in zones if z.x0 < x1 and x0 < z.x1 and z.y0 < y1 and y0 < z.y1]
+                mid = (y0 + y1) / 2
+                high = sum((z.y0 + z.y1) / 2 > mid for z in here)
+                items.append(
+                    FurnishRoom(
+                        r.key,
+                        made[f"room:{r.key}"],
+                        PlanRect(x0, y0, x1, y1),
+                        r.type,
+                        tuple(here),
+                        high * 2 > len(here),
+                    )
+                )
+            out += furnish_rooms(levels[s], items, self.ids)
+        return out
 
     def _place_flight(self, k: int, d: StairDesign) -> bool:
         """A straight flight along the inside of an exterior wall of storey `k` whose storey
@@ -1875,7 +2651,9 @@ class _Builder:
         storeys, clear of doors, low windows, garages and the stair void below. The flight runs
         along the wall's own (CCW) direction, so its width (local +y, to the left) points in."""
         inner_lo = self.outlines[k].buffer(-self.half - 0.02, join_style="mitre")
-        inner_hi = self.outlines[k + 1].buffer(-self.half - 0.02, join_style="mitre")
+        inner_hi = self._headroom(
+            k + 1, self.outlines[k + 1].buffer(-self.half - 0.02, join_style="mitre")
+        )
         garage_boxes = [b.poly for b in self.boxes if b.garage and k == 0]
         garages = unary_union(garage_boxes) if garage_boxes else None
         landing = max(self.profile.stairs.landing_min_depth_m, d.width)
@@ -1922,10 +2700,24 @@ class _Builder:
                 else:
                     vx1 = w.start[0]
                 self.voids[k + 1] = (_r(vx0), _r(vy0), _r(vx1), _r(vy1))
-                self.stairs.append((k, (_r(p0[0]), _r(p0[1])), math.atan2(uy, ux)))
+                self.stairs.append((k, (_r(p0[0]), _r(p0[1])), math.atan2(uy, ux), False))
                 w.occupied.append((_r(t0), _r(t0 + d.run)))  # no window behind the flight
                 return True
-        return self._place_free_flight(k, d, inner_lo, inner_hi, garages, landing)
+        return any(
+            self._place_free_flight(k, d, inner_lo, inner_hi, garages, landing, turns)
+            for turns in (False, True)
+        )
+
+    def _headroom(self, storey: int, area: BaseGeometry) -> BaseGeometry:
+        """`area` without the strips under low eaves where a person cannot stand."""
+        for b in self.boxes:
+            low = self.low.get(b.index)
+            if low is None or storey != b.hi - 1:
+                continue
+            strip = (self.profile.stairs.min_headroom_m - low.height) / low.slope - self.half
+            for side in low.eaves if strip > 0 else ():
+                area = area.difference(_edge(b.rect, side).buffer(strip, cap_style="flat"))
+        return area
 
     def _place_free_flight(
         self,
@@ -1935,6 +2727,7 @@ class _Builder:
         inner_hi: BaseGeometry,
         garages: BaseGeometry | None,
         landing: float,
+        turns: bool = False,
     ) -> bool:
         """No wall takes the flight: it stands free inside both storeys (on a grid, in each of
         the four directions), as near the middle of the storey above as fits; its opening
@@ -1944,6 +2737,7 @@ class _Builder:
             return False
         bx0, by0, bx1, by1 = both.bounds
         cx, cy = both.centroid.x, both.centroid.y
+        run, wide = (d.turn_run, 2 * d.width) if turns else (d.run, d.width)
         step = self.cfg.shell_stair_grid
         best: tuple[float, float, float, int, Point, float, Rect] | None = None
         directions = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)]
@@ -1954,10 +2748,10 @@ class _Builder:
                 px, py = _r(bx0 + i * step), _r(by0 + j * step)
                 for n, (ux, uy) in enumerate(directions):
                     vx, vy = -uy, ux
-                    p1 = (px + ux * d.run + vx * d.width, py + uy * d.run + vy * d.width)
+                    p1 = (px + ux * run + vx * wide, py + uy * run + vy * wide)
                     rect = (min(px, p1[0]), min(py, p1[1]), max(px, p1[0]), max(py, p1[1]))
                     if not self._flight_fits(
-                        k, rect, (ux, uy), landing, inner_lo, inner_hi, garages
+                        k, rect, (ux, uy), landing, inner_lo, inner_hi, garages, turns=turns
                     ):
                         continue
                     mx, my = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
@@ -1976,7 +2770,7 @@ class _Builder:
             return False
         _, _, _, _, start, yaw, rect = best
         self.voids[k + 1] = tuple(_r(v) for v in rect)  # type: ignore[assignment]
-        self.stairs.append((k, (_r(start[0]), _r(start[1])), yaw))
+        self.stairs.append((k, (_r(start[0]), _r(start[1])), yaw, turns))
         return True
 
     def _flight_fits(
@@ -1988,17 +2782,20 @@ class _Builder:
         inner_lo: BaseGeometry,
         inner_hi: BaseGeometry,
         garages: BaseGeometry | None,
+        doors: "list[_Opening] | None" = None,
+        *,
+        turns: bool = False,
     ) -> bool:
         """The flight inside both storeys, a landing's depth free before its first step on
-        storey `k` and after its last on storey `k + 1`; clear of garages, doors and the
-        opening of the flight below."""
+        storey `k` and after its last on storey `k + 1` (above its start if it turns); clear
+        of garages, doors and the opening of the flight below."""
         ux, uy = run
         x0, y0, x1, y1 = rect
         dx, dy = ux * landing, uy * landing
         body = box(*rect)
         # The zones before the start (against the run) and after the end (with it).
         start = box(*_extent((x0, y0, x1, y1), (-dx, -dy), before=True, along=(ux, uy)))
-        end = box(*_extent((x0, y0, x1, y1), (dx, dy), before=False, along=(ux, uy)))
+        end = box(*_extent((x0, y0, x1, y1), (dx, dy), before=turns, along=(ux, uy)))
         below = unary_union([body, start])
         if not (inner_lo.contains(below) and inner_hi.contains(body) and inner_hi.contains(end)):
             return False
@@ -2006,7 +2803,9 @@ class _Builder:
             return False
         if k in self.voids and box(*self.voids[k]).intersection(below).area > 1e-6:
             return False
-        return not any(self._near_door(o, below) for o in self.openings if o.door is not None)
+        if doors is None:
+            doors = [o for o in self.openings if o.door is not None]
+        return not any(self._near_door(o, below) for o in doors)
 
     def _near_door(self, o: _Opening, area: BaseGeometry) -> bool:
         w = o.wall
@@ -2024,7 +2823,7 @@ class _Builder:
         out: list[Element] = []
         if d is None:
             return out
-        for k, start, yaw in self.stairs:
+        for k, start, yaw, turns in self.stairs:
             host = next(
                 (
                     r
@@ -2050,18 +2849,81 @@ class _Builder:
                     origin=Origin.GENERATED,
                     semantic_key=f"stair:flight_{k}",
                     dimensions=StairDimensions(
-                        width=d.width, run_length=d.run, rise_total=self.f2f
+                        width=d.width,
+                        run_length=d.turn_run if turns else d.run,
+                        rise_total=self.f2f,
+                        landing_depth=d.turn_landing if turns else None,
                     ),
                     properties=StairProperties(
-                        stair_type=StairType.STRAIGHT,
-                        risers=d.risers,
-                        riser_height=d.riser,
-                        tread_depth=d.tread,
+                        stair_type=StairType.HALF_TURN if turns else StairType.STRAIGHT,
+                        risers=d.turn_risers if turns else d.risers,
+                        riser_height=d.turn_riser if turns else d.riser,
+                        tread_depth=d.turn_tread if turns else d.tread,
                         from_level_id=levels[k].id,
                         to_level_id=levels[k + 1].id,
                     ),
                 )
             )
+        return out
+
+    def stair_railings(self, levels: list[Level], rooms: dict[int, list[Room]]) -> list[Element]:
+        """Railings on the upper floor along the open sides of each stair opening: where a room
+        reaches the opening's edge without a wall, except where the stair arrives."""
+        out: list[Element] = []
+        above = [s for s in sorted(rooms) if s in self.voids]
+        for s, room in [(k, r) for k in above for r in rooms[k]]:
+            stair = next(e for e in self.stairs if e[0] == s - 1)
+            (px, py), yaw, turns = stair[1:]
+            assert self.design is not None  # noqa: S101 - a stair was placed
+            run = self.design.turn_run if turns else self.design.run
+            w = self.design.width
+            wide = 2 * w if turns else w
+            ux, uy = round(math.cos(yaw)), round(math.sin(yaw))
+
+            def at(along: float, across: float, o: Point = (px, py), u: Point = (ux, uy)) -> Point:
+                return (o[0] + u[0] * along - u[1] * across, o[1] + u[1] * along + u[0] * across)
+
+            corners = [at(0, 0), at(run, 0), at(run, wide), at(0, wide)]
+            come = LineString([at(0, w), at(0, 2 * w)] if turns else [at(run, 0), at(run, w)])
+            floor = _room_poly(room).boundary.buffer(0.005)
+            for a, b in itertools.pairwise([*corners, corners[0]]):
+                side = LineString([a, b])
+                free = side.intersection(floor).difference(come.buffer(0.01, cap_style="flat"))
+                for part in getattr(free, "geoms", [free]):
+                    if part.length < 0.3:
+                        continue
+                    p, q = part.coords[0], part.coords[-1]
+                    if side.project(ShapelyPoint(p)) > side.project(ShapelyPoint(q)):
+                        p, q = q, p
+                    long = math.dist(p, q)
+                    # On the floor, just outside the opening (its sides run counter-clockwise).
+                    ox, oy = (q[1] - p[1]) / long * 0.03, -(q[0] - p[0]) / long * 0.03
+                    n = sum(e.semantic_key.startswith(f"railing:stair_void:{s}:") for e in out)
+                    key = f"railing:stair_void:{s}:{n}"
+                    out.append(
+                        Railing(
+                            id=self.ids(key),
+                            name="Stair opening railing",
+                            layer=Layer.ARCHITECTURE,
+                            level_id=levels[s].id,
+                            position=Vec3(x=_r(p[0] + ox), y=_r(p[1] + oy), z=0),
+                            rotation=Rotation(z=math.atan2(q[1] - p[1], q[0] - p[0])),
+                            material_id="metal",
+                            relationships=[
+                                Relationship(kind=RelationshipKind.LOCATED_IN, target_id=room.id)
+                            ],
+                            origin=Origin.GENERATED,
+                            semantic_key=key,
+                            dimensions=RailingDimensions(
+                                length=_r(long), height=self.cfg.stair_railing_height
+                            ),
+                            properties=RailingProperties(
+                                railing_kind=RailingKind.BARS,
+                                rise=0,
+                                post_spacing=self.cfg.railing_post_spacing,
+                            ),
+                        )
+                    )
         return out
 
     def rooms(self, levels: list[Level]) -> tuple[list[Element], dict[int, list[Room]]]:
@@ -2076,7 +2938,7 @@ class _Builder:
                     out.append(
                         self._room(
                             f"room:shell:{g.key}",
-                            f"Garage {g.key}",
+                            "Garage" if g.key == "garage" else f"Garage {g.key}",
                             s,
                             g.poly,
                             RoomType.GARAGE,
@@ -2086,6 +2948,15 @@ class _Builder:
                     )
                 if garages:
                     shape = _clean(shape.difference(unary_union([g.poly for g in garages])))
+            if self.interior is not None:
+                for r in self.interior.storeys[s].rooms:
+                    made = self._room(
+                        f"room:{r.key}", r.name, s, r.poly, r.type, room_zone(r.type), levels
+                    )
+                    if r.key.endswith(":hall"):
+                        open_rooms.setdefault(s, []).append(made)
+                    out.append(made)
+                continue
             if s in self.voids:
                 shape = _clean(shape.difference(box(*self.voids[s])))
                 if isinstance(shape, ShapelyPolygon) and shape.interiors:
@@ -2154,18 +3025,21 @@ class _Builder:
         ring = _ring(poly)
         ox, oy = min(p[0] for p in ring), min(p[1] for p in ring)
         shape = ShapelyPolygon(ring)
+        lower = self.raised if room_type == RoomType.GARAGE else 0.0
         return Room(
             id=self.ids(key),
             name=name,
             layer=Layer.ARCHITECTURE,
             level_id=levels[s].id,
-            position=Vec3(x=ox, y=oy, z=0),
+            position=Vec3(x=ox, y=oy, z=-lower),
             rotation=Rotation(),
             material_id="floor",
             relationships=[],
             origin=Origin.GENERATED,
             semantic_key=key,
-            dimensions=RoomDimensions(area=shape.area, perimeter=shape.length, height=self.wall_h),
+            dimensions=RoomDimensions(
+                area=shape.area, perimeter=shape.length, height=_r(self.wall_h + lower)
+            ),
             properties=RoomProperties(
                 room_type=room_type,
                 zone=zone,
@@ -2204,7 +3078,9 @@ class _Builder:
                     name=self.name("W", w.storey),
                     layer=Layer.ARCHITECTURE,
                     level_id=levels[w.storey].id,
-                    position=Vec3(x=w.start[0], y=w.start[1], z=0),
+                    position=Vec3(
+                        x=w.start[0], y=w.start[1], z=-self.raised if self._sunken(w) else 0
+                    ),
                     rotation=Rotation(z=math.atan2(w.end[1] - w.start[1], w.end[0] - w.start[0])),
                     material_id=facade if w.exterior else "interior_wall",
                     relationships=[
@@ -2215,7 +3091,12 @@ class _Builder:
                         [Relationship(kind=RelationshipKind.SUPPORTS, target_id=self.ids(carries))]
                         if carries
                         else []
-                    ),
+                    )
+                    + [
+                        Relationship(kind=RelationshipKind.SUPPORTS, target_id=self.ids(k))
+                        for k in dict.fromkeys(self.alias.get(k, k) for k in w.carries_too)
+                        if k != carries
+                    ],
                     origin=Origin.GENERATED,
                     semantic_key=w.key,
                     dimensions=WallDimensions(
@@ -2223,7 +3104,7 @@ class _Builder:
                         thickness=cfg.exterior_wall_thickness
                         if w.exterior
                         else cfg.interior_wall_thickness,
-                        height=self.wall_h,
+                        height=_r(w.height + (self.raised if self._sunken(w) else 0.0)),
                     ),
                     properties=WallProperties(
                         wall_kind=WallKind.EXTERIOR if w.exterior else WallKind.INTERIOR,
@@ -2301,7 +3182,11 @@ class _Builder:
                     name=self.name("WN", o.wall.storey),
                     layer=Layer.ARCHITECTURE,
                     level_id=level.id,
-                    position=Vec3(x=o.offset, y=0, z=o.sill),
+                    position=Vec3(
+                        x=o.offset,
+                        y=0,
+                        z=_r(o.sill + (self.raised if self._sunken(o.wall) else 0.0)),
+                    ),
                     rotation=Rotation(),
                     material_id="glass",
                     relationships=[
@@ -2318,6 +3203,7 @@ class _Builder:
                         mullions=o.mullions,
                         size_class=o.size_class,
                         guard=o.guard,
+                        shutter_color=o.shutters,
                     ),
                 )
             )
@@ -2334,6 +3220,7 @@ class _GableSpan:
     a: float
     b: float
     key: str
+    height: float  # of the facade wall under it
 
 
 @dataclass(frozen=True)
@@ -2470,7 +3357,7 @@ def _ignored_parts(spec: BuildingSpecification) -> list[Issue]:
                     path=name,
                     message=f"{name.rsplit('/', 1)[-1].replace('_', ' ').capitalize()} is not "
                     "built on a shell yet: the shell's volumes, bands and faces describe the "
-                    "outside (balconies and terraces follow with the rooms, S3)",
+                    "outside (balconies and terraces are not built yet)",
                 )
             )
     return out
@@ -2485,8 +3372,11 @@ def _assemble(
     seed: int,
     materials: list[str] | None,
     design: DesignRecord | None,
+    interior: InteriorPlan | None = None,
+    outside: "_Builder | None" = None,
 ) -> tuple["_Builder", BuildingModel]:
     b = _Builder(spec, shell, profile, config, ids)
+    b.interior = interior
     levels = [
         Level(
             id=ids(f"level:L{i}"),
@@ -2500,20 +3390,27 @@ def _assemble(
     ]
     b.build_walls()
     b.plan_roofs()
+    b.interior_walls()
     b.junctions()
     b.reserve_chimneys()
     b.doors()
     b.listed_windows()
     stair = b.stairs_plan()
-    b.windows()
+    if outside is None:
+        b.windows()
+    else:
+        b.take_openings(outside)
     rooms, open_rooms = b.rooms(levels)
     elements: list[Element] = [*rooms]
     roofs = b.roof_elements(levels)
     roofs += b.gable_elements(levels, roofs)
+    elements += b.gable_windows(levels, roofs)
     elements += b.wall_elements(levels, rooms)
     elements += b.opening_elements(levels, rooms)
     elements += b.slabs(levels)
     elements += b.stair_elements(stair, levels, open_rooms)
+    elements += b.stair_railings(levels, open_rooms)
+    elements += b.furniture(levels, rooms)
     elements += roofs
     elements += b.bands(levels)
     elements += b.chimney_elements(levels, roofs)
@@ -2555,6 +3452,101 @@ def _assemble(
     return b, model
 
 
+def _with_rooms(
+    spec: BuildingSpecification,
+    shell: Shell,
+    profile: BuildingRulesProfile,
+    config: LayoutConfig,
+    ids: Ids,
+    seed: int,
+    materials: list[str] | None,
+    design: DesignRecord | None,
+) -> tuple["_Builder", BuildingModel]:
+    """The shell with rooms inside (S3): built with open floors first, which decides the whole
+    outside; then the best room plan that is valid and reachable. Without one the floors stay
+    open, and it is said."""
+    b, model = _assemble(spec, shell, profile, config, ids, seed, materials, design)
+    if not config.shell_rooms:
+        return b, model
+    why = "no arrangement of rooms fits between its windows, doors and stairs"
+    if b.storeys > 2:
+        why = "rooms are planned for houses of one or two storeys so far"
+    for plan in b.interiors() if b.storeys <= 2 else []:
+        try:
+            got = _assemble(spec, shell, profile, config, ids, seed, materials, design, plan, b)
+        except ShellError as exc:
+            why = exc.issues[0].message if exc.issues else exc.message
+            continue
+        lost = [i for i in validate_model(got[1]) if i.code == "ROOM_UNREACHABLE"]
+        if lost:
+            why = lost[0].message
+            continue
+        for floor in range(b.storeys):
+            out = [w for w in plan.missing if w.storey == floor]
+            if out:
+                got[0].warnings.append(
+                    Issue(
+                        severity="warning",
+                        code="LAYOUT_SHELL_ROOM_SKIPPED",
+                        path=out[0].path,
+                        message=f"No good place on floor {floor + 1} between the windows and the "
+                        f"stairs for: {', '.join(w.name for w in out)}",
+                    )
+                )
+        return got
+    b.warnings.append(
+        Issue(
+            severity="warning",
+            code="LAYOUT_SHELL_ROOM_SKIPPED",
+            path="/rooms",
+            message=f"The floors were left open, without rooms: {why}",
+        )
+    )
+    return b, model
+
+
+def _beside_the_house(shell: Shell) -> tuple[Shell, list[str]]:
+    """The shell with every garage that reaches under the house cut back to the part beside it
+    (a garage with too little left stays out), and which garages those are."""
+    houses = [v for v in shell.volumes if not v.garage and v.base_storey == 0]
+    moved: list[str] = []
+    gone: set[str] = set()
+    volumes = []
+    for g in shell.volumes:
+        if g.garage:
+            for h in houses:
+                x0, x1 = g.x_m, g.x_m + g.width_m
+                h0, h1 = h.x_m, h.x_m + h.width_m
+                deep = min(g.y_m + g.depth_m, h.y_m + h.depth_m) - max(g.y_m, h.y_m)
+                if min(x1, h1) - max(x0, h0) <= 0.01 or deep <= 0.01:
+                    continue
+                moved += [g.key] if g.key not in moved else []
+                x0, x1 = max(((x0, min(x1, h0)), (max(x0, h1), x1)), key=lambda e: e[1] - e[0])
+                if x1 - x0 < 2.4:
+                    gone.add(g.key)
+                    break
+                g = g.model_copy(update={"x_m": x0, "width_m": x1 - x0})
+        if g.key not in gone:
+            volumes.append(g)
+
+    def kept[T: RoofBand | ShellFace | CrossGable | ShellChimney | ShellOpening](
+        parts: list[T],
+    ) -> list[T]:
+        return [p for p in parts if p.volume not in gone]
+
+    update = {
+        "volumes": volumes,
+        "bands": kept(shell.bands),
+        "faces": kept(shell.faces),
+        "gables": kept(shell.gables),
+        "chimneys": kept(shell.chimneys),
+        "openings": [
+            o for o in kept(shell.openings) if o.kind != "garage_door" or o.volume not in moved
+        ],
+    }
+    return shell.model_copy(update=update), moved
+
+
 def build_shell(
     spec: BuildingSpecification,
     profile: BuildingRulesProfile,
@@ -2569,18 +3561,92 @@ def build_shell(
     shell = spec.shell
     if shell is None:
         raise ValueError("build_shell needs a spec with a shell")
+    shell = with_street_gables(shell)
     materials = list(material_ids) if material_ids is not None else None
     ids = Ids(id_namespace, previous_ids)
     try:
-        b, model = _assemble(spec, shell, profile, config, ids, seed, materials, design)
+        b, model = _with_rooms(spec, shell, profile, config, ids, seed, materials, design)
     except ShellError as exc:
+        if shell.raised_m is not None:
+            result = build_shell(
+                spec.model_copy(update={"shell": shell.model_copy(update={"raised_m": None})}),
+                profile,
+                config,
+                id_namespace=id_namespace,
+                seed=seed,
+                previous_ids=previous_ids,
+                material_ids=materials,
+                design=design,
+            )
+            why = exc.issues[0].message if exc.issues else exc.message
+            result.warnings.append(
+                Issue(
+                    severity="warning",
+                    code="LAYOUT_SHELL_PART_SKIPPED",
+                    path="/shell/raised_m",
+                    message=f"The house was built on the ground, not raised: {why}",
+                )
+            )
+            return result
+        lowered = [v.key for v in shell.volumes if v.roof.eaves_m is not None]
+        if lowered:
+            # Low eaves take headroom (a stair may have no place): full walls instead.
+            volumes = [
+                v.model_copy(update={"roof": v.roof.model_copy(update={"eaves_m": None})})
+                for v in shell.volumes
+            ]
+            full = shell.model_copy(update={"volumes": volumes})
+            result = build_shell(
+                spec.model_copy(update={"shell": full}),
+                profile,
+                config,
+                id_namespace=id_namespace,
+                seed=seed,
+                previous_ids=previous_ids,
+                material_ids=materials,
+                design=design,
+            )
+            why = exc.issues[0].message if exc.issues else exc.message
+            result.warnings.append(
+                Issue(
+                    severity="warning",
+                    code="LAYOUT_SHELL_PART_SKIPPED",
+                    path="/shell/volumes",
+                    message=f"The low eaves of {', '.join(lowered)} were not built, the walls "
+                    f"have full height: with them the house is not valid ({why})",
+                )
+            )
+            return result
+        beside, moved = _beside_the_house(shell)
+        if moved:
+            result = build_shell(
+                spec.model_copy(update={"shell": beside}),
+                profile,
+                config,
+                id_namespace=id_namespace,
+                seed=seed,
+                previous_ids=previous_ids,
+                material_ids=materials,
+                design=design,
+            )
+            why = exc.issues[0].message if exc.issues else exc.message
+            result.warnings.append(
+                Issue(
+                    severity="warning",
+                    code="LAYOUT_SHELL_PART_SKIPPED",
+                    path="/shell/volumes",
+                    message=f"{', '.join(moved)} was built beside the house, not reaching under "
+                    f"it: with that the house is not valid ({why})",
+                )
+            )
+            return result
         details = bool(shell.gables or shell.chimneys or shell.openings)
         if exc.code not in ("LAYOUT_INVALID", "LAYOUT_SHELL_INVALID") or not details:
             raise
         # Cross gables, chimneys and the picture's own openings are details: the shell is kept
         # without them, and why (the volumes themselves are never changed).
         bare = shell.model_copy(update={"gables": [], "chimneys": [], "openings": []})
-        b, model = _assemble(spec, bare, profile, config, ids, seed, materials, design)
+        b, model = _with_rooms(spec, bare, profile, config, ids, seed, materials, design)
         why = exc.issues[0].message if exc.issues else exc.message
         for path, n in (
             ("/shell/gables", len(shell.gables)),
@@ -2608,6 +3674,11 @@ def build_shell(
         result.model = detailed.model
         result.notes += treated.notes + detailed.notes
         result.warnings += treated.warnings + detailed.warnings
+    if b.raised:
+        up = raise_house(result.model, b.raised, profile, config, id_namespace)
+        result.model = up.model
+        result.notes += up.notes
+        result.warnings += up.warnings
     footprint = b.outlines[0].area
     result.notes.insert(
         0,
@@ -2615,10 +3686,9 @@ def build_shell(
         f"{'s' if len(b.boxes) != 1 else ''}, {b.storeys} storey"
         f"{'s' if b.storeys != 1 else ''}, footprint {footprint:.0f} m². "
         + (
-            "The storeys are open floors joined by a stair; "
-            if b.storeys > 1
-            else "The storey is one open floor; "
-        )
-        + "the rooms are fitted into the shell in the next step (S3).",
+            f"{sum(len(s.rooms) for s in b.interior.storeys)} rooms were planned inside it."
+            if b.interior is not None
+            else "The floors are open, without rooms."
+        ),
     )
     return result

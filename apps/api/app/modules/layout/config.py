@@ -356,6 +356,9 @@ class LayoutConfig(_Config):
     band_pitch_deg: float = 20.0  # roof bands (skirt roofs) when the spec gives no pitch
     band_rise: float = 0.05  # a band's high edge this far above the next storey's floor
     band_min_run: float = 1.0  # shorter wall stubs get no band
+    shell_min_knee_wall: float = 0.3  # under low eaves, only for a profile without wall rules
+    shell_dormer_pitch_deg: float = 12.0  # lean-to dormers when the spec gives no pitch
+    shell_rooms: bool = True  # rooms inside a shell (layout/interior.py); False: open floors
     shell_stair_grid: float = 0.5  # free-standing flights are tried on this grid
     # Entrance canopy (V3); None = no canopy. Material per architectural style (else trim).
     entrance_canopy: CanopyConfig | None = Field(default_factory=CanopyConfig)

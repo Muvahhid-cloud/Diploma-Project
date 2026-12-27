@@ -196,7 +196,7 @@ export type FacadeMaterial = "render" | "brick" | "concrete" | "timber";
 export type FacadeSide = "front" | "rear" | "left" | "right";
 
 export interface BuildingModel {
-  schema_version: "1.6.0";
+  schema_version: "1.7.0";
   id: string;
   building: BuildingInfo;
   units: "m";
@@ -358,6 +358,8 @@ export interface DoorProperties {
 }
 /**
  * Window hosted by a wall. position (host-wall-local): x = start offset, z = sill height.
+ * Hosted by a gable roof (`gable_end`): x = start offset from the left end of the gable as
+ * seen from outside (the outline's corner), z = sill above the roof's `position.z`.
  *
  * This interface was referenced by `BuildingModel`'s JSON-Schema
  * via the `definition` "Window".
@@ -397,6 +399,8 @@ export interface WindowProperties {
   mullions: number;
   size_class: WindowStyle | null;
   guard: "glass" | null;
+  shutter_color: string | null;
+  gable_end: ("N" | "S" | "E" | "W") | null;
 }
 /**
  * A space (not a solid). position = origin of `boundary`.
@@ -495,6 +499,19 @@ export interface SlabProperties {
    */
   outline: Vec2[];
   holes: Vec2[][];
+  base: SlabBase | null;
+}
+/**
+ * What a ground slab stands on where the ground is lower than the floor (1.7.0): a closed
+ * base from under the slab down to the ground, `height` below the slab's top.
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "SlabBase".
+ */
+export interface SlabBase {
+  height: number;
+  material_id: string;
+  color: string | null;
 }
 /**
  * Straight flight: position = bottom corner at the first riser; the flight runs along local
@@ -546,6 +563,7 @@ export interface StairProperties {
   tread_depth: number;
   from_level_id: string;
   to_level_id: string;
+  outside: boolean;
 }
 /**
  * Roof. position = outline origin; position.z = top of the roof covering at the eaves.
@@ -596,6 +614,37 @@ export interface RoofProperties {
   gable_material_id: string | null;
   role: "band" | null;
   gable_end: ("N" | "S" | "E" | "W") | null;
+  /**
+   * @maxItems 12
+   */
+  notches: RoofNotch[];
+  cheeks: DormerCheeks | null;
+}
+/**
+ * A rectangle of a pitched roof that is left open (1.7.0), in the outline's local
+ * coordinates: a gable or dormer rises through the roof there.
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "RoofNotch".
+ */
+export interface RoofNotch {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+/**
+ * The side walls of a dormer (1.7.0), derived like gable triangles: from the eaves of the
+ * dormer's roof down `height` at its front wall, running back `depth` to where the main roof
+ * reaches those eaves. `front` is the side the dormer faces.
+ *
+ * This interface was referenced by `BuildingModel`'s JSON-Schema
+ * via the `definition` "DormerCheeks".
+ */
+export interface DormerCheeks {
+  front: "N" | "S" | "E" | "W";
+  height: number;
+  depth: number;
 }
 /**
  * Guard rail. position = start of its base line; runs along local +x.

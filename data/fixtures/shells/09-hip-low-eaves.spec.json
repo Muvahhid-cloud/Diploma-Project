@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.7.0",
+  "name": "Hipped cottage with low eaves on every side and four dormers",
+  "targets": {
+    "storeys": 2
+  },
+  "rooms": [
+    {
+      "key": "living",
+      "type": "living",
+      "level": 0,
+      "open_to": [
+        "kitchen"
+      ]
+    },
+    {
+      "key": "kitchen",
+      "type": "kitchen",
+      "level": 0
+    },
+    {
+      "key": "wc",
+      "type": "wc",
+      "level": 0
+    },
+    {
+      "key": "bathroom",
+      "type": "bathroom",
+      "level": 1
+    },
+    {
+      "key": "master_bedroom",
+      "type": "bedroom",
+      "level": 1
+    },
+    {
+      "key": "bedroom",
+      "type": "bedroom",
+      "level": 1
+    }
+  ],
+  "shell": {
+    "volumes": [
+      {
+        "key": "main",
+        "x_m": 0,
+        "y_m": 0,
+        "width_m": 13,
+        "depth_m": 11,
+        "storeys": 2,
+        "roof": {
+          "type": "hip",
+          "pitch_deg": 42,
+          "ridge": "along_street",
+          "eaves_m": 0.8
+        }
+      }
+    ],
+    "gables": [
+      {
+        "volume": "main",
+        "facade": "front",
+        "center": 0.5,
+        "width_m": 3.2,
+        "type": "gable"
+      },
+      {
+        "volume": "main",
+        "facade": "rear",
+        "center": 0.5,
+        "width_m": 3.2,
+        "type": "shed"
+      },
+      {
+        "volume": "main",
+        "facade": "left",
+        "center": 0.5,
+        "width_m": 3.2,
+        "type": "gable"
+      },
+      {
+        "volume": "main",
+        "facade": "right",
+        "center": 0.5,
+        "width_m": 3.2,
+        "type": "shed"
+      }
+    ],
+    "faces": [
+      {
+        "skin": "white_plaster"
+      }
+    ]
+  },
+  "features": {}
+}

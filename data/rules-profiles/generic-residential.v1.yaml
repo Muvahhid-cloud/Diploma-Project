@@ -64,6 +64,7 @@ walls:                               # wall properties in the plan editor (Phase
   exterior_thickness_m: { min: 0.2, max: 0.6 }    # facade build-up, conceptual
   interior_thickness_m: { min: 0.08, max: 0.3 }   # partitions and inner leaves
   min_height_m: 0.9                  # lowest wall (half-height partition)
+  min_eaves_height_m: 0.3            # lowest exterior wall under the eaves of a pitched roof
 
 stairs:
   min_width_m: 0.9

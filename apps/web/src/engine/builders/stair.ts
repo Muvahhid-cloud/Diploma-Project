@@ -28,6 +28,15 @@ export function stairProfile(risers: number, riserH: number, treadD: number): [n
   return pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
 }
 
+/** An outside stair (schema 1.7.0) is solid down to the ground; the deck's edge is the last riser. */
+function outsideProfile(risers: number, riserH: number, treadD: number): [number, number][] {
+  const pts: [number, number][] = [[0, 0]]; // up the steps, down the back
+  for (let i = 0; i < risers - 1; i++)
+    pts.push([i * treadD, (i + 1) * riserH], [(i + 1) * treadD, (i + 1) * riserH]);
+  pts.push([(risers - 1) * treadD, 0]);
+  return pts;
+}
+
 /** Risers per flight: [n] for a straight stair, [ceil(n/2), floor(n/2)] for a half turn. */
 export function flightRisers(stair: Stair): number[] {
   const n = stair.properties.risers;
@@ -47,6 +56,10 @@ export function buildStair(stair: Stair, ctx: BuildContext): RenderDescriptor[] 
   const key = contentKey("stair", stair.dimensions, stair.properties, material);
   const [n1, n2] = flightRisers(stair);
   return part(ctx, stair, "body", key, elementMatrix(stair, ctx.index), (mb) => {
+    if (stair.properties.outside) {
+      mb.extrudeXZ(outsideProfile(n1, r, t), 0, w, material);
+      return;
+    }
     mb.extrudeXZ(stairProfile(n1, r, t), 0, w, material);
     if (n2 === undefined) return;
     const f = (n1 - 1) * t;

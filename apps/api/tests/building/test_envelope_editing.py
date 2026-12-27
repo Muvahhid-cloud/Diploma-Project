@@ -40,7 +40,13 @@ from app.shared.data_files import material_ids, rules_profile
 from tests.layout.helpers import reference
 
 DATA = Path(__file__).resolve().parents[4] / "data"
-FIXTURES = ["demo-house", "generated-house", "generated-l-house", "generated-t-house"]
+FIXTURES = [
+    "demo-house",
+    "generated-house",
+    "generated-l-house",
+    "generated-t-house",
+    "generated-shell-house",
+]
 PROFILE = rules_profile(DATA, "generic-residential@1")
 MATERIALS = material_ids(DATA)
 
