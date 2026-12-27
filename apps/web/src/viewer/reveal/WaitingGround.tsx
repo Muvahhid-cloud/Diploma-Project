@@ -5,13 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Box3 } from "three";
 
 import { MODEL_ROOT_ROTATION } from "@/engine/math/coords";
+import { GROUND_TOP } from "@/engine/scene/site";
 import { prefersReducedMotion, useRevealStore } from "@/stores/reveal-store";
 
 import { REVEAL } from "../render-settings";
 import { createWaitingSheet } from "./gpu";
 
-/** Height of the site ground in model space (SceneEnvironment GROUND_Y) plus a hair. */
-const GROUND_Z = -0.05 + 0.01;
+/** Height of the site ground in model space (GROUND_TOP) plus a hair. */
+const GROUND_Z = GROUND_TOP + 0.01;
 
 /**
  * While the backend works, in the viewer's own canvas: a pale drafting sheet on the ground

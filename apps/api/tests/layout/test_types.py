@@ -113,7 +113,7 @@ def test_typed_generation_keeps_geometry_identical(name: str) -> None:
 
 def test_untyped_generation_carries_no_types() -> None:
     model = reference(NAMES[0]).model
-    assert model.schema_version == "1.6.0" and model.engine_version == "layout@1.17.0"
+    assert model.schema_version == "1.7.0" and model.engine_version == "layout@1.17.0"
     assert model.design is None  # no design system, no intent: nothing recorded
     assert model.types == [] and model.assemblies == []
     assert all(el.type_ref is None for el in model.elements)

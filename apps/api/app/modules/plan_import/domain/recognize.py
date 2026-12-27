@@ -278,12 +278,19 @@ def _symbol(
             and (p.window or p.t < cfg.thin_ratio * w.t)
         ):
             return True
-    for arc in arcs:
-        for along in (a, b):
-            cx, cy = _at(w, along)
-            if math.hypot(arc.cx - cx, arc.cy - cy) <= cfg.arc_reach + w.t / 2:
-                return True
-    return False
+
+    # One leaf as wide as the gap at either jamb, or two of half its width, one at each: the arc
+    # of another door near this wall's end does not make the open space a door.
+    def leaf(along: float, width: float) -> bool:
+        cx, cy = _at(w, along)
+        return any(
+            abs(arc.r - width) <= cfg.door_radius_tolerance * width
+            and math.hypot(arc.cx - cx, arc.cy - cy) <= cfg.arc_reach + w.t / 2
+            for arc in arcs
+        )
+
+    gap = b - a
+    return leaf(a, gap) or leaf(b, gap) or (leaf(a, gap / 2) and leaf(b, gap / 2))
 
 
 def _wall_lines(
@@ -434,7 +441,7 @@ _ROOM_WORDS: list[tuple[str, RoomType]] = [
     (r"en.?suite", RoomType.EN_SUITE),
     (r"\bw\.?c\b|toilet|туалет|уборн", RoomType.WC),
     (r"bath|shower|ванн|санузел|с/у|душ", RoomType.BATHROOM),  # noqa: RUF001
-    (r"bed|master|спальн", RoomType.BEDROOM),
+    (r"bed|master|спальн|детск|гостев", RoomType.BEDROOM),
     (r"kitchen|\bkit\b|кухн", RoomType.KITCHEN),
     (r"living|lounge|sitting|family|гостин|зал", RoomType.LIVING),
     (r"dining|столов", RoomType.DINING),
@@ -445,12 +452,12 @@ _ROOM_WORDS: list[tuple[str, RoomType]] = [
     (r"garage|гараж", RoomType.GARAGE),
     (r"study|office|кабинет", RoomType.STUDY),
     (r"laundry|прачечн|постироч", RoomType.LAUNDRY),
-    (r"utility|подсоб|хозяйствен", RoomType.UTILITY),
+    (r"utility|подсоб|хозяйствен|хоз\.|мастерск|workshop", RoomType.UTILITY),
     (r"closet|wardrobe|dressing|гардероб", RoomType.WALK_IN_CLOSET),
     (r"stor|pantry|кладов", RoomType.STORAGE),
-    (r"plant|boiler|котельн|техническ", RoomType.PLANT_ROOM),
+    (r"plant|boiler|котельн|техническ|топочн", RoomType.PLANT_ROOM),
     (r"balcon|балкон|лоджи", RoomType.BALCONY),
-    (r"terrace|patio|террас|веранд", RoomType.TERRACE),
+    (r"terrace|patio|террас|веранд|крыльц|porch", RoomType.TERRACE),
 ]
 _NUMBER_ONLY = re.compile(r"^[\s\d.,]+(m2|m²|м2|м²|sq\.?\s*m)?\s*$", re.IGNORECASE)
 
@@ -574,7 +581,7 @@ def recognize(drawing: Drawing, cfg: RecognizeConfig | None = None) -> ImportedP
             mid = ShapelyPoint(*_at(w, (w.a + w.b) / 2))
             exterior = outline.exterior.distance(mid) <= cfg.same_line * 2
         out_walls.append(
-            RecognizedWall(key, _round_pt(start), _round_pt(end), round(w.t, 3), exterior)
+            RecognizedWall(key, _round_pt(start), _round_pt(end), _even(w.t), exterior)
         )
 
     exterior_of = {r.key: r.exterior for r in out_walls}
@@ -616,6 +623,11 @@ def recognize(drawing: Drawing, cfg: RecognizeConfig | None = None) -> ImportedP
             PlanWarning("NO_ENTRANCE", "No door was found in an exterior wall (no entrance).")
         )
     return ImportedPlan(out_walls, out_openings, rooms, warnings)
+
+
+def _even(thickness: float) -> float:
+    """An even number of millimetres: both faces of the wall then lie on whole ones."""
+    return round(2 * round(thickness / 2, 3), 3)
 
 
 def _round_pt(p: Point) -> Point:

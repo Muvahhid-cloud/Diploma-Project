@@ -6,7 +6,14 @@ import { segmentOverlap } from "../math/polygon";
 import { wallThicknessRange } from "../math/transform";
 import type { ModelIndex } from "../model/model-index";
 import { computeWallJoins, wallPanels } from "../builders/wall-layout";
-import { EPS, type BuildingElement, type Room, type Wall } from "../model/types";
+import {
+  EPS,
+  type BuildingElement,
+  type Door,
+  type Room,
+  type Wall,
+  type Window,
+} from "../model/types";
 import { dimensionGroups } from "./dimensions";
 import { hatchLines, labelPoint, mapPts, placeLabel, rect, textWidthMm } from "./plan-math";
 import {
@@ -114,10 +121,15 @@ export function buildPlanDrawing(
       if (room) furnitureIn.set(room, [...(furnitureIn.get(room) ?? []), boundsOf([group])]);
     }
   }
-  for (const stair of of("stair"))
-    groups.push({ elementId: stair.id, role: "stair", items: stairItems(stair, false) });
+  for (const stair of of("stair")) {
+    // An outside stair (1.7.0) leads down to the ground from this floor.
+    const down = stair.properties.outside === true;
+    groups.push({ elementId: stair.id, role: "stair", items: stairItems(stair, down) });
+  }
   for (const stair of index.model.elements
-    .filter((e) => e.type === "stair" && e.properties.to_level_id === levelId)
+    .filter(
+      (e) => e.type === "stair" && !e.properties.outside && e.properties.to_level_id === levelId,
+    )
     .sort(byId)) {
     if (stair.type === "stair")
       groups.push({ elementId: stair.id, role: "stair", items: stairItems(stair, true) });
@@ -178,7 +190,7 @@ export function buildPlanDrawing(
   for (const el of elements) {
     if (el.type !== "door" && el.type !== "window") continue;
     const host = index.hostOf.get(el.id);
-    if (!host) continue;
+    if (!host || aboveAnother(el, index.hostedOpenings.get(host.id) ?? [])) continue;
     const items = el.type === "window" ? windowItems(el, host) : doorItems(el, host, index);
     groups.push({ elementId: el.id, role: "opening", items });
   }
@@ -317,4 +329,16 @@ export function formatArea(area: number): string {
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/** Above the plan's cut: another opening of the wall lies right below (a sunken garage's door). */
+function aboveAnother(el: Door | Window, openings: readonly (Door | Window)[]): boolean {
+  return openings.some(
+    (o) =>
+      o.id !== el.id &&
+      o.position.z + o.dimensions.height <= el.position.z + 1e-4 &&
+      Math.min(o.position.x + o.dimensions.width, el.position.x + el.dimensions.width) -
+        Math.max(o.position.x, el.position.x) >
+        1e-4,
+  );
 }

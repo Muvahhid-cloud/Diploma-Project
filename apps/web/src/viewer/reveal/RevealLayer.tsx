@@ -8,6 +8,7 @@ import { modelsFor } from "@/engine/materials/models";
 import { MODEL_ROOT_ROTATION, modelToWorld } from "@/engine/math/coords";
 import type { SceneGraph } from "@/engine/scene/build-scene";
 import { cameraPose } from "@/engine/scene/camera-presets";
+import { GROUND_TOP, groundDepth } from "@/engine/scene/site";
 import { visibilityMap } from "@/engine/scene/visibility";
 import { useLayerStore } from "@/stores/layer-store";
 import { useRevealStore } from "@/stores/reveal-store";
@@ -25,8 +26,8 @@ import { buildRevealPlan } from "./plan";
 import { BuildSoundDriver, buildSound } from "./sound";
 import { WaitingGround } from "./WaitingGround";
 
-/** Height of the site ground in model space (SceneEnvironment GROUND_Y) plus a hair. */
-const GROUND_Z = -0.05 + 0.012;
+/** The blueprint lies this much above the site ground. */
+const ABOVE_GROUND = 0.012;
 /** The front starts a hair below the base, so nothing of the element shows before it grows. */
 const BELOW_BASE = 0.003;
 
@@ -111,7 +112,7 @@ function Assembly({ scene }: { scene: SceneGraph }) {
             plan.steps.map((s) => s.id),
           ),
           [min.x - m, min.y - m, max.x + m, max.y + m],
-          GROUND_Z,
+          GROUND_TOP - groundDepth(scene.index) + ABOVE_GROUND,
         )
       : null;
     return {

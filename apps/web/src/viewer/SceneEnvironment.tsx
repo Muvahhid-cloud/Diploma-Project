@@ -17,7 +17,7 @@ import {
 import { materialPreset, SITE_GROUND_MATERIAL } from "@/engine/materials/library";
 import { materialCache } from "@/engine/materials/material-cache";
 import { modelToWorld } from "@/engine/math/coords";
-import { groundDiscGeometry, siteRadius } from "@/engine/scene/site";
+import { GROUND_TOP, groundDiscGeometry, siteRadius } from "@/engine/scene/site";
 import { useViewerStore } from "@/stores/viewer-store";
 
 import { DUSK, RENDER } from "./render-settings";
@@ -27,10 +27,11 @@ import { DUSK, RENDER } from "./render-settings";
 // reference grid — in WORLD space. The sun direction is defined in model space (from the
 // south-west, high) and converted.
 const SUN_DIRECTION_MODEL = { x: -0.55, y: -0.9, z: 1.35 };
-const GROUND_Y = -0.05;
 const NO_RAYCAST = () => undefined;
 
-export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
+/** `depth`: how far the ground lies below the ground floor (a raised house). */
+export function SceneEnvironment({ bounds, depth = 0 }: { bounds: Box3; depth?: number }) {
+  const groundY = GROUND_TOP - depth;
   // Renderer clipping planes do not apply to the shadow pass: a sectioned house would still
   // cast its full shadow, so sun and contact shadows are switched off while a section is active.
   const sectioned = useViewerStore((s) => s.section.enabled);
@@ -87,10 +88,10 @@ export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
         shadow-camera-far={radius * 6}
       />
       <SkyDome center={center} radius={ground * 1.5} />
-      <SiteGround center={center} radius={ground} />
+      <SiteGround center={center} radius={ground} y={groundY} />
       {!sectioned && (
         <ContactShadows
-          position={[center.x, GROUND_Y + 0.004, center.z]}
+          position={[center.x, groundY + 0.004, center.z]}
           scale={footprint}
           opacity={RENDER.contactShadow.opacity}
           blur={RENDER.contactShadow.blur}
@@ -101,7 +102,7 @@ export function SceneEnvironment({ bounds }: { bounds: Box3 }) {
       )}
       {showGrid && (
         <Grid
-          position={[0, GROUND_Y + 0.006, 0]}
+          position={[0, groundY + 0.006, 0]}
           infiniteGrid
           cellSize={1}
           sectionSize={5}
@@ -152,7 +153,7 @@ class LoadBoundary extends Component<{ fallback: ReactNode; children: ReactNode 
  * building, but only in whole texture tiles: when a model replaces the empty site of a live
  * creation (§25) the ground texture stays where it is instead of jumping.
  */
-function SiteGround({ center: at, radius }: { center: Vector3; radius: number }) {
+function SiteGround({ center: at, radius, y }: { center: Vector3; radius: number; y: number }) {
   const center = useMemo(() => {
     const [tx, ty] = materialPreset(SITE_GROUND_MATERIAL).textures?.tile_size_m ?? [1, 1];
     return { x: Math.round(at.x / tx) * tx, z: Math.round(at.z / ty) * ty };
@@ -163,7 +164,7 @@ function SiteGround({ center: at, radius }: { center: Vector3; radius: number })
   return (
     <mesh
       rotation-x={-Math.PI / 2}
-      position={[center.x, GROUND_Y, center.z]}
+      position={[center.x, y, center.z]}
       geometry={geometry}
       material={material}
       receiveShadow

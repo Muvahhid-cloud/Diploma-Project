@@ -92,10 +92,45 @@ export interface WallPanel {
   z1: number;
 }
 
+function isStacked(a: OpeningSpan, b: OpeningSpan): boolean {
+  const shared = Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0);
+  return shared > EPS && (a.z1 <= b.z0 + EPS || b.z1 <= a.z0 + EPS);
+}
+
+/** The same cover for walls with openings above one another: one column between any two jambs. */
+function stackedPanels(
+  u0: number,
+  u1: number,
+  height: number,
+  spans: readonly OpeningSpan[],
+): WallPanel[] {
+  const cuts = [u0, u1, ...spans.flatMap((o) => [o.u0, o.u1])].sort((a, b) => a - b);
+  const panels: WallPanel[] = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [a, b] = [cuts[i], cuts[i + 1]];
+    if (b - a <= EPS) continue;
+    const mid = (a + b) / 2;
+    const here = spans.filter((o) => o.u0 < mid && o.u1 > mid).sort((p, q) => p.z0 - q.z0);
+    if (here.length === 0) {
+      panels.push({ kind: "full", u0: a, u1: b, z0: 0, z1: height });
+      continue;
+    }
+    let z = 0;
+    for (const o of here) {
+      if (o.z0 - z > EPS)
+        panels.push({ kind: z > EPS ? "lintel" : "sill", u0: a, u1: b, z0: z, z1: o.z0 });
+      z = Math.max(z, o.z1);
+    }
+    if (height - z > EPS) panels.push({ kind: "lintel", u0: a, u1: b, z0: z, z1: height });
+  }
+  return panels;
+}
+
 /**
  * Panel decomposition (no CSG): the wall [u0, u1] x [0, height] minus rectangular openings is
  * covered by full-height panels between openings plus a sill panel below and a lintel panel
- * above each opening. Openings are clamped to the wall; overlapping openings are merged.
+ * above each opening. Openings are clamped to the wall; overlapping openings are merged. An
+ * opening right above another (a window over a sunken garage's door) keeps the wall between them.
  */
 export function wallPanels(
   u0: number,
@@ -113,6 +148,8 @@ export function wallPanels(
     }))
     .filter((o) => o.u1 - o.u0 > EPS && o.z1 - o.z0 > EPS)
     .sort((a, b) => a.u0 - b.u0 || a.z0 - b.z0);
+  if (spans.some((a, i) => spans.some((b, j) => i < j && isStacked(a, b))))
+    return stackedPanels(u0, u1, height, spans);
   let cursor = u0;
   for (const o of spans) {
     const start = Math.max(o.u0, cursor);

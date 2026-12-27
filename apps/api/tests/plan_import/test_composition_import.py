@@ -31,8 +31,11 @@ COMPOSITION = {
 }
 
 
-def _import(composition: dict[str, Any] | None) -> Any:
+def _import(composition: dict[str, Any] | None, *, unbuildable: bool = False) -> Any:
     d = json.loads(FIXTURE.read_text("utf-8"))
+    if unbuildable:  # the living area drawn over the stair, a bedroom and the corridor
+        living = d["plans"][0]["reading"]["rooms"][0]
+        living["box"] |= {"x1": 0.56, "y1": 0.52}
     d["sheet"]["building"]["roof_type"] = "flat"
     d["sheet"]["building"]["composition"] = composition
     # Only id and rules_profile_id are read.
@@ -47,12 +50,25 @@ def _import(composition: dict[str, Any] | None) -> Any:
     )
 
 
+def test_the_drawn_plan_is_built_itself_with_the_look() -> None:
+    """Until 2026-12-25 an open stretch beside a door was taken for a 2-3 m wide door on this
+    sheet, so its plan was refused and another one was designed instead."""
+    styled = _import(COMPOSITION)
+    assert styled.can_import
+    names = [e.name for e in styled.model.elements if e.type == "room"]
+    assert {"Living / dining area", "Living room", "Corridor"} <= set(names)
+    assert names.count("Bedroom") == 3 and names.count("Bathroom") == 2
+    applied = " ".join(styled.sheet.applied)
+    assert "could not be built as a valid house" not in applied
+    assert "Facade skins as the picture shows" in applied
+
+
 def test_a_plan_that_cannot_be_built_is_designed_with_its_rooms_and_the_look() -> None:
     """Regression (2026-12-16, the user's concept sheet): a drawn plan whose geometry does not
-    make a valid house (here a door in a wall junction; on the user's sheet overlapping and
-    unreachable rooms) blocked the import. Now BuildAI designs a house with the plan's rooms
+    make a valid house (overlapping and unreachable rooms) blocked the import. Now BuildAI
+    designs a house with the plan's rooms
     and the picture's look, and the review says so."""
-    styled = _import(COMPOSITION)
+    styled = _import(COMPOSITION, unbuildable=True)
     assert styled.can_import
     m = styled.model
     assert len(m.levels) == 2

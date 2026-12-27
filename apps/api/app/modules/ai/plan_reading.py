@@ -12,14 +12,21 @@ geometry. No database, no geometry, no image processing here (the caller crops).
 import asyncio
 import dataclasses
 import json
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
+from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from app.modules.ai.prompts.angled_marks import build_angled_marks_request
 from app.modules.ai.prompts.composition_check import (
     build_composition_check_repair_request,
     build_composition_check_request,
+)
+from app.modules.ai.prompts.picture_marks import (
+    build_picture_marks_repair_request,
+    build_picture_marks_request,
 )
 from app.modules.ai.prompts.plan_reading import (
     PLAN_READING_PROMPT_VERSION,
@@ -41,8 +48,16 @@ from app.modules.ai.prompts.shell_openings import (
 from app.modules.ai.providers.base import AIProvider
 from app.modules.ai.structured import AIImage, StructuredRequest
 from app.modules.building.specification import Composition, Shell
+from app.modules.plan_import.domain.angled import AngledMarks, named_by_place
+from app.modules.plan_import.domain.angled import on_sheet as walls_on_sheet
 from app.modules.plan_import.domain.compare import CompositionCheck, ShellCheck
 from app.modules.plan_import.domain.consensus import vote
+from app.modules.plan_import.domain.marks import (
+    PictureMarks,
+    ViewMarks,
+    on_sheet,
+)
+from app.modules.plan_import.domain.marks_base import ViewSide
 from app.modules.plan_import.domain.reading import Box, PlanReading
 from app.modules.plan_import.domain.sheet import (
     ImportReading,
@@ -57,6 +72,12 @@ from app.modules.plan_import.domain.sheet import (
 MAX_PLANS = 3
 #: A single floor plan covering at least this share of the sheet is read from the whole image.
 WHOLE_SHEET_AREA = 0.6
+#: Views of the house marked per sheet (each is one AI call, run in parallel).
+MAX_FACADES = 4
+#: Views at an angle marked when straight views leave sides of the house unseen.
+MAX_ANGLED = 2
+_FROM_ABOVE = re.compile(r"aerial|top|bird|roof|plan", re.IGNORECASE)
+_ANGLED = re.compile(r"aerial|top|perspective|bird|roof|plan|corner|3/4", re.IGNORECASE)
 
 
 class PlanReadingError(Exception):
@@ -196,7 +217,7 @@ async def read_sheet(
 ) -> SheetReadingResult:
     """The whole sheet, then every floor plan on it (cropped by `crop`, read in parallel).
     A pictures-only sheet with a shell is read `picture_reads` times in all and the readings
-    vote (`consensus.vote`); its openings are then read once, on the agreed shell."""
+    vote (`consensus.vote`); its parts are then marked on each facade view (`mark_picture`)."""
     sheet, model = await read_sheet_layout(
         provider, image, max_tokens=max_tokens, max_repairs=max_repairs, timeout_s=timeout_s
     )
@@ -223,18 +244,28 @@ async def read_sheet(
             more = [r[0] for r in extra if not isinstance(r, BaseException)]
             voted = vote([sheet, *more])
             sheet, notes = voted.sheet, voted.notes
-        # Pictures only: the openings are read in a second, focused call (S4).
-        sheet, note = await _with_openings(
+        # Pictures only: the parts are marked on each facade view (decision 26). A picture
+        # without such a view (one photo of a corner) gets its openings read by eye (S4).
+        marks = await mark_picture(
             provider,
-            image,
+            crop,
             sheet,
             max_tokens=max_tokens,
             max_repairs=max_repairs,
             timeout_s=timeout_s,
         )
+        if marks is None or not marks.has_openings:
+            sheet, note = await _with_openings(
+                provider,
+                image,
+                sheet,
+                max_tokens=max_tokens,
+                max_repairs=max_repairs,
+                timeout_s=timeout_s,
+            )
+            notes = [*notes, *([note] if note else [])]
         return SheetReadingResult(
-            ImportReading(sheet=sheet, plans=[], notes=[*notes, *([note] if note else [])]),
-            model,
+            ImportReading(sheet=sheet, plans=[], marks=marks, notes=notes), model
         )
 
     async def one(view: SheetView, box: Box) -> SheetPlan:
@@ -337,6 +368,166 @@ async def read_shell_openings(
         timeout_s=timeout_s,
     )
     return reading
+
+
+def facade_views(sheet: SheetReading) -> list[tuple[SheetView, Box]]:
+    """The views worth marking and the part of the sheet each one is cut from: pictures and
+    elevations of the house, without the ones titled as seen from above or at an angle."""
+    views = [
+        v
+        for v in sheet.views
+        if v.main_building
+        and v.kind in ("render", "elevation")
+        and not _ANGLED.search(v.title or "")
+    ]
+    whole = len(sheet.views) == 1
+    return [(v, crop_box(v, margin=0.0, whole_sheet=whole)) for v in views[:MAX_FACADES]]
+
+
+def corner_views(sheet: SheetReading) -> list[tuple[SheetView, Box]]:
+    """The pictures of the house titled as taken at an angle (not from above)."""
+    return [
+        (v, crop_box(v, margin=0.0, whole_sheet=len(sheet.views) == 1))
+        for v in sheet.views
+        if v.main_building
+        and v.kind == "render"
+        and _ANGLED.search(v.title or "")
+        and not _FROM_ABOVE.search(v.title or "")
+    ]
+
+
+def titled_facade(view: SheetView) -> ViewSide | None:
+    """The side of the house a view's own title names ("REAR VIEW"); None when it names none or
+    several. A written title is better evidence than the look of a facade."""
+    words = set(re.findall(r"[a-z]+", (view.title or "").lower()))
+    named: list[ViewSide] = [s for s in ("front", "rear", "left", "right") if s in words]
+    if "back" in words and "rear" not in named:
+        named.append("rear")
+    return named[0] if len(named) == 1 else None
+
+
+async def mark_walls(
+    provider: AIProvider,
+    crop: Callable[[Box], AIImage],
+    shell: Shell,
+    view: SheetView,
+    box: Box,
+    *,
+    max_tokens: int,
+    max_repairs: int,
+    timeout_s: float | None = None,
+) -> AngledMarks:
+    """The walls on one view taken at an angle (plan-import.md §6.18)."""
+    image = crop(box)
+    marks, _, _ = await _validated(
+        provider,
+        AngledMarks,
+        build_angled_marks_request(image, shell, max_tokens=max_tokens, title=view.title),
+        lambda prev, issues: build_angled_marks_request(
+            image,
+            shell,
+            max_tokens=max_tokens,
+            title=view.title,
+            previous_output=prev,
+            issues=issues,
+        ),
+        max_repairs=max_repairs,
+        what="walls on the picture",
+        timeout_s=timeout_s,
+    )
+    named = named_by_place(marks, titled_facade(view))
+    return walls_on_sheet(named, (box.x0, box.y0, box.x1, box.y1))
+
+
+async def mark_picture(
+    provider: AIProvider,
+    crop: Callable[[Box], AIImage],
+    sheet: SheetReading,
+    *,
+    max_tokens: int,
+    max_repairs: int,
+    timeout_s: float | None = None,
+) -> PictureMarks | None:
+    """Decision 26: where the boxes, gables, windows and doors of the read shell are, marked on
+    each facade view on its own (one call per view, in parallel); `marks.measure_shell` turns
+    them into sizes. None when no view could be marked."""
+    shell = sheet.building.shell
+    if shell is None:
+        return None
+
+    async def one(view: SheetView, box: Box) -> ViewMarks:
+        image = crop(box)
+        marks, _, _ = await _validated(
+            provider,
+            ViewMarks,
+            build_picture_marks_request(image, shell, max_tokens=max_tokens, title=view.title),
+            lambda prev, issues: build_picture_marks_repair_request(
+                image,
+                shell,
+                previous_output=prev,
+                issues=issues,
+                max_tokens=max_tokens,
+                title=view.title,
+            ),
+            max_repairs=max_repairs,
+            what="sizes on the picture",
+            timeout_s=timeout_s,
+        )
+        titled = titled_facade(view)
+        if titled is not None and marks.facade is not None:
+            marks = marks.model_copy(update={"facade": titled})
+        return on_sheet(marks, box)
+
+    async def all_of[T](calls: list[Coroutine[Any, Any, T]]) -> list[T | None]:
+        """Every answer; None where the picture could not be read."""
+        results = await asyncio.gather(*calls, return_exceptions=True)
+        out: list[T | None] = []
+        for r in results:
+            if isinstance(r, BaseException):
+                if not isinstance(r, PlanReadingError):
+                    raise r  # provider errors, timeouts: not a reading
+                out.append(None)
+            else:
+                out.append(r)
+        return out
+
+    straight_on = facade_views(sheet)
+    found = await all_of([one(v, b) for v, b in straight_on])
+    # A picture of a corner is no facade, and what is seen at an angle is not measured straight.
+    views = [m for m in found if m is not None and m.facade is not None and m.straight]
+    marked = {m.facade for m in views}
+    turned = [
+        vb
+        for vb, m in zip(straight_on, found, strict=True)
+        if m is None or m.facade is None or (not m.straight and m.facade not in marked)
+    ]
+    turned += [vb for vb in corner_views(sheet) if vb[0] not in [v for v, _ in straight_on]]
+    angled: list[AngledMarks] = []
+    if len(marked) < 4 and turned:
+        # A view whose title names a missing side first.
+        turned.sort(key=lambda vb: (titled_facade(vb[0]) or "front") in marked)
+        walls = await all_of(
+            [
+                mark_walls(
+                    provider,
+                    crop,
+                    shell,
+                    v,
+                    b,
+                    max_tokens=max_tokens,
+                    max_repairs=max_repairs,
+                    timeout_s=timeout_s,
+                )
+                for v, b in turned[:MAX_ANGLED]
+            ]
+        )
+        angled = [a for a in walls if a is not None and a.walls]
+    known = marked | {w.facade for a in angled for w in a.walls}
+    # A side only a not quite straight view shows, and no walls could be marked on: as it is.
+    views += [m for m in found if m is not None and m.facade is not None and m.facade not in known]
+    if not views and not angled:
+        return None
+    return PictureMarks(views=views, angled=angled)
 
 
 async def _with_openings(

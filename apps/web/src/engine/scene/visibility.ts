@@ -32,7 +32,8 @@ export function elementVisibility(
   if (!state.showExteriorWalls && isOnExteriorWall(el, index)) return "hidden";
   if (el.type === "door" || el.type === "window") {
     // Openings follow their host wall (no floating windows when a wall's layer is off).
-    const host = index.hostOf.get(el.id);
+    const holder = el.relationships.find((r) => r.kind === "hosted_by");
+    const host = holder ? index.elementsById.get(holder.target_id) : undefined;
     if (host && elementVisibility(host, index, state) === "hidden") return "hidden";
   }
   if (state.levelFilter === "all" || el.level_id === null) return "visible";

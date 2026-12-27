@@ -54,7 +54,7 @@ def test_frozen_1_1_0_fixture_is_1_1_0() -> None:
 )
 def test_historical_documents_load_as_valid_current_models(path: Path) -> None:
     model = load_model(_doc(path))
-    assert model.schema_version == SCHEMA_VERSION == "1.6.0"
+    assert model.schema_version == SCHEMA_VERSION == "1.7.0"
     assert model.design is None  # nothing is inferred on upgrade
     walls = [el for el in model.elements if el.type == "wall"]
     windows = [el for el in model.elements if el.type == "window"]
@@ -96,14 +96,14 @@ def test_1_2_0_documents_upgrade_by_version_only(path: Path) -> None:
     doc = _doc(path)
     assert doc["schema_version"] == "1.2.0"
     upgraded = upgrade_document(doc)
-    assert upgraded == {**doc, "schema_version": "1.6.0"}
+    assert upgraded == {**doc, "schema_version": "1.7.0"}
     model = load_model(doc)
     assert errors(validate_model(model, material_ids=material_ids())) == []
 
 
 def test_current_documents_pass_through_unchanged() -> None:
     doc = _doc(FIXTURE_PATH)
-    assert doc["schema_version"] == "1.6.0"
+    assert doc["schema_version"] == "1.7.0"
     assert upgrade_document(doc) == doc
 
 

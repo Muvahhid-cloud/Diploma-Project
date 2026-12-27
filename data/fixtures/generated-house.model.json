@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.6.0",
+  "schema_version": "1.7.0",
   "id": "2d9c2530-8d73-5426-8270-a67494f1b003",
   "building": {
     "name": "Modern family house",
@@ -3701,7 +3701,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3740,7 +3742,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3779,7 +3783,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3818,7 +3824,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3857,7 +3865,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3896,7 +3906,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3935,7 +3947,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3974,7 +3988,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4013,7 +4029,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4052,7 +4070,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4091,7 +4111,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4130,7 +4152,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4169,7 +4193,9 @@
         "frame_material_id": "window_frame",
         "mullions": 2,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4208,7 +4234,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4247,7 +4275,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4286,7 +4316,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4325,7 +4357,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4364,7 +4398,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4403,7 +4439,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4442,7 +4480,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4481,7 +4521,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4520,7 +4562,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4559,7 +4603,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4598,7 +4644,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": "large",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4637,7 +4685,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4676,7 +4726,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4715,7 +4767,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4754,7 +4808,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -4811,7 +4867,8 @@
             "y": 8.1
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {
@@ -4879,7 +4936,8 @@
               "y": 6.75
             }
           ]
-        ]
+        ],
+        "base": null
       }
     },
     {
@@ -4928,7 +4986,8 @@
             "y": 1.35
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {
@@ -4970,7 +5029,8 @@
         "riser_height": 0.188,
         "tread_depth": 0.255,
         "from_level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
-        "to_level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9"
+        "to_level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+        "outside": false
       }
     },
     {
@@ -5174,7 +5234,9 @@
         "fascia_material_id": null,
         "gable_material_id": null,
         "role": null,
-        "gable_end": null
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
       }
     },
     {
@@ -5230,7 +5292,9 @@
         "fascia_material_id": null,
         "gable_material_id": null,
         "role": null,
-        "gable_end": null
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
       }
     },
     {
@@ -5279,7 +5343,8 @@
             "y": 1.2
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {

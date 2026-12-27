@@ -23,6 +23,7 @@ import math
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,9 +31,11 @@ from app.modules.building.elements import (
     Chimney,
     Column,
     Door,
+    Element,
     Railing,
     Roof,
     Slab,
+    Stair,
     Wall,
     Window,
 )
@@ -44,12 +47,16 @@ from app.modules.building.enums import (
     WallKind,
 )
 from app.modules.building.geometry import (
+    gable_end,
+    ground_depth,
     railing_line,
     signed_area,
     to_absolute,
     wall_frame,
 )
+from app.modules.building.hosting import shutter_width
 from app.modules.building.model import BuildingModel
+from app.modules.building.primitives import Vec2
 
 Vec = tuple[float, float, float]
 RGB = tuple[int, int, int]
@@ -175,8 +182,11 @@ class _Builder:
         self.colors = colors
         self.faces: list[Face] = []
         self.group = 0
-        self.elevation = {lv.id: lv.elevation for lv in model.levels}
+        # Heights above the ground, which is lower than the floor of a raised house (1.7.0).
+        self.ground = ground_depth(model.elements)
+        self.elevation = {lv.id: lv.elevation + self.ground for lv in model.levels}
         self.walls = {el.id: el for el in model.elements if isinstance(el, Wall)}
+        self.roofs = {el.id: el for el in model.elements if isinstance(el, Roof)}
 
     def color(self, material_id: str | None, override: str | None = None) -> RGB:
         if override:
@@ -226,7 +236,7 @@ class _Builder:
         )
 
     def level_z(self, level_id: uuid.UUID | None) -> float:
-        return self.elevation.get(level_id, 0.0) if level_id is not None else 0.0
+        return self.elevation.get(level_id, self.ground) if level_id is not None else self.ground
 
     # -- walls and openings --
 
@@ -275,7 +285,53 @@ class _Builder:
                     return w
         return None
 
+    def outside_stair(self, stair: Stair) -> None:
+        """Its steps down to the ground, each a block as high as it stands."""
+        p, width = stair.properties, stair.dimensions.width
+        base = self.level_z(stair.level_id) + stair.position.z
+        color = self.color(stair.material_id)
+        for i in range(p.risers - 1):
+            x0, x1 = i * p.tread_depth, (i + 1) * p.tread_depth
+            block = [Vec2(x=x, y=y) for x, y in ((x0, 0), (x1, 0), (x1, width), (x0, width))]
+            pts = to_absolute(block, stair.position, stair.rotation)
+            self.prism(pts, base + (i + 1) * p.riser_height, base, color, color)
+
+    def gable_window(self, win: Window) -> None:
+        """A window in a gable triangle, on the plane of the derived end wall."""
+        hosts = [self.roofs.get(r.target_id) for r in win.relationships]
+        roof = next((r for r in hosts if r is not None), None)
+        end = win.properties.gable_end
+        g = gable_end(roof, end) if roof is not None and end is not None else None
+        if roof is None or g is None:
+            return
+        (dx, dy), over = g.direction, g.overhang
+        out: Vec = (dy, -dx, 0.0)
+        base = self.level_z(roof.level_id) + roof.position.z + win.position.z
+        u0, width, height = win.position.x, win.dimensions.width, win.dimensions.height
+        group = self.next_group()
+        frame = self.color(win.properties.frame_material_id or "window_frame")
+        fw = min(FRAME_WIDTH, width / 4, height / 4)
+
+        def face(a: float, b: float, lo: float, hi: float, proud: float) -> list[Vec]:
+            inset = over - proud  # the end wall stands inside the roof's overhang
+            (ax, ay), (bx, by) = (
+                (g.corner[0] + dx * u - dy * inset, g.corner[1] + dy * u + dx * inset)
+                for u in (a, b)
+            )
+            return [(ax, ay, lo), (bx, by, lo), (bx, by, hi), (ax, ay, hi)]
+
+        top = base + height
+        self.add(face(u0, u0 + width, base, top, PROUD_FRAME), out, frame, group)
+        glass = face(u0 + fw, u0 + width - fw, base + fw, top - fw, PROUD_GLASS)
+        self.add(glass, out, _rgb(GLASS), group)
+        for i in range(1, win.properties.mullions + 1):
+            u, half = u0 + width * i / (win.properties.mullions + 1), MULLION_WIDTH / 2
+            self.add(face(u - half, u + half, base, top, PROUD_BAR), out, frame, group)
+
     def window(self, win: Window) -> None:
+        if win.properties.gable_end is not None:
+            self.gable_window(win)
+            return
         w = self.host(win)
         if w is None:
             return
@@ -300,6 +356,22 @@ class _Builder:
                 w, u - MULLION_WIDTH / 2, u + MULLION_WIDTH / 2, base, base + height, PROUD_BAR
             )
             self.add(bar, out, frame, g)
+        shutter = shutter_width(win, self.hosted(w), f.length)
+        if shutter is not None and win.properties.shutter_color:
+            for u in (u0 - shutter, u0 + width):
+                panel = self._on_facade(w, u, u + shutter, base, base + height, PROUD_FRAME)
+                self.add(panel, out, _rgb(win.properties.shutter_color), g)
+
+    def hosted(self, w: Wall) -> list[Door | Window]:
+        return [
+            e
+            for e in self.model.elements
+            if isinstance(e, Door | Window)
+            and any(
+                r.kind == RelationshipKind.HOSTED_BY and r.target_id == w.id
+                for r in e.relationships
+            )
+        ]
 
     def door(self, door: Door) -> None:
         w = self.host(door)
@@ -363,13 +435,16 @@ class _Builder:
         top = self.level_z(s.level_id) + s.position.z
         c = self.color(s.material_id)
         self.prism(pts, top, top - s.dimensions.thickness, c, c)
+        base = s.properties.base
+        if base is not None:
+            skin = self.color(base.material_id, base.color)
+            self.prism(pts, top - s.dimensions.thickness, top - base.height, skin, skin)
 
     # -- roofs --
 
-    def enclosure(self, roof: Roof) -> tuple[RGB, float] | None:
-        """Colour and thickness of the end walls a roof implies (gable triangles, shed ends,
-        parapets): the first supporting exterior wall by id, or the gable cladding."""
-        walls = sorted(
+    def bearers(self, roof: Roof) -> list[Wall]:
+        """The exterior walls that support the roof, by id."""
+        return sorted(
             (
                 w
                 for w in self.walls.values()
@@ -381,6 +456,11 @@ class _Builder:
             ),
             key=lambda w: str(w.id),
         )
+
+    def enclosure(self, roof: Roof) -> tuple[RGB, float] | None:
+        """Colour and thickness of the end walls a roof implies (gable triangles, shed ends,
+        parapets): the first supporting exterior wall by id, or the gable cladding."""
+        walls = self.bearers(roof)
         gable = roof.properties.gable_material_id
         if walls:
             color = self.color(gable) if gable else self.wall_outer(walls[0])
@@ -410,6 +490,27 @@ class _Builder:
             self.shed(roof, (x0, y0, x1, y1), z_eaves, t, slope, cover, trim, enclosure)
         else:
             self.pitched(roof, (x0, y0, x1, y1), z_eaves, t, slope, cover, trim, enclosure)
+        self.cheeks(roof, (x0, y0, x1, y1), z_eaves, t, slope)
+
+    def cheeks(
+        self, roof: Roof, box: tuple[float, float, float, float], z: float, t: float, slope: float
+    ) -> None:
+        """A dormer's side walls (1.7.0, web `dormerCheeks`), in its front wall's finish."""
+        c, walls = roof.properties.cheeks, self.bearers(roof)
+        if c is None or not walls:
+            return
+        over = roof.dimensions.overhang
+        x0, y0, x1, y1 = box[0] + over, box[1] + over, box[2] - over, box[3] - over
+        top = z + over * slope - t
+        color = self.wall_outer(walls[0])
+        along_y = c.front in ("N", "S")
+        front, into = {"S": (y0, 1.0), "N": (y1, -1.0), "W": (x0, 1.0), "E": (x1, -1.0)}[c.front]
+        for side, sign in ((x0, -1.0), (x1, 1.0)) if along_y else ((y0, -1.0), (y1, 1.0)):
+            tri = [(front, top), (front, top - c.height), (front + into * c.depth, top)]
+            if along_y:
+                self.add([(side, d, h) for d, h in tri], (sign, 0.0, 0.0), color)
+            else:
+                self.add([(d, side, h) for d, h in tri], (0.0, sign, 0.0), color)
 
     def parapet(
         self,
@@ -454,6 +555,15 @@ class _Builder:
             length, depth = y1 - y0, x1 - x0
             place = _frame((x1, y0), (0.0, 1.0), (-1.0, 0.0), z_eaves)
         pt, dr = place
+
+        def local(x: float, y: float) -> tuple[float, float]:
+            return (x - x0, y - y0) if along_x else (y - y0, x1 - x)
+
+        px, py = roof.position.x, roof.position.y
+        notches: list[tuple[float, float, float, float]] = []
+        for n in p.notches:
+            (ua, va), (ub, vb) = local(px + n.x0, py + n.y0), local(px + n.x1, py + n.y1)
+            notches.append((min(ua, ub), min(va, vb), max(ua, ub), max(va, vb)))
         h = depth / 2 * slope
         hip = p.roof_type == RoofType.HIP
         end = p.gable_end if hip else None
@@ -473,7 +583,9 @@ class _Builder:
         if hip and cut != "start":
             faces.append(([c[3], c[0], r0], (-1.0, 0.0, 1.0)))
         for poly, hint in faces:
-            self.add([pt(v) for v in poly], dr(hint), cover)
+            plane = self.next_group()  # one outline however many pieces the notches leave
+            for part in _open_polygon(poly, notches):
+                self.add([pt(v) for v in part], dr(hint), cover, plane)
         if cut == "end":
             self.add([pt(v) for v in (c[1], c[2], r1)], dr((1.0, 0.0, 0.0)), trim)
         if cut == "start":
@@ -491,16 +603,33 @@ class _Builder:
             edges += [(c[3], r0, (-1.0, 0.0, 0.0)), (r0, c[0], (-1.0, 0.0, 0.0))]
         else:
             edges.append((c[3], c[0], (-1.0, 0.0, 0.0)))
-        for a, b, hint in edges:
-            band = [a, b, (b[0], b[1], b[2] - t), (a[0], a[1], a[2] - t)]
-            self.add([pt(v) for v in band], dr(hint), trim)
+        for edge_a, edge_b, hint in edges:
+            for a, b in _open_edge(edge_a, edge_b, notches):
+                band = [a, b, (b[0], b[1], b[2] - t), (a[0], a[1], a[2] - t)]
+                self.add([pt(v) for v in band], dr(hint), trim)
         if not hip and enclosure is not None:  # gable-end infill (web `gableEnds`)
             o = min(roof.dimensions.overhang, depth / 2 - 0.01, length / 2 - 0.01)
             z_base, apex = o * slope - t, h - t
             if apex - z_base >= 0.05:
                 for x, sign in ((o, -1.0), (length - o, 1.0)):
-                    tri = [(x, o, z_base), (x, depth - o, z_base), (x, depth / 2, apex)]
-                    self.add([pt(v) for v in tri], dr((sign, 0.0, 0.0)), enclosure[0])
+                    # Walls of the gable end that rise above the eaves (low eaves, 1.7.0): the
+                    # infill starts at their tops.
+                    high: list[tuple[float, float, float]] = []
+                    for w in self.bearers(roof):
+                        f = wall_frame(w)
+                        (ua, va), (ub, vb) = local(*f.at(0, f.v0)), local(*f.at(f.length, f.v0))
+                        top = self.level_z(w.level_id) + w.position.z + w.dimensions.height
+                        if max(abs(ua - x), abs(ub - x)) < 0.05 and top - z_eaves > z_base + 0.01:
+                            high.append((min(va, vb), max(va, vb), top - z_eaves))
+                    infill = self.next_group()
+                    stops = sorted({o, depth / 2, depth - o, *(v for a in high for v in a[:2])})
+                    for va, vb in pairwise(stops):
+                        mid = (va + vb) / 2
+                        base = max([z_base, *(z for a, b, z in high if a < mid < b)])
+                        up_a = min(va, depth - va) * slope - t
+                        up_b = min(vb, depth - vb) * slope - t
+                        quad = [(x, va, base), (x, vb, base), (x, vb, up_b), (x, va, up_a)]
+                        self.add([pt(v) for v in quad], dr((sign, 0.0, 0.0)), enclosure[0], infill)
 
     def shed(
         self,
@@ -652,26 +781,97 @@ class _Builder:
                 two_sided=True,
             )
 
+    def element(self, el: Element) -> list[Face]:
+        """Add one element's faces and return them (none for an element inside the house)."""
+        start = len(self.faces)
+        if isinstance(el, Wall):
+            if el.properties.wall_kind == WallKind.EXTERIOR:
+                self.wall(el)
+        elif isinstance(el, Window):
+            self.window(el)
+        elif isinstance(el, Door):
+            self.door(el)
+        elif isinstance(el, Slab):
+            self.slab(el)
+        elif isinstance(el, Roof):
+            self.roof(el)
+        elif isinstance(el, Column):
+            self.column(el)
+        elif isinstance(el, Chimney):
+            self.chimney(el)
+        elif isinstance(el, Railing):
+            self.railing(el)
+        elif isinstance(el, Stair) and el.properties.outside:
+            self.outside_stair(el)
+        return self.faces[start:]
+
     def build(self) -> list[Face]:
         for el in self.model.elements:
-            if isinstance(el, Wall):
-                if el.properties.wall_kind == WallKind.EXTERIOR:
-                    self.wall(el)
-            elif isinstance(el, Window):
-                self.window(el)
-            elif isinstance(el, Door):
-                self.door(el)
-            elif isinstance(el, Slab):
-                self.slab(el)
-            elif isinstance(el, Roof):
-                self.roof(el)
-            elif isinstance(el, Column):
-                self.column(el)
-            elif isinstance(el, Chimney):
-                self.chimney(el)
-            elif isinstance(el, Railing):
-                self.railing(el)
+            self.element(el)
         return self.faces
+
+
+def _clip(poly: Sequence[Vec], axis: int, at: float, keep_above: bool) -> list[Vec]:
+    """The part of a convex planar polygon on one side of the plane `axis` = `at`."""
+    out: list[Vec] = []
+    s = 1.0 if keep_above else -1.0
+    for a, b in zip(poly, [*poly[1:], *poly[:1]], strict=True):
+        da, db = s * (a[axis] - at), s * (b[axis] - at)
+        if da >= 0:
+            out.append(a)
+        if (da > 0 > db) or (da < 0 < db):
+            f = da / (da - db)
+            out.append(
+                (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
+            )
+    return out
+
+
+def _open_polygon(
+    poly: Sequence[Vec], notches: Sequence[tuple[float, float, float, float]]
+) -> list[list[Vec]]:
+    """A convex roof plane without its notches (u0, v0, u1, v1 in plan), as convex pieces."""
+    if not notches:
+        return [list(poly)]
+    out: list[list[Vec]] = []
+    lo, hi = min(p[0] for p in poly), max(p[0] for p in poly)
+    inside = {u for n in notches for u in (n[0], n[2]) if lo < u < hi}
+    for ua, ub in pairwise([lo, *sorted(inside), hi]):
+        if ub - ua < 1e-6:
+            continue
+        strip = _clip(_clip(poly, 0, ua, True), 0, ub, False)
+        mid = (ua + ub) / 2
+        low = -math.inf
+        for va, vb in sorted((n[1], n[3]) for n in notches if n[0] < mid < n[2]):
+            if va > low and strip:
+                out.append(_clip(_clip(strip, 1, low, True), 1, va, False))
+            low = max(low, vb)
+        out.append(_clip(strip, 1, low, True) if low > -math.inf else strip)
+    return [p for p in out if len(p) >= 3]
+
+
+def _open_edge(
+    a: Vec, b: Vec, notches: Sequence[tuple[float, float, float, float]]
+) -> list[tuple[Vec, Vec]]:
+    """The parts of a roof edge no notch interrupts."""
+    cuts = {0.0, 1.0}
+    for n in notches:
+        for axis, at in ((0, n[0]), (0, n[2]), (1, n[1]), (1, n[3])):
+            if abs(b[axis] - a[axis]) > 1e-9:
+                cuts.add(min(1.0, max(0.0, (at - a[axis]) / (b[axis] - a[axis]))))
+
+    def on(f: float) -> Vec:
+        return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
+
+    out = []
+    for f, g in pairwise(sorted(cuts)):
+        m = on((f + g) / 2)
+        e = 1e-6
+        if g - f > 1e-9 and not any(
+            n[0] - e < m[0] < n[2] + e and n[1] - e < m[1] < n[3] + e for n in notches
+        ):
+            out.append((on(f), on(g)))
+    return out
 
 
 def _frame(
@@ -695,6 +895,15 @@ def _frame(
 def model_faces(model: BuildingModel, colors: Mapping[str, str]) -> list[Face]:
     """The model's exterior as flat-coloured faces in absolute model coordinates."""
     return _Builder(model, colors).build()
+
+
+def element_faces(
+    model: BuildingModel, colors: Mapping[str, str]
+) -> list[tuple[Element, list[Face]]]:
+    """`model_faces` per element, for measuring what a view shows (the picture shape score)."""
+    builder = _Builder(model, colors)
+    pairs = [(el, builder.element(el)) for el in model.elements]
+    return [(el, faces) for el, faces in pairs if faces]
 
 
 # --- rasterising ------------------------------------------------------------------------------

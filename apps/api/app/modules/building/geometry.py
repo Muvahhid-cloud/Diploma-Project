@@ -10,13 +10,13 @@ OVERLAP_AREA_TOLERANCE are contact, not overlap.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from shapely import LineString
 from shapely.geometry.base import BaseGeometry
 
-from app.modules.building.elements import Railing, Roof, Stair, Wall
+from app.modules.building.elements import Railing, Roof, Slab, Stair, Wall
 from app.modules.building.enums import RoofType, StairType, WallAlignment
 from app.modules.building.primitives import EPS, Rotation, Vec2, Vec3
 
@@ -330,3 +330,56 @@ def railing_line(railing: Railing) -> tuple[Point, Point]:
     start = (railing.position.x, railing.position.y)
     length = railing.dimensions.length
     return start, (start[0] + length * c, start[1] + length * s)
+
+
+@dataclass(frozen=True)
+class GableEnd:
+    """One end of a gable roof seen from outside: its left corner on the outline, the direction
+    along it (as an exterior wall runs, outside on its right) and its length."""
+
+    corner: Point
+    direction: Point
+    length: float
+    slope: float
+    thickness: float
+    overhang: float
+
+    def headroom(self, u: float) -> float:
+        """The roof's underside at offset `u`, above the roof's `position.z`."""
+        return min(u, self.length - u) * self.slope - self.thickness
+
+
+def gable_end(roof: Roof, end: str) -> GableEnd | None:
+    """The end `end` (N/S/E/W) of a gable roof; None where the roof has no gable."""
+    p = roof.properties
+    if p.roof_type != RoofType.GABLE or (end in ("E", "W")) != (p.ridge_axis == "x"):
+        return None
+    pts = to_absolute(p.outline, roof.position, roof.rotation)
+    x0, x1 = min(q[0] for q in pts), max(q[0] for q in pts)
+    y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
+    corner, direction = {
+        "S": ((x0, y0), (1.0, 0.0)),
+        "E": ((x1, y0), (0.0, 1.0)),
+        "N": ((x1, y1), (-1.0, 0.0)),
+        "W": ((x0, y1), (0.0, -1.0)),
+    }[end]
+    return GableEnd(
+        corner,
+        direction,
+        x1 - x0 if direction[0] else y1 - y0,
+        math.tan(math.radians(p.pitch_deg)),
+        roof.dimensions.thickness,
+        roof.dimensions.overhang,
+    )
+
+
+def ground_depth(elements: Iterable[object]) -> float:
+    """How far the ground lies below the ground storey's floor (0 for a house on the ground)."""
+    return max(
+        (
+            e.properties.base.height
+            for e in elements
+            if isinstance(e, Slab) and e.properties.base is not None
+        ),
+        default=0.0,
+    )

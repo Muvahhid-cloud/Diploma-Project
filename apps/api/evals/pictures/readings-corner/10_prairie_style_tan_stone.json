@@ -1,0 +1,678 @@
+{
+ "ai_model": "openai/gpt-6-luna",
+ "reading": {
+  "sheet": {
+   "is_architectural": true,
+   "views": [
+    {
+     "ref": "V1",
+     "kind": "render",
+     "title": "FRONT VIEW",
+     "box": {
+      "x0": 0.0,
+      "y0": 0.0,
+      "x1": 0.334,
+      "y1": 0.5
+     },
+     "summary": "Street-facing view of the two-storey house and its attached garage.",
+     "storey_index": null,
+     "main_building": true
+    },
+    {
+     "ref": "V2",
+     "kind": "render",
+     "title": "REAR VIEW",
+     "box": {
+      "x0": 0.337,
+      "y0": 0.0,
+      "x1": 0.669,
+      "y1": 0.5
+     },
+     "summary": "Garden-facing view showing the rear windows and covered terrace.",
+     "storey_index": null,
+     "main_building": true
+    },
+    {
+     "ref": "V3",
+     "kind": "render",
+     "title": "LEFT VIEW",
+     "box": {
+      "x0": 0.673,
+      "y0": 0.0,
+      "x1": 1.0,
+      "y1": 0.5
+     },
+     "summary": "Left-side view showing the two-storey main block and a lower projecting section.",
+     "storey_index": null,
+     "main_building": true
+    },
+    {
+     "ref": "V4",
+     "kind": "render",
+     "title": "RIGHT VIEW",
+     "box": {
+      "x0": 0.0,
+      "y0": 0.504,
+      "x1": 0.334,
+      "y1": 1.0
+     },
+     "summary": "Right-side view showing the side entrance and lower stone-clad wall.",
+     "storey_index": null,
+     "main_building": true
+    },
+    {
+     "ref": "V5",
+     "kind": "roof_plan",
+     "title": "TOP VIEW (AERIAL)",
+     "box": {
+      "x0": 0.337,
+      "y0": 0.504,
+      "x1": 0.669,
+      "y1": 1.0
+     },
+     "summary": "Aerial view of the intersecting hipped roof planes and attached garage roof.",
+     "storey_index": null,
+     "main_building": true
+    },
+    {
+     "ref": "V6",
+     "kind": "render",
+     "title": "PERSPECTIVE VIEW",
+     "box": {
+      "x0": 0.673,
+      "y0": 0.504,
+      "x1": 1.0,
+      "y1": 1.0
+     },
+     "summary": "Oblique front view showing the porch, stone accents, upper storey and garage.",
+     "storey_index": null,
+     "main_building": true
+    }
+   ],
+   "building": {
+    "storeys": 2,
+    "floor_to_floor_m": null,
+    "ceiling_height_m": null,
+    "roof_type": "hip",
+    "roof_pitch_deg": null,
+    "garage": true,
+    "facade_materials": [
+     "horizontal siding",
+     "stone veneer"
+    ],
+    "roof_material": null,
+    "facts": [
+     "The house has an attached single-storey garage on the right side of the front elevation.",
+     "The exterior combines horizontal siding with stone veneer at the lower walls and porch.",
+     "The roof is a complex arrangement of intersecting hipped sections."
+    ],
+    "plan_front_side": null,
+    "facade_material": "timber",
+    "facade_color": "#91816f",
+    "roof_color": "#786c61",
+    "window_frame_color": "#30332f",
+    "architectural_style": "contemporary",
+    "estimated_width_m": 17.0,
+    "estimated_depth_m": 10.0,
+    "estimated_bedrooms": 4,
+    "composition": null,
+    "porch": {
+     "width_m": 5.0,
+     "depth_m": 1.6,
+     "roof": "shed",
+     "pitch_deg": null,
+     "covering": "tiles_brown",
+     "posts": "stone"
+    },
+    "garage_integrated": false,
+    "balconies": [],
+    "shell": {
+     "volumes": [
+      {
+       "key": "main",
+       "x_m": 0.0,
+       "y_m": 0.0,
+       "width_m": 12.0,
+       "depth_m": 10.0,
+       "storeys": 2,
+       "base_storey": 0,
+       "roof": {
+        "type": "hip",
+        "pitch_deg": 20.0,
+        "ridge": "along_street",
+        "high_side": null,
+        "overhang_m": 0.6,
+        "covering": "tiles_brown"
+       },
+       "garage": false
+      },
+      {
+       "key": "garage",
+       "x_m": 12.0,
+       "y_m": 2.0,
+       "width_m": 5.0,
+       "depth_m": 7.5,
+       "storeys": 1,
+       "base_storey": 0,
+       "roof": {
+        "type": "hip",
+        "pitch_deg": 16.0,
+        "ridge": "along_street",
+        "high_side": null,
+        "overhang_m": 0.4,
+        "covering": "tiles_brown"
+       },
+       "garage": true
+      }
+     ],
+     "bands": [
+      {
+       "volume": "main",
+       "facades": [
+        "front",
+        "rear",
+        "left",
+        "right"
+       ],
+       "storey": 0,
+       "depth_m": 1.5,
+       "pitch_deg": 10.0,
+       "covering": "tiles_brown"
+      }
+     ],
+     "faces": [
+      {
+       "volume": null,
+       "facades": [
+        "front",
+        "rear",
+        "left",
+        "right"
+       ],
+       "storeys": "all",
+       "skin": "timber_cladding",
+       "openings": "punched",
+       "color": "#a99b83"
+      }
+     ],
+     "gables": [],
+     "chimneys": [],
+     "openings": [],
+     "plinth": null,
+     "entrance": "main"
+    },
+    "shell_evidence": [
+     {
+      "part": "/volumes/0",
+      "basis": "estimated",
+      "note": "Main two-storey mass estimated from the rendered elevations."
+     },
+     {
+      "part": "/volumes/0/roof",
+      "basis": "seen",
+      "note": "Intersecting hipped roof planes are visible in the aerial view."
+     },
+     {
+      "part": "/volumes/1",
+      "basis": "estimated",
+      "note": "Attached right-side garage estimated from the front and perspective views."
+     },
+     {
+      "part": "/volumes/1/roof",
+      "basis": "seen",
+      "note": "A separate low hipped roof covers the garage."
+     }
+    ],
+    "shell_dropped": []
+   },
+   "elevations": [
+    {
+     "view": "V1",
+     "facade": "front",
+     "storeys": 2,
+     "openings": [
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.15,
+        "u1": 0.34
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.38,
+        "u1": 0.53
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.59,
+        "u1": 0.72
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.1,
+        "u1": 0.34
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.37,
+        "u1": 0.45
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "door",
+       "span": {
+        "u0": 0.46,
+        "u1": 0.52
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.56,
+        "u1": 0.68
+       }
+      }
+     ],
+     "garage": {
+      "u0": 0.75,
+      "u1": 0.98
+     },
+     "garage_storeys": 1,
+     "width_m": null,
+     "parts": [
+      {
+       "span": {
+        "u0": 0.0,
+        "u1": 0.73
+       },
+       "storeys": 2,
+       "kind": "enclosed",
+       "use": null,
+       "railing": false
+      },
+      {
+       "span": {
+        "u0": 0.73,
+        "u1": 1.0
+       },
+       "storeys": 1,
+       "kind": "enclosed",
+       "use": "storage",
+       "railing": false
+      }
+     ],
+     "canopies": [],
+     "chimneys": []
+    },
+    {
+     "view": "V2",
+     "facade": "rear",
+     "storeys": 2,
+     "openings": [
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.14,
+        "u1": 0.28
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.47,
+        "u1": 0.55
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.68,
+        "u1": 0.82
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.28,
+        "u1": 0.4
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "door",
+       "span": {
+        "u0": 0.48,
+        "u1": 0.62
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.72,
+        "u1": 0.84
+       }
+      }
+     ],
+     "garage": null,
+     "garage_storeys": null,
+     "width_m": null,
+     "parts": [
+      {
+       "span": {
+        "u0": 0.0,
+        "u1": 1.0
+       },
+       "storeys": 2,
+       "kind": "enclosed",
+       "use": null,
+       "railing": false
+      },
+      {
+       "span": {
+        "u0": 0.34,
+        "u1": 0.76
+       },
+       "storeys": 1,
+       "kind": "covered_terrace",
+       "use": null,
+       "railing": false
+      }
+     ],
+     "canopies": [],
+     "chimneys": []
+    },
+    {
+     "view": "V3",
+     "facade": "left",
+     "storeys": 2,
+     "openings": [
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.13,
+        "u1": 0.25
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.57,
+        "u1": 0.7
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.42,
+        "u1": 0.63
+       }
+      }
+     ],
+     "garage": null,
+     "garage_storeys": null,
+     "width_m": null,
+     "parts": [
+      {
+       "span": {
+        "u0": 0.0,
+        "u1": 1.0
+       },
+       "storeys": 2,
+       "kind": "enclosed",
+       "use": null,
+       "railing": false
+      },
+      {
+       "span": {
+        "u0": 0.0,
+        "u1": 0.23
+       },
+       "storeys": 1,
+       "kind": "covered_terrace",
+       "use": null,
+       "railing": false
+      }
+     ],
+     "canopies": [],
+     "chimneys": []
+    },
+    {
+     "view": "V4",
+     "facade": "right",
+     "storeys": 2,
+     "openings": [
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.3,
+        "u1": 0.39
+       }
+      },
+      {
+       "storey": 1,
+       "kind": "window",
+       "span": {
+        "u0": 0.55,
+        "u1": 0.8
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "window",
+       "span": {
+        "u0": 0.38,
+        "u1": 0.57
+       }
+      },
+      {
+       "storey": 0,
+       "kind": "door",
+       "span": {
+        "u0": 0.67,
+        "u1": 0.77
+       }
+      }
+     ],
+     "garage": null,
+     "garage_storeys": null,
+     "width_m": null,
+     "parts": [
+      {
+       "span": {
+        "u0": 0.0,
+        "u1": 1.0
+       },
+       "storeys": 2,
+       "kind": "enclosed",
+       "use": null,
+       "railing": false
+      }
+     ],
+     "canopies": [],
+     "chimneys": []
+    }
+   ],
+   "notes": [
+    "The sheet contains rendered views and an aerial roof view, but no floor plans or written dimensions.",
+    "Shell dimensions and bedroom count are visual estimates; the rear covered terrace is visible in the render."
+   ]
+  },
+  "plans": [],
+  "notes": [
+   "Read 3 times; kept reading 1 (agrees on 8 of 8 facts). Agreed: storeys 2 (3/3), house volumes 1 (3/3), garage yes (3/3), main roof hip (3/3), main ridge - (3/3), roof bands none (3/3), chimney no (3/3), base course no (3/3)."
+  ],
+  "marks": {
+   "views": [],
+   "angled": [
+    {
+     "walls": [
+      {
+       "volume": "main",
+       "facade": "left",
+       "left_x": 0.70308,
+       "left_top_y": 0.71579,
+       "left_bottom_y": 0.83384,
+       "right_x": 0.75017,
+       "right_top_y": 0.63891,
+       "right_bottom_y": 0.74307,
+       "openings": [
+        {
+         "x0": 0.70341,
+         "x1": 0.71388,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.69298,
+         "y1": 0.71133
+        },
+        {
+         "x0": 0.74265,
+         "x1": 0.74821,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.66718,
+         "y1": 0.71381
+        },
+        {
+         "x0": 0.70308,
+         "x1": 0.71322,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.77085,
+         "y1": 0.79317
+        },
+        {
+         "x0": 0.74102,
+         "x1": 0.74723,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.7649,
+         "y1": 0.79118
+        }
+       ]
+      },
+      {
+       "volume": "main",
+       "facade": "front",
+       "left_x": 0.75017,
+       "left_top_y": 0.63891,
+       "left_bottom_y": 0.74307,
+       "right_x": 0.92054,
+       "right_top_y": 0.68157,
+       "right_bottom_y": 0.82541,
+       "openings": [
+        {
+         "x0": 0.77045,
+         "x1": 0.80805,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.66718,
+         "y1": 0.71678
+        },
+        {
+         "x0": 0.83912,
+         "x1": 0.85023,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.67859,
+         "y1": 0.69893
+        },
+        {
+         "x0": 0.85187,
+         "x1": 0.86004,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.68008,
+         "y1": 0.70091
+        },
+        {
+         "x0": 0.86168,
+         "x1": 0.87214,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.68306,
+         "y1": 0.7029
+        },
+        {
+         "x0": 0.88392,
+         "x1": 0.90975,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.69446,
+         "y1": 0.73414
+        },
+        {
+         "x0": 0.89863,
+         "x1": 0.91007,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.77581,
+         "y1": 0.82392
+        },
+        {
+         "x0": 0.77829,
+         "x1": 0.80772,
+         "kind": "window",
+         "volume": null,
+         "y0": 0.76837,
+         "y1": 0.82888
+        },
+        {
+         "x0": 0.84925,
+         "x1": 0.8656,
+         "kind": "entrance",
+         "volume": null,
+         "y0": 0.77283,
+         "y1": 0.84426
+        }
+       ]
+      },
+      {
+       "volume": "garage",
+       "facade": "front",
+       "left_x": 0.92054,
+       "left_top_y": 0.74158,
+       "left_bottom_y": 0.83533,
+       "right_x": 0.97384,
+       "right_top_y": 0.75597,
+       "right_bottom_y": 0.84971,
+       "openings": [
+        {
+         "x0": 0.92152,
+         "x1": 0.96403,
+         "kind": "garage_door",
+         "volume": null,
+         "y0": 0.79565,
+         "y1": 0.84922
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,13 +1,15 @@
 """Shell-first building (spec 1.6.0 `shell`, S1, docs/3d-engine.md §16.27).
 
 The shell's volumes become storey outlines, exterior walls, slabs and one roof per volume;
-roof bands hang on the walls; the inside is one open room per storey with a stair until S3.
+roof bands hang on the walls; the inside here is one open room per storey with a stair (the
+rooms have their own tests: test_interior.py).
 Every reference shell (data/fixtures/shells) builds a valid, reachable, rules-clean model with
 nothing skipped; a shell that cannot be built is refused with the reason."""
 
 import json
 import math
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -16,13 +18,16 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from shapely.geometry import Polygon as ShapelyPolygon
 
-from app.modules.building.elements import Door, Roof, Room, Stair, Wall
+from app.modules.building.elements import Door, Roof, Room, Stair, Wall, Window
 from app.modules.building.enums import DoorKind, RelationshipKind, RoofType, RoomType, WallKind
-from app.modules.building.geometry import roof_underside, to_absolute
+from app.modules.building.geometry import gable_end, roof_underside, to_absolute
 from app.modules.building.issues import Issue
 from app.modules.building.model import BuildingModel
+from app.modules.building.operations import MoveOpening, OperationRejected
+from app.modules.building.operations.apply import apply_operation
 from app.modules.building.specification import BuildingSpecification
 from app.modules.building.validation import errors, validate_model
+from app.modules.layout import shell
 from app.modules.layout.engine import LayoutError, LayoutResult, generate_layout
 from app.modules.rules.model_checks import check_model
 from app.modules.rules.spec_checks import check_spec
@@ -33,6 +38,14 @@ PROFILE = rules_profile(DATA, "generic-residential@1")
 MATERIALS = material_ids(DATA)
 SHELLS = sorted((DATA / "fixtures/shells").glob("*.spec.json"))
 NS = uuid.UUID(int=7)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def open_floors() -> Iterator[None]:
+    """These tests are about the outside: built without planning the rooms."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(shell, "_with_rooms", shell._assemble)
+        yield
 
 
 def _raw(name: str) -> dict[str, Any]:
@@ -84,7 +97,7 @@ def test_reference_shells_build_valid_reachable_clean_models(path: Path) -> None
     assert check_model(result.model, PROFILE) == []
     # Every reference shell is built exactly as asked: nothing skipped or changed.
     assert result.warnings == []
-    assert result.notes[0].startswith("Built shell-first (shell@1)")
+    assert result.notes[0].startswith("Built shell-first (shell@7)")
     assert len(result.model.levels) == spec.targets.storeys
 
 
@@ -474,6 +487,14 @@ def test_random_shells_build_valid_models_or_say_why(rng: Any) -> None:
     raw["shell"] = {"volumes": volumes}
     if total > 1 and rng.random() < 0.5:
         raw["shell"]["bands"] = [{"volume": "main", "storey": 0}]
+    if rng.random() < 0.5:  # low eaves with dormers of both kinds, where they fit
+        volumes[0]["roof"] |= {"eaves_m": round(rng.uniform(0, 1.5), 2),
+                               "pitch_deg": rng.randint(25, 50)}  # fmt: skip
+    raw["shell"]["gables"] = [
+        {"volume": "main", "facade": rng.choice(["front", "rear", "left", "right"]),
+         "type": rng.choice(["gable", "shed"]), "center": round(rng.random(), 2),
+         "width_m": round(rng.uniform(1.5, 6), 2)} for _ in range(rng.choice([0, 1, 2]))
+    ]  # fmt: skip
     if any(v.get("garage") for v in volumes):
         raw["features"] = {"garage": {"cars": 1}}
     try:
@@ -625,3 +646,278 @@ def test_a_listed_opening_that_cannot_be_placed_is_reported() -> None:
         + ("/shell/openings/1" in skipped)
         == 2
     )
+
+
+# --- low eaves, dormers and open gables (spec / BuildingModel 1.7.0) -------------------------
+
+
+def test_low_eaves_put_the_top_storey_partly_inside_the_roof() -> None:
+    model = _build(_raw("08")).model
+    main = _by_key(model, "roof:shell:main")
+    upper = [w for w in _supports(model, main) if w.semantic_key.startswith("wall:shell:L1")]
+    front = [w for w in upper if ":south" in w.semantic_key]
+    assert front and all(w.dimensions.height == 0.4 for w in front)
+    # The roof bears on the low walls: its underside is 0.4 m above the floor at their face.
+    assert roof_underside(main, (1.0, -0.15)) == pytest.approx(0.4, abs=0.002)
+    # A gable end is high where the roof leaves room, so it can have windows.
+    gable_end = [w for w in upper if ":west" in w.semantic_key]
+    high = [w for w in gable_end if w.dimensions.height > 2]
+    assert len(high) == 1 and {w.dimensions.height for w in gable_end} == {0.4, 2.8}
+    assert _hosted(model, "window", high[0].semantic_key)
+
+
+def test_dormers_stand_in_openings_of_the_main_roof() -> None:
+    model = _build(_raw("08")).model
+    main = _by_key(model, "roof:shell:main")
+    assert len(main.properties.notches) == 4
+    gable, shed = (_by_key(model, f"roof:gable:main:south{n}") for n in ("", ":2"))
+    assert (gable.properties.roof_type, shed.properties.roof_type) == (
+        RoofType.GABLE,
+        RoofType.SHED,
+    )
+    assert shed.properties.high_side == "N"  # rises from the street toward the ridge
+    for dormer in (gable, shed):
+        walls = _supports(model, dormer)
+        assert {w.dimensions.height for w in walls} == {2.8}
+        assert dormer.properties.cheeks.front == "S"
+        assert dormer.properties.cheeks.height == pytest.approx(2.4)
+        # Its side walls end where the main roof reaches its eaves.
+        back = -0.15 + dormer.properties.cheeks.depth
+        assert roof_underside(main, (walls[0].position.x, back)) == pytest.approx(2.8, abs=0.01)
+    # The lean-to meets the main slope at its high edge and stays below the ridge.
+    x, y = _outline(shed).centroid.x, _outline(shed).bounds[3]
+    assert roof_underside(shed, (x, y)) == pytest.approx(roof_underside(main, (x, y)), abs=0.03)
+    # The part of the main roof below the dormers stays: the opening starts at the facade.
+    y0 = main.position.y + min(n.y0 for n in main.properties.notches)
+    assert y0 == pytest.approx(-0.15, abs=0.001)
+
+
+def test_a_full_height_gable_interrupts_the_eaves() -> None:
+    model = _build(_raw("07")).model
+    main = _by_key(model, "roof:shell:main")
+    front = _by_key(model, "roof:gable:main:south")
+    assert front.properties.cheeks is None
+    notch = min(main.properties.notches, key=lambda n: n.y0)
+    assert notch.y0 == 0  # from the eaves' edge
+    walls = _supports(model, front)
+    assert main.position.x + notch.x0 == pytest.approx(min(w.position.x for w in walls))
+
+
+def test_the_stair_arrives_where_a_person_can_stand() -> None:
+    for name in ("08", "09"):
+        model = _build(_raw(name)).model
+        main = _by_key(model, "roof:shell:main")
+        void = _by_key(model, "slab:L1")
+        for hole in void.properties.holes:
+            for p in hole:
+                at = (void.position.x + p.x, void.position.y + p.y)
+                assert roof_underside(main, at) >= PROFILE.stairs.min_headroom_m - 0.02
+
+
+def test_low_eaves_that_cannot_be_built_become_full_walls_with_the_reason() -> None:
+    for change, why in (
+        ({"type": "flat", "pitch_deg": None}, "its roof is flat"),
+        ({"pitch_deg": 12}, None),
+    ):
+        raw = _raw("08")
+        raw["shell"]["volumes"][0]["roof"].update(change)
+        result = _build(raw)
+        assert errors(validate_model(result.model, material_ids=MATERIALS)) == []
+        if why:
+            assert any(why in w.message for w in result.warnings)
+    raw = _raw("08")
+    raw["shell"]["volumes"][0] |= {"width_m": 8, "depth_m": 4.5}
+    raw["shell"]["volumes"][0]["roof"]["pitch_deg"] = 30
+    raw["shell"]["gables"] = []
+    result = _build(raw)  # no place for the stair under the slopes
+    assert {w.dimensions.height for w in result.model.elements if isinstance(w, Wall)} == {2.8}
+    assert any("low eaves of main were not built" in w.message for w in result.warnings)
+
+
+def test_a_lean_to_dormer_without_low_eaves_is_reported() -> None:
+    raw = _raw("07")
+    raw["shell"]["gables"][0]["type"] = "shed"
+    result = _build(raw)
+    assert [w.path for w in result.warnings] == ["/shell/gables/0"]
+    assert "needs low eaves" in result.warnings[0].message
+
+
+def test_notches_belong_to_pitched_roofs_and_stay_inside_them() -> None:
+    model = _build(_raw("08")).model
+    main = _by_key(model, "roof:shell:main")
+    bad = main.model_copy(
+        update={
+            "properties": main.properties.model_copy(
+                update={"notches": [main.properties.notches[0].model_copy(update={"x1": 99.0})]}
+            )
+        }
+    )
+    broken = model.model_copy(
+        update={"elements": [bad if e.id == main.id else e for e in model.elements]}
+    )
+    assert "ROOF_GEOMETRY_INVALID" in _codes(broken)
+
+
+# --- a garage that reaches under the house (shell@3) ---
+
+
+def _garage_under(x: float, y: float, width: float, depth: float, roof: str) -> dict[str, Any]:
+    raw = _raw("01")
+    flat = roof == "flat"
+    raw["shell"] = {
+        "volumes": [
+            {"key": "main", "x_m": 0, "y_m": 0, "width_m": 11, "depth_m": 10, "storeys": 2,
+             "roof": {"type": "hip", "pitch_deg": 25}},
+            {"key": "garage", "x_m": x, "y_m": y, "width_m": width, "depth_m": depth,
+             "garage": True, "roof": {"type": roof, "pitch_deg": None if flat else 24}},
+        ],
+        "openings": [
+            {"volume": "garage", "facade": "front", "center": 0.5, "width_m": 4.0,
+             "kind": "garage_door"},
+        ],
+    }  # fmt: skip
+    return raw
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "width", "depth", "roof"),
+    [
+        (7, -1.2, 6.5, 7.5, "hip"),  # partly under the house, forward of it: one roof plane
+        (7, -1.2, 6.5, 7.5, "gable"),
+        (7, 0, 6.5, 6, "hip"),  # flush with the front
+        (6, 0, 5, 6, "gable"),  # all under the upper storey: no roof of its own
+        (7, -1.2, 6.5, 7.5, "flat"),
+        (-2.5, -1.2, 6.5, 7.5, "hip"),  # on the left
+    ],
+)
+def test_a_garage_reaches_under_the_house(
+    x: float, y: float, width: float, depth: float, roof: str
+) -> None:
+    result = _build(_garage_under(x, y, width, depth, roof))
+    model = result.model
+    assert not any("beside the house" in w.message for w in result.warnings)
+    assert errors(validate_model(model, material_ids=MATERIALS)) == []
+    rooms = {r.semantic_key: r for r in model.elements if isinstance(r, Room)}
+    assert rooms["room:shell:garage"].dimensions.area == pytest.approx(width * depth, abs=0.1)
+    doors = [
+        d for d in model.elements if isinstance(d, Door) and d.properties.door_kind == "garage"
+    ]
+    assert [d.dimensions.width for d in doors] == [4.0]  # across the line of the wall above
+    inner = [w for w in model.elements if w.semantic_key.startswith("wall:shell:L0:garage:house")]
+    assert inner and all(w.properties.wall_kind == WallKind.INTERIOR for w in inner)  # type: ignore[union-attr]
+    own = [r for r in _roofs(model) if r.semantic_key.startswith("roof:shell:garage")]
+    if x >= 0 and x + width <= 11:
+        assert own == []
+    else:
+        assert own
+        eaves = {round(r.position.z, 3) for r in own}
+        assert len(eaves) == 1  # its pieces lie in one plane
+
+
+def test_a_tall_garage_is_built_beside_the_house_and_says_so() -> None:
+    raw = _garage_under(7, 0, 6.5, 6, "hip")
+    raw["shell"]["volumes"][1]["storeys"] = 2
+    raw["shell"]["openings"] = []
+    result = _build(raw)
+    assert any("garage was built beside the house" in w.message for w in result.warnings)
+    assert errors(validate_model(result.model, material_ids=MATERIALS)) == []
+
+
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    x=st.integers(3, 11),
+    y=st.sampled_from([-2.0, -1.2, 0.0, 1.0, 3.0]),
+    width=st.integers(3, 7),
+    depth=st.integers(5, 8),
+    roof=st.sampled_from(["hip", "gable", "flat", "shed"]),
+)
+def test_a_garage_anywhere_at_the_house_is_valid_or_refused(
+    x: int, y: float, width: int, depth: int, roof: str
+) -> None:
+    try:
+        result = _build(_garage_under(x, y, width, depth, roof))
+    except LayoutError as exc:
+        assert exc.issues  # says why
+        return
+    assert errors(validate_model(result.model, material_ids=MATERIALS)) == []
+
+
+def test_shown_shutters_are_built_in_their_colour() -> None:
+    raw = _raw("01")
+    volume = raw["shell"]["volumes"][0]["key"]
+    shown = {"volume": volume, "facade": "rear", "storey": 0, "width_m": 1.2, "height_m": 1.4}
+    raw["shell"]["openings"] = [
+        {**shown, "center": 0.3, "shutters": "#223344"},
+        {**shown, "center": 0.7},
+    ]
+    model = _build(raw).model
+    windows = [e for e in model.elements if isinstance(e, Window) and ":listed:" in e.semantic_key]
+    assert sorted(w.properties.shutter_color or "" for w in windows) == ["", "#223344"]
+
+
+def _gabled(sill: float, width: float = 1.0) -> dict[str, Any]:
+    """The first reference shell with one window shown high on a gable end of its main volume."""
+    raw = _raw("01")
+    main = raw["shell"]["volumes"][0]
+    main["roof"] = {"type": "gable", "ridge": "along_street", "pitch_deg": 40}
+    raw["shell"]["gables"], raw["shell"]["chimneys"] = [], []
+    raw["shell"]["openings"] = [
+        {
+            "volume": main["key"],
+            "facade": "left",
+            "storey": main["storeys"] - 1,
+            "center": 0.5,
+            "width_m": width,
+            "height_m": 1.2,
+            "sill_m": sill,
+        }
+    ]
+    return raw
+
+
+def _shown(model: BuildingModel) -> list[Window]:
+    return [e for e in model.elements if isinstance(e, Window) and ":listed:" in e.semantic_key]
+
+
+def test_a_window_above_the_walls_is_built_in_the_gable() -> None:
+    model = _build(_gabled(3.0)).model
+    (win,) = _shown(model)
+    roof = next(e for e in _roofs(model) if e.id == win.relationships[0].target_id)
+    end = gable_end(roof, "W")
+    assert end is not None and win.properties.gable_end == "W"
+    # In the middle, at the height shown, under both slopes.
+    assert win.position.x + win.dimensions.width / 2 == pytest.approx(end.length / 2, abs=0.05)
+    assert roof.position.z + win.position.z == pytest.approx(3.0, abs=0.05)
+    assert win.dimensions.height == pytest.approx(1.2, abs=0.01)
+    assert not errors(validate_model(model))
+
+
+def test_a_window_too_big_for_the_gable_stays_in_the_wall() -> None:
+    (win,) = _shown(_build(_gabled(6.0)).model)
+    assert win.properties.gable_end is None
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({"x": 0.0}, "reaches through the roof"),
+        ({"z": -1.0}, "starts below the gable"),
+        ({"y": 0.5}, "not placed in the gable's plane"),
+    ],
+)
+def test_a_window_out_of_its_gable_is_an_error(change: dict[str, float], why: str) -> None:
+    model = _build(_gabled(3.0)).model
+    (win,) = _shown(model)
+    moved = win.model_copy(update={"position": win.position.model_copy(update=change)})
+    broken = model.model_copy(
+        update={"elements": [moved if e.id == win.id else e for e in model.elements]}
+    )
+    found = [i for i in errors(validate_model(broken)) if i.constraint == "window.in_gable"]
+    assert len(found) == 1 and why in found[0].message
+
+
+def test_a_window_in_a_gable_cannot_be_moved_like_one_in_a_wall() -> None:
+    model = _build(_gabled(3.0)).model
+    (win,) = _shown(model)
+    with pytest.raises(OperationRejected):
+        apply_operation(model, MoveOpening(opening_id=win.id, offset_m=1.0))

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "GENERATED from Pydantic (schema_version 1.6.0). Do not edit.",
+  "$comment": "GENERATED from Pydantic (schema_version 1.7.0). Do not edit.",
   "$defs": {
     "ArchitecturalStyle": {
       "enum": [
@@ -958,6 +958,36 @@
       "title": "DoorTypeParams",
       "type": "object"
     },
+    "DormerCheeks": {
+      "additionalProperties": false,
+      "description": "The side walls of a dormer (1.7.0), derived like gable triangles: from the eaves of the\ndormer's roof down `height` at its front wall, running back `depth` to where the main roof\nreaches those eaves. `front` is the side the dormer faces.",
+      "properties": {
+        "front": {
+          "enum": [
+            "N",
+            "S",
+            "E",
+            "W"
+          ],
+          "type": "string"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "depth": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "front",
+        "height",
+        "depth"
+      ],
+      "title": "DormerCheeks",
+      "type": "object"
+    },
     "EffectiveColor": {
       "additionalProperties": false,
       "properties": {
@@ -1734,6 +1764,32 @@
       "title": "RoofDimensions",
       "type": "object"
     },
+    "RoofNotch": {
+      "additionalProperties": false,
+      "description": "A rectangle of a pitched roof that is left open (1.7.0), in the outline's local\ncoordinates: a gable or dormer rises through the roof there.",
+      "properties": {
+        "x0": {
+          "type": "number"
+        },
+        "y0": {
+          "type": "number"
+        },
+        "x1": {
+          "type": "number"
+        },
+        "y1": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ],
+      "title": "RoofNotch",
+      "type": "object"
+    },
     "RoofProperties": {
       "additionalProperties": false,
       "properties": {
@@ -1834,6 +1890,24 @@
             }
           ],
           "default": null
+        },
+        "notches": {
+          "items": {
+            "$ref": "#/$defs/RoofNotch"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "cheeks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DormerCheeks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1846,7 +1920,9 @@
         "fascia_material_id",
         "gable_material_id",
         "role",
-        "gable_end"
+        "gable_end",
+        "notches",
+        "cheeks"
       ],
       "title": "RoofProperties",
       "type": "object"
@@ -2293,6 +2369,40 @@
       "title": "Slab",
       "type": "object"
     },
+    "SlabBase": {
+      "additionalProperties": false,
+      "description": "What a ground slab stands on where the ground is lower than the floor (1.7.0): a closed\nbase from under the slab down to the ground, `height` below the slab's top.",
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-f]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "height",
+        "material_id",
+        "color"
+      ],
+      "title": "SlabBase",
+      "type": "object"
+    },
     "SlabDimensions": {
       "additionalProperties": false,
       "properties": {
@@ -2344,12 +2454,24 @@
             "type": "array"
           },
           "type": "array"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SlabBase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "slab_kind",
         "outline",
-        "holes"
+        "holes",
+        "base"
       ],
       "title": "SlabProperties",
       "type": "object"
@@ -2544,6 +2666,10 @@
         "to_level_id": {
           "format": "uuid",
           "type": "string"
+        },
+        "outside": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -2552,7 +2678,8 @@
         "riser_height",
         "tread_depth",
         "from_level_id",
-        "to_level_id"
+        "to_level_id",
+        "outside"
       ],
       "title": "StairProperties",
       "type": "object"
@@ -3004,7 +3131,7 @@
     },
     "Window": {
       "additionalProperties": false,
-      "description": "Window hosted by a wall. position (host-wall-local): x = start offset, z = sill height.",
+      "description": "Window hosted by a wall. position (host-wall-local): x = start offset, z = sill height.\nHosted by a gable roof (`gable_end`): x = start offset from the left end of the gable as\nseen from outside (the outline's corner), z = sill above the roof's `position.z`.",
       "properties": {
         "id": {
           "format": "uuid",
@@ -3220,6 +3347,35 @@
             }
           ],
           "default": null
+        },
+        "shutter_color": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-f]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gable_end": {
+          "anyOf": [
+            {
+              "enum": [
+                "N",
+                "S",
+                "E",
+                "W"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -3227,7 +3383,9 @@
         "frame_material_id",
         "mullions",
         "size_class",
-        "guard"
+        "guard",
+        "shutter_color",
+        "gable_end"
       ],
       "title": "WindowProperties",
       "type": "object"
@@ -3405,7 +3563,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.6.0",
+      "const": "1.7.0",
       "type": "string"
     },
     "id": {

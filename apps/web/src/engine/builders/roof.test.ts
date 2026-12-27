@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { parseBuildingModel } from "../model/parse";
 import { buildScene } from "../scene/build-scene";
-import { generatedModelJson, generatedTModelJson } from "../test-fixtures";
-import { ROOF_TRIM, roofEnclosure } from "./roof";
+import {
+  bySemanticKey,
+  generatedModelJson,
+  generatedShellModelJson,
+  generatedTModelJson,
+} from "../test-fixtures";
+import { openPolygon, ROOF_TRIM, roofEnclosure } from "./roof";
 
 function vertices(geometry: BufferGeometry, group: number): Vector3[] {
   const pos = geometry.getAttribute("position");
@@ -145,5 +150,109 @@ describe("hip roofs with a gable end (1.6.0)", () => {
     // The gable end is closed by a trim triangle.
     const trim = vertices(d.geometry, d.materials.indexOf(ROOF_TRIM));
     expect(trim.some((v) => Math.abs(v.x - maxX) < 1e-6 && v.z > ridgeZ - 1e-3)).toBe(true);
+  });
+});
+
+/** Area of a triangle list seen from above. */
+function planArea(tris: Vector3[]): number {
+  let area = 0;
+  for (let i = 0; i < tris.length; i += 3) {
+    const [a, b, c] = [tris[i], tris[i + 1], tris[i + 2]];
+    area += Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+  }
+  return area;
+}
+
+describe("roofs opened for dormers and low eaves (1.7.0)", () => {
+  const model = generatedShellModelJson();
+  const index = parseBuildingModel(model);
+  const scene = buildScene(index);
+  const roofOf = (key: string) => {
+    const el = bySemanticKey(model, key);
+    if (el.type !== "roof") throw new Error(`${key} is not a roof`);
+    return { roof: el, mesh: scene.byElement.get(el.id)![0] };
+  };
+
+  it("leaves the covering out exactly where the notches are", () => {
+    const { roof, mesh } = roofOf("roof:shell:main");
+    const notches = roof.properties.notches ?? [];
+    expect(notches).toHaveLength(4);
+    const xs = roof.properties.outline.map((p) => p.x);
+    const ys = roof.properties.outline.map((p) => p.y);
+    const whole = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+    const open = notches.reduce((sum, n) => sum + (n.x1 - n.x0) * (n.y1 - n.y0), 0);
+    const covering = vertices(mesh.geometry, mesh.materials.indexOf(roof.material_id!));
+    expect(planArea(covering)).toBeCloseTo(whole - open, 3);
+    for (let i = 0; i < covering.length; i += 3) {
+      const mid = covering[i]
+        .clone()
+        .add(covering[i + 1])
+        .add(covering[i + 2])
+        .divideScalar(3);
+      expect(
+        notches.some((n) => mid.x > n.x0 && mid.x < n.x1 && mid.y > n.y0 && mid.y < n.y1),
+      ).toBe(false);
+    }
+  });
+
+  it("starts the gable infill above the high gable wall, never over its windows", () => {
+    const { roof, mesh } = roofOf("roof:shell:main");
+    const enc = roofEnclosure(roof, index)!;
+    const infill = vertices(mesh.geometry, mesh.materials.indexOf(enc.outer));
+    const walls = model.elements.filter(
+      (e) => e.type === "wall" && e.semantic_key.startsWith("wall:shell:L1:main:west"),
+    );
+    const high = walls.find((w) => w.type === "wall" && w.dimensions.height > 2)!;
+    if (high.type !== "wall") throw new Error("no high gable wall");
+    const top = high.dimensions.height - roof.position.z; // both on the same level
+    const y = [high.position.y, high.position.y - high.dimensions.length].map(
+      (v) => v - roof.position.y,
+    );
+    const [lo, hi] = [Math.min(...y), Math.max(...y)];
+    for (let i = 0; i < infill.length; i += 3) {
+      const mid = infill[i]
+        .clone()
+        .add(infill[i + 1])
+        .add(infill[i + 2])
+        .divideScalar(3);
+      if (mid.y > lo && mid.y < hi) expect(mid.z).toBeGreaterThan(top);
+    }
+    expect(infill.length).toBeGreaterThan(0);
+  });
+
+  it("closes the sides of a dormer down to the main roof", () => {
+    for (const key of ["roof:gable:main:south", "roof:gable:main:south:2"]) {
+      const { roof, mesh } = roofOf(key);
+      const cheeks = roof.properties.cheeks!;
+      const outer = roofEnclosure(roof, index)!.outer;
+      const side = vertices(mesh.geometry, mesh.materials.indexOf(outer));
+      const o = roof.dimensions.overhang;
+      const eaves = o * Math.tan((roof.properties.pitch_deg * Math.PI) / 180);
+      const top = eaves - roof.dimensions.thickness;
+      expect(Math.min(...side.map((v) => v.z))).toBeCloseTo(top - cheeks.height, 5);
+      const low = side.filter((v) => v.z < top - 0.01);
+      expect(low.every((v) => Math.abs(v.y - o) < 1e-6)).toBe(true); // at its front wall
+    }
+  });
+
+  it("returns a plane without notches unchanged", () => {
+    const plane = [new Vector3(0, 0, 0), new Vector3(4, 0, 0), new Vector3(2, 2, 1)];
+    expect(openPolygon(plane, [])).toEqual([plane]);
+  });
+});
+
+describe("exposed wall ends", () => {
+  it("finishes the ends of an exterior wall like its outside face", () => {
+    // The front wall of a dormer stands free of its neighbours: both ends are visible.
+    const model = generatedShellModelJson();
+    const scene = buildScene(parseBuildingModel(model));
+    const wall = bySemanticKey(model, "wall:shell:L1:main:south:4");
+    if (wall.type !== "wall") throw new Error("not a wall");
+    const d = scene.byElement.get(wall.id)![0];
+    const outer = d.materials.findIndex((m) => m.startsWith(wall.properties.finish_right_id!));
+    const ends = vertices(d.geometry, outer).map((v) => [v.x, v.y]);
+    const t = wall.dimensions.thickness / 2;
+    for (const x of [0, wall.dimensions.length])
+      expect(ends.some(([a, b]) => Math.abs(a - x) < 1e-6 && Math.abs(b - t) < 1e-6)).toBe(true);
   });
 });

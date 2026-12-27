@@ -614,7 +614,7 @@ function DrawerButton({
 const DESIGN_MODES = [
   { value: "ai", label: "Describe with AI" },
   { value: "form", label: "Specification form" },
-  { value: "drawing", label: "From a drawing" },
+  { value: "drawing", label: "From a drawing or photo" },
 ] as const;
 
 function ModeTabs({ mode, onMode }: { mode: DesignMode; onMode: (mode: DesignMode) => void }) {

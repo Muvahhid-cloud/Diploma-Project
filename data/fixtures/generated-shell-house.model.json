@@ -1,0 +1,5509 @@
+{
+  "schema_version": "1.7.0",
+  "id": "2d9c2530-8d73-5426-8270-a67494f1b003",
+  "building": {
+    "name": "One-and-a-half storey craftsman with low eaves and dormers",
+    "building_type": "single_family_house",
+    "description": "Built shell-first by shell@7 from a building specification."
+  },
+  "units": "m",
+  "engine_version": "layout@1.17.0",
+  "seed": 0,
+  "levels": [
+    {
+      "id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "name": "Floor 1",
+      "index": 0,
+      "elevation": 0.0,
+      "height": 3.0,
+      "semantic_key": "level:L0"
+    },
+    {
+      "id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "name": "Floor 2",
+      "index": 1,
+      "elevation": 3.0,
+      "height": 3.0,
+      "semantic_key": "level:L1"
+    }
+  ],
+  "elements": [
+    {
+      "id": "8ade9e80-0874-50fd-84e6-be7ff394da75",
+      "name": "Entrance hall",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:L0:hall",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 50.27,
+        "perimeter": 47.84,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "hall",
+        "zone": "circulation",
+        "boundary": [
+          {
+            "x": 1.88,
+            "y": 0.0
+          },
+          {
+            "x": 5.015,
+            "y": 0.0
+          },
+          {
+            "x": 5.015,
+            "y": 4.0
+          },
+          {
+            "x": 6.405,
+            "y": 4.0
+          },
+          {
+            "x": 6.405,
+            "y": 0.0
+          },
+          {
+            "x": 8.86,
+            "y": 0.0
+          },
+          {
+            "x": 8.86,
+            "y": 10.0
+          },
+          {
+            "x": 6.405,
+            "y": 10.0
+          },
+          {
+            "x": 6.405,
+            "y": 5.25
+          },
+          {
+            "x": 4.885,
+            "y": 5.25
+          },
+          {
+            "x": 4.885,
+            "y": 6.31
+          },
+          {
+            "x": 0.0,
+            "y": 6.31
+          },
+          {
+            "x": 0.0,
+            "y": 4.0
+          },
+          {
+            "x": 1.88,
+            "y": 4.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "6716be13-991a-51ab-864b-64204642d375",
+      "name": "Kitchen",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:kitchen",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 25.25,
+        "perimeter": 22.31,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "kitchen",
+        "zone": "public",
+        "boundary": [
+          {
+            "x": 4.885,
+            "y": 0.0
+          },
+          {
+            "x": 6.405,
+            "y": 0.0
+          },
+          {
+            "x": 6.405,
+            "y": 4.75
+          },
+          {
+            "x": 0.0,
+            "y": 4.75
+          },
+          {
+            "x": 0.0,
+            "y": 1.06
+          },
+          {
+            "x": 4.885,
+            "y": 1.06
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db",
+      "name": "Living room",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:living",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 37.4,
+        "perimeter": 27.48,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "living",
+        "zone": "public",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 3.74,
+            "y": 0.0
+          },
+          {
+            "x": 3.74,
+            "y": 10.0
+          },
+          {
+            "x": 0.0,
+            "y": 10.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "5696def6-603e-5220-a880-d5704bd4fae5",
+      "name": "Store",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:L0:storage:extra",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 7.52,
+        "perimeter": 11.76,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "storage",
+        "zone": "service",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.88,
+            "y": 0.0
+          },
+          {
+            "x": 1.88,
+            "y": 4.0
+          },
+          {
+            "x": 0.0,
+            "y": 4.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "8460ffa4-b60e-558d-a4f8-2cae135a9752",
+      "name": "WC",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.755,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:wc",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 5.56,
+        "perimeter": 10.78,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "wc",
+        "zone": "service",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.39,
+            "y": 0.0
+          },
+          {
+            "x": 1.39,
+            "y": 4.0
+          },
+          {
+            "x": 0.0,
+            "y": 4.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7",
+      "name": "Landing",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:L1:hall",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 40.06,
+        "perimeter": 48.12,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "hall",
+        "zone": "circulation",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.8,
+            "y": 0.0
+          },
+          {
+            "x": 1.8,
+            "y": 4.0
+          },
+          {
+            "x": 4.2,
+            "y": 4.0
+          },
+          {
+            "x": 4.2,
+            "y": 0.0
+          },
+          {
+            "x": 7.2,
+            "y": 0.0
+          },
+          {
+            "x": 7.2,
+            "y": 4.0
+          },
+          {
+            "x": 9.0,
+            "y": 4.0
+          },
+          {
+            "x": 9.0,
+            "y": 5.25
+          },
+          {
+            "x": 3.8,
+            "y": 5.25
+          },
+          {
+            "x": 3.8,
+            "y": 6.31
+          },
+          {
+            "x": 2.8,
+            "y": 6.31
+          },
+          {
+            "x": 2.8,
+            "y": 5.25
+          },
+          {
+            "x": 1.8,
+            "y": 5.25
+          },
+          {
+            "x": 1.8,
+            "y": 10.0
+          },
+          {
+            "x": 0.0,
+            "y": 10.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "a490926f-97bd-5873-a1c2-6381bf780b3c",
+      "name": "Bathroom",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:bathroom",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 9.6,
+        "perimeter": 12.8,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "bathroom",
+        "zone": "service",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 2.4,
+            "y": 0.0
+          },
+          {
+            "x": 2.4,
+            "y": 4.0
+          },
+          {
+            "x": 0.0,
+            "y": 4.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a",
+      "name": "Bedroom",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 9.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:master_bedroom",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 36.0,
+        "perimeter": 27.2,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "bedroom",
+        "zone": "private",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 3.6,
+            "y": 0.0
+          },
+          {
+            "x": 3.6,
+            "y": 10.0
+          },
+          {
+            "x": 0.0,
+            "y": 10.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "2f5d6355-52c7-5a58-8090-5db131277b9f",
+      "name": "Bedroom",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:bedroom",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 29.02,
+        "perimeter": 26.02,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "bedroom",
+        "zone": "private",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.0,
+            "y": 1.06
+          },
+          {
+            "x": 5.885,
+            "y": 1.06
+          },
+          {
+            "x": 5.885,
+            "y": 0.0
+          },
+          {
+            "x": 7.2,
+            "y": 0.0
+          },
+          {
+            "x": 7.2,
+            "y": 4.75
+          },
+          {
+            "x": 0.0,
+            "y": 4.75
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "edc2537b-dbbb-5325-b765-b45521baf1c0",
+      "name": "Store",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.2,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "floor",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "room:L1:storage:extra",
+      "type_ref": null,
+      "type": "room",
+      "dimensions": {
+        "area": 7.2,
+        "perimeter": 11.6,
+        "height": 2.8
+      },
+      "properties": {
+        "room_type": "storage",
+        "zone": "service",
+        "boundary": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 1.8,
+            "y": 0.0
+          },
+          {
+            "x": 1.8,
+            "y": 4.0
+          },
+          {
+            "x": 0.0,
+            "y": 4.0
+          }
+        ],
+        "floor_material_id": "floor",
+        "ceiling_assembly_ref": null
+      }
+    },
+    {
+      "id": "2e76d06e-9d9f-5738-82de-849971ea0a24",
+      "name": "W1-01",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "5696def6-603e-5220-a880-d5704bd4fae5"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        },
+        {
+          "kind": "supports",
+          "target_id": "92247b44-c3e7-5f7b-8178-bdaa2c61f6a7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L0:main:south",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 12.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "117bfe3d-d704-506d-a66f-4959181f2baf",
+      "name": "W1-02",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 12.6,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "supports",
+          "target_id": "92247b44-c3e7-5f7b-8178-bdaa2c61f6a7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L0:main:east",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 10.0,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "3fcea45d-cfba-5777-82f8-8d23375a1109",
+      "name": "W1-03",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 12.6,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        },
+        {
+          "kind": "supports",
+          "target_id": "92247b44-c3e7-5f7b-8178-bdaa2c61f6a7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L0:main:north",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 12.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "071b1aaa-1cb7-5d1d-85a2-ceadce26fed8",
+      "name": "W1-04",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.0,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        },
+        {
+          "kind": "supports",
+          "target_id": "92247b44-c3e7-5f7b-8178-bdaa2c61f6a7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L0:main:west",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 10.0,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "abcf8bf1-36a6-5c01-a13e-cc4ff8419459",
+      "name": "W2-01",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:south",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.6,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "a13cb22c-5e94-509b-b81f-c96f9a0b8ba7",
+      "name": "W2-02",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.6,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        },
+        {
+          "kind": "supports",
+          "target_id": "367d9be8-c587-5cd5-ac54-244d074e9c14"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:south:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 5.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "373bb345-1c30-52d5-a6f2-12cc81a09853",
+      "name": "W2-03",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.2,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:south:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.2,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "017e3d2e-4672-5b3e-bf11-08626ba9f76d",
+      "name": "W2-04",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 8.4,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "b6a16204-7a18-56e5-9987-1518ab39ea51"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:south:4",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 3.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "ab226648-c6d9-50eb-8106-34636db8d43e",
+      "name": "W2-05",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:south:5",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 0.6,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "788f3ae8-bdef-59a1-a9f9-497e2b1c0010",
+      "name": "W2-06",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.6,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:east",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.65,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "fbb3269a-38c7-5120-91b7-7b64f023cf3f",
+      "name": "W2-07",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.6,
+        "y": 2.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:east:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.7,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "54415d20-9bf5-5d1e-8d2d-432b16bf9df5",
+      "name": "W2-08",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.6,
+        "y": 7.35,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:east:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.65,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "9b7c11e2-eea0-5f3e-b11d-2f75e1889808",
+      "name": "W2-09",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.6,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:north",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 0.6,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "7953b4f2-2111-5a7f-9fd1-c4a689105439",
+      "name": "W2-10",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.0,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        },
+        {
+          "kind": "supports",
+          "target_id": "77e40cad-e3a2-528c-acd2-b9d052379fef"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:north:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 3.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "6770607e-5e79-587d-8978-13d0e96c8838",
+      "name": "W2-11",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 8.4,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:north:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 0.55,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "2e953a66-ac06-5db3-8c09-81e83abd9f61",
+      "name": "W2-12",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.85,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        },
+        {
+          "kind": "supports",
+          "target_id": "2938e6de-643d-59a1-87a8-4853ff315ab8"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:north:4",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 5.6,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "d10674b8-64aa-5452-91ad-3a16329ebec3",
+      "name": "W2-13",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.25,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:north:5",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.25,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "b1062540-940b-5c91-9520-8dc155f5a3f3",
+      "name": "W2-14",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.0,
+        "y": 10.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:west",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.65,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "a5cb437f-8874-5163-a570-518acdbd13fa",
+      "name": "W2-15",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.0,
+        "y": 7.35,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:west:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.7,
+        "thickness": 0.3,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "601dd136-7339-5c63-b9c7-718d03f26ca8",
+      "name": "W2-16",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.0,
+        "y": 2.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "exterior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "supports",
+          "target_id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:shell:L1:main:west:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.65,
+        "thickness": 0.3,
+        "height": 0.4
+      },
+      "properties": {
+        "wall_kind": "exterior",
+        "alignment": "center",
+        "load_bearing": true,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "cladding_timber",
+        "finish_left_color": null,
+        "finish_right_color": "#858875",
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "e1e5a5ab-be70-5650-9e36-8a5a5ea03e45",
+      "name": "W1-05",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 4.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "5696def6-603e-5220-a880-d5704bd4fae5"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:1",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.88,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "06c6d53a-816c-5115-ae6e-d83536d4a7e1",
+      "name": "W1-06",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.755,
+        "y": 4.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.39,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "893fb7f6-69dd-594b-9ca9-cfe0bd7caba4",
+      "name": "W1-07",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.625,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.52,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "4d23dda8-7f88-5231-b6c4-397fc291f723",
+      "name": "W1-08",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 6.31,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:4",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.885,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "d026176f-86e1-5b57-a429-db6d83be97bf",
+      "name": "W1-09",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.74,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "5696def6-603e-5220-a880-d5704bd4fae5"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:5",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 10.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "60b915f5-6a4e-56a0-94de-c8ebc1e88dbd",
+      "name": "W1-10",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 5.62,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "5696def6-603e-5220-a880-d5704bd4fae5"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:6",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "b982510f-2c17-57de-88ae-2b5ffc0e4836",
+      "name": "W1-11",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.625,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:7",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.06,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "76fce28f-69e6-56d3-a40f-026c24c478f2",
+      "name": "W1-12",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.755,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:8",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "ce857297-045b-5f8b-a377-1720599172b3",
+      "name": "W1-13",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 10.145,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:9",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "f5395c46-0141-51f1-a277-c09805003939",
+      "name": "W1-14",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 10.145,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L0:10",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.75,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "09e00124-7e0a-563d-bcff-1bc1ebd39dca",
+      "name": "W2-17",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 4.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:1",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 2.4,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "8f18b664-80bf-54b8-acd2-0df41f6e2ef2",
+      "name": "W2-18",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.2,
+        "y": 4.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:2",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.8,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "b43cb152-2bae-59a4-a12d-82e8bc602582",
+      "name": "W2-19",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:3",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "06eb1067-00d8-5dca-bde3-f0fad223d35f",
+      "name": "W2-20",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.635,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:4",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.365,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "d9d23db2-c34e-5fc7-b8ec-250e1296be0d",
+      "name": "W2-21",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.8,
+        "y": 6.31,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:5",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.885,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "19deb5cd-1761-59c0-9621-54ef4b7bfed8",
+      "name": "W2-22",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:6",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "d7ee3821-f2f1-5b83-9fd1-8d6cc9599846",
+      "name": "W2-23",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.8,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:7",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.75,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "8ff0eb0c-ca0f-5e5c-a6f3-d631f99704ca",
+      "name": "W2-24",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.8,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:8",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.06,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "729173f0-8650-5d8a-9ec2-f5c2aec47c45",
+      "name": "W2-25",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 3.8,
+        "y": 6.26,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:9",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 0.05,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "c67ca4c5-7afc-5b9a-95af-250e26d0a6ab",
+      "name": "W2-26",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 4.2,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:10",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "6feed0dc-15a0-522c-9447-15b12179ba99",
+      "name": "W2-27",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.2,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:11",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 4.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "2f930b2b-5c79-5f89-9a00-71dedecebb95",
+      "name": "W2-28",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.685,
+        "y": 5.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:12",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 1.06,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "e16f39be-024b-5e6e-8283-c95b64d4099f",
+      "name": "W2-29",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 9.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "interior_wall",
+      "relationships": [
+        {
+          "kind": "bounds",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        },
+        {
+          "kind": "bounds",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "wall:rooms:L1:13",
+      "type_ref": null,
+      "type": "wall",
+      "dimensions": {
+        "length": 10.0,
+        "thickness": 0.12,
+        "height": 2.8
+      },
+      "properties": {
+        "wall_kind": "interior",
+        "alignment": "center",
+        "load_bearing": false,
+        "finish_left_id": "interior_wall",
+        "finish_right_id": "interior_wall",
+        "finish_left_color": null,
+        "finish_right_color": null,
+        "plinth_height": null,
+        "plinth_material_id": null
+      }
+    },
+    {
+      "id": "f6d9d445-5a9c-5a9c-917a-c5be17de684f",
+      "name": "D1-01",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 5.8,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood_dark",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e76d06e-9d9f-5738-82de-849971ea0a24"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:front",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 1.0,
+        "height": 2.2,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "entrance",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "5e77e9be-1314-5ca6-a54c-b1388a344f9b",
+      "name": "WN1-01",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.875,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e76d06e-9d9f-5738-82de-849971ea0a24"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:south:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "2dd9cf91-e4b1-5296-b2d0-55a77815a923",
+      "name": "WN1-02",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 4.025,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e76d06e-9d9f-5738-82de-849971ea0a24"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:south:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "e2e7c546-3f27-5bbf-85ed-add9fcc894b8",
+      "name": "WN1-03",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 7.175,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e76d06e-9d9f-5738-82de-849971ea0a24"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:south:2",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "fb4c7b2a-8e89-52c4-bad9-1f4c23dd0550",
+      "name": "WN1-04",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 10.325,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e76d06e-9d9f-5738-82de-849971ea0a24"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:south:3",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "8186b758-b3e2-50c8-8298-8e82ab3ce87a",
+      "name": "WN1-05",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.967,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "117bfe3d-d704-506d-a66f-4959181f2baf"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:east:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "d399bf87-f1fa-5ea8-a55d-173598d098fa",
+      "name": "WN1-06",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 4.3,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "117bfe3d-d704-506d-a66f-4959181f2baf"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:east:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "a235c4e6-cb31-5e5e-bf65-75af9744c80d",
+      "name": "WN1-07",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 7.633,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "117bfe3d-d704-506d-a66f-4959181f2baf"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:east:2",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "9f28e925-e7d4-5ca6-ab26-6ab9608da833",
+      "name": "WN1-08",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.875,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "3fcea45d-cfba-5777-82f8-8d23375a1109"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:north:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "5cc690e5-9b40-535d-982f-45541c5edb28",
+      "name": "WN1-09",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 4.025,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "3fcea45d-cfba-5777-82f8-8d23375a1109"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:north:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "7058f9aa-e7b3-53eb-9252-6969e36119bc",
+      "name": "WN1-10",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 7.175,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "3fcea45d-cfba-5777-82f8-8d23375a1109"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:north:2",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "66726951-d5fe-5f03-b5a3-f98fdb148f8c",
+      "name": "WN1-11",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 10.325,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "3fcea45d-cfba-5777-82f8-8d23375a1109"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:north:3",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "326f4fbb-8c55-5ba2-b742-d8aab4518890",
+      "name": "WN1-12",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.967,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "071b1aaa-1cb7-5d1d-85a2-ceadce26fed8"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:west:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "7249da0d-3fa6-57a9-a009-ba98f925783d",
+      "name": "WN1-13",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 4.3,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "071b1aaa-1cb7-5d1d-85a2-ceadce26fed8"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:west:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "5112ada9-9306-5905-be48-085084aaa470",
+      "name": "WN1-14",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 7.75,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "071b1aaa-1cb7-5d1d-85a2-ceadce26fed8"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L0:main:west:2",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "d837c212-86eb-54d8-84b1-b9cb2b0e227e",
+      "name": "WN2-01",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.7,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "a13cb22c-5e94-509b-b81f-c96f9a0b8ba7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:south:2:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "148e33c5-bc7a-5eb0-9e04-7a0ff6c7562d",
+      "name": "WN2-02",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 3.5,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "a13cb22c-5e94-509b-b81f-c96f9a0b8ba7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:south:2:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "21560f4e-8a83-5128-a322-2fd8fb8bf7b1",
+      "name": "WN2-03",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.1,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "017e3d2e-4672-5b3e-bf11-08626ba9f76d"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:south:4:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "324f3a5f-3fe4-55f1-91a1-5e01e29377a7",
+      "name": "WN2-04",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.475,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "fbb3269a-38c7-5120-91b7-7b64f023cf3f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:east:2:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "16157daf-909c-592b-84a1-4b72c81ec940",
+      "name": "WN2-05",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.825,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "fbb3269a-38c7-5120-91b7-7b64f023cf3f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:east:2:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "e4dd4d11-b73f-580a-958b-49f92e897ff2",
+      "name": "WN2-06",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.1,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "7953b4f2-2111-5a7f-9fd1-c4a689105439"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:north:2:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "495383e2-414b-5392-bd8a-82615ce8e678",
+      "name": "WN2-07",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.7,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e953a66-ac06-5db3-8c09-81e83abd9f61"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:north:4:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "7705af9e-360c-5cc6-a3f2-a9ff935df3cb",
+      "name": "WN2-08",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 3.5,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "2e953a66-ac06-5db3-8c09-81e83abd9f61"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:north:4:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "81f38aa8-8c17-508e-bb26-ba1897dd29ea",
+      "name": "WN2-09",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 0.475,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "a5cb437f-8874-5163-a570-518acdbd13fa"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:west:2:0",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "0586a519-2032-5baa-80f2-4f48b72907af",
+      "name": "WN2-10",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.2,
+        "y": 0.0,
+        "z": 0.9
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "glass",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "a5cb437f-8874-5163-a570-518acdbd13fa"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "window:wall:shell:L1:main:west:2:1",
+      "type_ref": null,
+      "type": "window",
+      "dimensions": {
+        "width": 1.4,
+        "height": 1.4
+      },
+      "properties": {
+        "window_kind": "casement",
+        "frame_material_id": "window_frame",
+        "mullions": 1,
+        "size_class": "standard",
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
+      }
+    },
+    {
+      "id": "b76bbb02-eac3-5a00-8520-f2b7693f65cc",
+      "name": "D1-02",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 3.55,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "f5395c46-0141-51f1-a277-c09805003939"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "connects",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L0:hall:kitchen",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "e54a0a13-77c3-5bd6-b6bb-95df50ae1120",
+      "name": "D1-03",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 4.299,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "d026176f-86e1-5b57-a429-db6d83be97bf"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "connects",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L0:hall:living",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "0ede850f-b2ca-5f4f-a70a-6b5336feb466",
+      "name": "D1-04",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 2.8,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "60b915f5-6a4e-56a0-94de-c8ebc1e88dbd"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "connects",
+          "target_id": "5696def6-603e-5220-a880-d5704bd4fae5"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L0:hall:L0:storage:extra",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "ab4043c6-eedb-5a46-a51a-4f1a9e315371",
+      "name": "D1-05",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 2.9,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "ce857297-045b-5f8b-a377-1720599172b3"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        },
+        {
+          "kind": "connects",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L0:hall:wc",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.8,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "9e446a5e-ad3b-58eb-be56-b15d0701a4fb",
+      "name": "D2-01",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.9,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "c67ca4c5-7afc-5b9a-95af-250e26d0a6ab"
+        },
+        {
+          "kind": "connects",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "connects",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L1:hall:bathroom",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.8,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "d6a763ee-1d0b-5893-a786-387b522bdc24",
+      "name": "D2-02",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 4.06,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "e16f39be-024b-5e6e-8283-c95b64d4099f"
+        },
+        {
+          "kind": "connects",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "connects",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L1:hall:master_bedroom",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "7f00c8c3-29b6-545f-aa77-5c56a9f91e73",
+      "name": "D2-03",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 3.55,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "d7ee3821-f2f1-5b83-9fd1-8d6cc9599846"
+        },
+        {
+          "kind": "connects",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "connects",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L1:hall:bedroom",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "1bc946e2-c256-57a2-83c2-9c2557efba10",
+      "name": "D2-04",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.8,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "hosted_by",
+          "target_id": "6feed0dc-15a0-522c-9447-15b12179ba99"
+        },
+        {
+          "kind": "connects",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        },
+        {
+          "kind": "connects",
+          "target_id": "edc2537b-dbbb-5325-b765-b45521baf1c0"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "door:L1:hall:L1:storage:extra",
+      "type_ref": null,
+      "type": "door",
+      "dimensions": {
+        "width": 0.9,
+        "height": 2.1,
+        "thickness": 0.06
+      },
+      "properties": {
+        "door_kind": "interior",
+        "swing": "left",
+        "frame_material_id": "window_frame"
+      }
+    },
+    {
+      "id": "7572f9b1-1ad9-5452-a0e1-a9567637dae1",
+      "name": "Ground slab",
+      "layer": "structure",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": -0.15,
+        "y": -0.15,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "concrete",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "slab:ground",
+      "type_ref": null,
+      "type": "slab",
+      "dimensions": {
+        "thickness": 0.3,
+        "area": 132.87
+      },
+      "properties": {
+        "slab_kind": "ground",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 12.9,
+            "y": 0.0
+          },
+          {
+            "x": 12.9,
+            "y": 10.3
+          },
+          {
+            "x": 0.0,
+            "y": 10.3
+          }
+        ],
+        "holes": [],
+        "base": null
+      }
+    },
+    {
+      "id": "92247b44-c3e7-5f7b-8178-bdaa2c61f6a7",
+      "name": "Floor 2 slab",
+      "layer": "structure",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": -0.15,
+        "y": -0.15,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "concrete",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "slab:L1",
+      "type_ref": null,
+      "type": "slab",
+      "dimensions": {
+        "thickness": 0.2,
+        "area": 129.05
+      },
+      "properties": {
+        "slab_kind": "floor",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 12.9,
+            "y": 0.0
+          },
+          {
+            "x": 12.9,
+            "y": 10.3
+          },
+          {
+            "x": 0.0,
+            "y": 10.3
+          }
+        ],
+        "holes": [
+          [
+            {
+              "x": 3.95,
+              "y": 5.4
+            },
+            {
+              "x": 7.775,
+              "y": 5.4
+            },
+            {
+              "x": 7.775,
+              "y": 6.4
+            },
+            {
+              "x": 3.95,
+              "y": 6.4
+            }
+          ]
+        ],
+        "base": null
+      }
+    },
+    {
+      "id": "7ea053c2-e870-516a-ba30-afdb67d3db0e",
+      "name": "Stair 1-2",
+      "layer": "structure",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 7.625,
+        "y": 6.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "8ade9e80-0874-50fd-84e6-be7ff394da75"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "stair:flight_0",
+      "type_ref": null,
+      "type": "stair",
+      "dimensions": {
+        "width": 1.0,
+        "run_length": 3.825,
+        "rise_total": 3.0,
+        "landing_depth": null
+      },
+      "properties": {
+        "stair_type": "straight",
+        "risers": 16,
+        "riser_height": 0.188,
+        "tread_depth": 0.255,
+        "from_level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+        "to_level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+        "outside": false
+      }
+    },
+    {
+      "id": "90545ab5-174a-5284-a9c0-bba791a157d7",
+      "name": "Stair opening railing",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 3.81,
+        "y": 5.22,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "metal",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "c4ff1ea6-7c9e-5a4f-b5b9-f23bdb128ab7"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "railing:stair_void:1:0",
+      "type_ref": null,
+      "type": "railing",
+      "dimensions": {
+        "length": 3.815,
+        "height": 0.9
+      },
+      "properties": {
+        "railing_kind": "bars",
+        "rise": 0.0,
+        "post_spacing": 1.0
+      }
+    },
+    {
+      "id": "9aafcd7d-c032-55c5-97ee-1a221923e4fe",
+      "name": "Fridge",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.125,
+        "y": 9.5,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "metal",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:kitchen:fridge:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.7,
+        "depth": 0.7,
+        "height": 1.9
+      },
+      "properties": {
+        "furniture_kind": "fridge",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "6ee5cc8a-1d67-559a-af9d-67b522373906",
+      "name": "Kitchen counter",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 8.175,
+        "y": 8.305,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "countertop",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "6716be13-991a-51ab-864b-64204642d375"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:kitchen:kitchen_counter:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.59,
+        "depth": 0.6,
+        "height": 0.9
+      },
+      "properties": {
+        "furniture_kind": "kitchen_counter",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "2037d46e-35d1-569e-b1dc-e07ce6c6c668",
+      "name": "TV unit",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 0.4,
+        "y": 5.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "wood_dark",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:living:tv_unit:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.8,
+        "depth": 0.45,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "tv_unit",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "d5917de6-72d4-520b-85d4-555f737e657e",
+      "name": "Coffee table",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 1.62,
+        "y": 5.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:living:coffee_table:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.2,
+        "depth": 0.6,
+        "height": 0.4
+      },
+      "properties": {
+        "furniture_kind": "coffee_table",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "c3b59635-60e6-52a2-989d-f3c3f72949fa",
+      "name": "Armchair",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 1.87,
+        "y": 9.25,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "fabric",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2b7f642a-b0fd-54cf-88ec-80cb6a4087db"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:living:armchair:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.85,
+        "depth": 0.85,
+        "height": 0.8
+      },
+      "properties": {
+        "furniture_kind": "armchair",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "bd08943f-2864-5193-b5db-8bf320c43e6e",
+      "name": "Basin",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 9.13,
+        "y": 0.52,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "ceramic",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:wc:basin:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.7,
+        "depth": 0.45,
+        "height": 0.85
+      },
+      "properties": {
+        "furniture_kind": "basin",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "f089553c-d72b-56a2-a39d-6324b9d95d2d",
+      "name": "Toilet",
+      "layer": "furniture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 9.23,
+        "y": 1.17,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.570796
+      },
+      "material_id": "ceramic",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "8460ffa4-b60e-558d-a4f8-2cae135a9752"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:wc:toilet:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.4,
+        "depth": 0.65,
+        "height": 0.8
+      },
+      "properties": {
+        "furniture_kind": "toilet",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "4106717c-af9f-5d75-8a27-9890eaed4290",
+      "name": "Bathtub",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 2.82,
+        "y": 0.525,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "ceramic",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "a490926f-97bd-5873-a1c2-6381bf780b3c"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:bathroom:bathtub:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.7,
+        "depth": 0.75,
+        "height": 0.55
+      },
+      "properties": {
+        "furniture_kind": "bathtub",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "16c47223-81c6-5826-ba44-0603bea82b96",
+      "name": "Bed",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 5.242,
+        "y": 8.85,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "fabric_light",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:bedroom:bed:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.8,
+        "depth": 2.0,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "bed",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "b5a5c9aa-e62d-5aef-bf45-118ca0f86f04",
+      "name": "Nightstand 1",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 4.042,
+        "y": 9.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:bedroom:nightstand:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "nightstand",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "9a554909-9ce9-58bd-9244-e23fc2759506",
+      "name": "Nightstand 2",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 6.442,
+        "y": 9.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:bedroom:nightstand:2",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "nightstand",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "43583f79-faaa-57b4-8123-6f4593d6b5ea",
+      "name": "Wardrobe",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 6.535,
+        "y": 6.76,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "2f5d6355-52c7-5a58-8090-5db131277b9f"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:bedroom:wardrobe:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 2.0,
+        "depth": 0.6,
+        "height": 2.2
+      },
+      "properties": {
+        "furniture_kind": "wardrobe",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "e178d642-f690-5f3f-bfd6-4e85dc61818e",
+      "name": "Bed",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 10.8,
+        "y": 8.85,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "fabric_light",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:master_bedroom:bed:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 1.8,
+        "depth": 2.0,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "bed",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "87146baa-8180-5932-a22d-a498a85e56fa",
+      "name": "Nightstand 1",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 9.6,
+        "y": 9.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:master_bedroom:nightstand:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "nightstand",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "03f823c9-63d9-55be-af80-7b1543a50fbc",
+      "name": "Nightstand 2",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 12.0,
+        "y": 9.65,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:master_bedroom:nightstand:2",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.5
+      },
+      "properties": {
+        "furniture_kind": "nightstand",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "daba06fe-6a10-58cf-a4da-87828a1f3bea",
+      "name": "Wardrobe",
+      "layer": "furniture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 11.45,
+        "y": 0.45,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 3.141593
+      },
+      "material_id": "wood",
+      "relationships": [
+        {
+          "kind": "located_in",
+          "target_id": "9f0adb47-63eb-5a13-adfe-aa58a25d855a"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "furniture:master_bedroom:wardrobe:1",
+      "type_ref": null,
+      "type": "furniture",
+      "dimensions": {
+        "width": 2.0,
+        "depth": 0.6,
+        "height": 2.2
+      },
+      "properties": {
+        "furniture_kind": "wardrobe",
+        "asset_id": null
+      }
+    },
+    {
+      "id": "bc474dcc-ade3-5d76-8d84-f4ba479b351d",
+      "name": "Roof main",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": -0.75,
+        "y": -0.75,
+        "z": 0.078
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:shell:main",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.6
+      },
+      "properties": {
+        "roof_type": "gable",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 14.1,
+            "y": 0.0
+          },
+          {
+            "x": 14.1,
+            "y": 11.5
+          },
+          {
+            "x": 0.0,
+            "y": 11.5
+          }
+        ],
+        "pitch_deg": 41.0,
+        "ridge_axis": "x",
+        "parapet_height": 0.0,
+        "high_side": null,
+        "fascia_material_id": null,
+        "gable_material_id": null,
+        "role": null,
+        "gable_end": null,
+        "notches": [
+          {
+            "x0": 2.35,
+            "y0": 0.6,
+            "x1": 7.95,
+            "y1": 3.361
+          },
+          {
+            "x0": 9.15,
+            "y0": 0.6,
+            "x1": 12.75,
+            "y1": 3.361
+          },
+          {
+            "x0": 3.0,
+            "y0": 8.139,
+            "x1": 8.6,
+            "y1": 10.9
+          },
+          {
+            "x0": 9.15,
+            "y0": 8.139,
+            "x1": 12.75,
+            "y1": 10.9
+          }
+        ],
+        "cheeks": null
+      }
+    },
+    {
+      "id": "367d9be8-c587-5cd5-ac54-244d074e9c14",
+      "name": "Cross gable main front",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.0,
+        "y": -0.75,
+        "z": 2.564
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:gable:main:south",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.6
+      },
+      "properties": {
+        "roof_type": "gable",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 6.8,
+            "y": 0.0
+          },
+          {
+            "x": 6.8,
+            "y": 5.75
+          },
+          {
+            "x": 0.0,
+            "y": 5.75
+          }
+        ],
+        "pitch_deg": 36.0,
+        "ridge_axis": "y",
+        "parapet_height": 0.0,
+        "high_side": null,
+        "fascia_material_id": null,
+        "gable_material_id": "cladding_timber",
+        "role": null,
+        "gable_end": null,
+        "notches": [],
+        "cheeks": {
+          "front": "S",
+          "height": 2.4,
+          "depth": 2.761
+        }
+      }
+    },
+    {
+      "id": "b6a16204-7a18-56e5-9987-1518ab39ea51",
+      "name": "Cross gable main front",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.8,
+        "y": -0.75,
+        "z": 2.872
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:gable:main:south:2",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.6
+      },
+      "properties": {
+        "roof_type": "shed",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 4.8,
+            "y": 0.0
+          },
+          {
+            "x": 4.8,
+            "y": 4.254
+          },
+          {
+            "x": 0.0,
+            "y": 4.254
+          }
+        ],
+        "pitch_deg": 12.0,
+        "ridge_axis": "x",
+        "parapet_height": 0.0,
+        "high_side": "N",
+        "fascia_material_id": null,
+        "gable_material_id": null,
+        "role": null,
+        "gable_end": null,
+        "notches": [],
+        "cheeks": {
+          "front": "S",
+          "height": 2.4,
+          "depth": 2.761
+        }
+      }
+    },
+    {
+      "id": "2938e6de-643d-59a1-87a8-4853ff315ab8",
+      "name": "Cross gable main rear",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 1.65,
+        "y": 5.0,
+        "z": 2.564
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:gable:main:north",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.6
+      },
+      "properties": {
+        "roof_type": "gable",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 6.8,
+            "y": 0.0
+          },
+          {
+            "x": 6.8,
+            "y": 5.75
+          },
+          {
+            "x": 0.0,
+            "y": 5.75
+          }
+        ],
+        "pitch_deg": 36.0,
+        "ridge_axis": "y",
+        "parapet_height": 0.0,
+        "high_side": null,
+        "fascia_material_id": null,
+        "gable_material_id": "cladding_timber",
+        "role": null,
+        "gable_end": null,
+        "notches": [],
+        "cheeks": {
+          "front": "N",
+          "height": 2.4,
+          "depth": 2.761
+        }
+      }
+    },
+    {
+      "id": "77e40cad-e3a2-528c-acd2-b9d052379fef",
+      "name": "Cross gable main rear",
+      "layer": "architecture",
+      "level_id": "312ade1f-56d5-5aa7-afc5-2e1430d570d9",
+      "position": {
+        "x": 7.8,
+        "y": 6.496,
+        "z": 2.872
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:gable:main:north:2",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.6
+      },
+      "properties": {
+        "roof_type": "shed",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 4.8,
+            "y": 0.0
+          },
+          {
+            "x": 4.8,
+            "y": 4.254
+          },
+          {
+            "x": 0.0,
+            "y": 4.254
+          }
+        ],
+        "pitch_deg": 12.0,
+        "ridge_axis": "x",
+        "parapet_height": 0.0,
+        "high_side": "S",
+        "fascia_material_id": null,
+        "gable_material_id": null,
+        "role": null,
+        "gable_end": null,
+        "notches": [],
+        "cheeks": {
+          "front": "N",
+          "height": 2.4,
+          "depth": 2.761
+        }
+      }
+    },
+    {
+      "id": "0df3fe88-dba3-5865-ac3c-1aaaefc01aaa",
+      "name": "Chimney main",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": -0.45,
+        "y": 3.0,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": -1.570796
+      },
+      "material_id": "cladding_stone",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "chimney:shell:main:west",
+      "type_ref": null,
+      "type": "chimney",
+      "dimensions": {
+        "width": 1.0,
+        "depth": 0.6,
+        "height": 8.676
+      },
+      "properties": {
+        "finish_color": null
+      }
+    },
+    {
+      "id": "ea5e3d8c-b6f2-541e-b868-f17b4b85f3c4",
+      "name": "Porch post 1",
+      "layer": "structure",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 2.425,
+        "y": -2.125,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "cladding_stone",
+      "relationships": [
+        {
+          "kind": "supports",
+          "target_id": "e5ad3ece-add5-5912-9f24-3a0be87882a4"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "column:porch:1",
+      "type_ref": null,
+      "type": "column",
+      "dimensions": {
+        "width": 0.35,
+        "depth": 0.35,
+        "height": 2.6
+      },
+      "properties": {
+        "shape": "square"
+      }
+    },
+    {
+      "id": "58d8f17c-f6bb-52f9-b493-6b8054733b27",
+      "name": "Porch post 2",
+      "layer": "structure",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 10.175,
+        "y": -2.125,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "cladding_stone",
+      "relationships": [
+        {
+          "kind": "supports",
+          "target_id": "e5ad3ece-add5-5912-9f24-3a0be87882a4"
+        }
+      ],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "column:porch:2",
+      "type_ref": null,
+      "type": "column",
+      "dimensions": {
+        "width": 0.35,
+        "depth": 0.35,
+        "height": 2.6
+      },
+      "properties": {
+        "shape": "square"
+      }
+    },
+    {
+      "id": "e5ad3ece-add5-5912-9f24-3a0be87882a4",
+      "name": "Porch roof",
+      "layer": "architecture",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 2.0,
+        "y": -2.55,
+        "z": 2.756
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "roof_metal_seam",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "roof:porch",
+      "type_ref": null,
+      "type": "roof",
+      "dimensions": {
+        "thickness": 0.2,
+        "overhang": 0.25
+      },
+      "properties": {
+        "roof_type": "shed",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 8.6,
+            "y": 0.0
+          },
+          {
+            "x": 8.6,
+            "y": 2.4
+          },
+          {
+            "x": 0.0,
+            "y": 2.4
+          }
+        ],
+        "pitch_deg": 10.0,
+        "ridge_axis": "x",
+        "parapet_height": 0.0,
+        "high_side": "N",
+        "fascia_material_id": null,
+        "gable_material_id": null,
+        "role": null,
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
+      }
+    },
+    {
+      "id": "6e128592-bd61-573e-a42d-f781649b3467",
+      "name": "Porch",
+      "layer": "structure",
+      "level_id": "d6907209-671e-5301-8c4b-b82801fd97ed",
+      "position": {
+        "x": 2.0,
+        "y": -2.55,
+        "z": 0.0
+      },
+      "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "material_id": "stone_tile",
+      "relationships": [],
+      "origin": "generated",
+      "locked": false,
+      "semantic_key": "slab:porch",
+      "type_ref": null,
+      "type": "slab",
+      "dimensions": {
+        "thickness": 0.15,
+        "area": 20.64
+      },
+      "properties": {
+        "slab_kind": "ground",
+        "outline": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 8.6,
+            "y": 0.0
+          },
+          {
+            "x": 8.6,
+            "y": 2.4
+          },
+          {
+            "x": 0.0,
+            "y": 2.4
+          }
+        ],
+        "holes": [],
+        "base": null
+      }
+    }
+  ],
+  "metadata": {
+    "source": "layout",
+    "generator": "shell@7 · layout@1.17.0 · rules generic-residential@1"
+  },
+  "types": [],
+  "assemblies": [],
+  "design": {
+    "design_system": null,
+    "facade_color": null,
+    "windows": null,
+    "site": null,
+    "face_colors": [
+      "#858875"
+    ]
+  }
+}

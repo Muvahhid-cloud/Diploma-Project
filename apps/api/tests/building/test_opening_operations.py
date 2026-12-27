@@ -28,7 +28,13 @@ from app.modules.editing.evaluate import EditOutcome, evaluate_edits
 from app.shared.data_files import material_ids, rules_profile
 
 DATA = Path(__file__).resolve().parents[4] / "data"
-FIXTURES = ["demo-house", "generated-house", "generated-l-house", "generated-t-house"]
+FIXTURES = [
+    "demo-house",
+    "generated-house",
+    "generated-l-house",
+    "generated-t-house",
+    "generated-shell-house",
+]
 PROFILE = rules_profile(DATA, "generic-residential@1")
 MATERIALS = material_ids(DATA)
 

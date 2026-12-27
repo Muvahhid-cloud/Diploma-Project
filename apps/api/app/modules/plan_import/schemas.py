@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.modules.building.issues import Issue
 from app.modules.building.model import BuildingModel
 from app.modules.plan_import.domain.reading import Box
+from app.modules.plan_import.domain.scan import ScanLine, ScannedSide
 from app.modules.plan_import.domain.sheet import VIEW_REF, BuildingFacts, ImportReading, ViewKind
 
 Unit = Literal["mm", "cm", "m", "in", "ft"]
@@ -53,6 +54,10 @@ class SheetOut(_Out):
     plan_view: str | None
     #: How the sheet's facts were used for the building (e.g. "Hip roof from the elevations").
     applied: list[str]
+    #: Pictures of a house only: how each side of it is known (measured ... guessed).
+    sides: list[ScannedSide] = Field(default_factory=list)
+    #: What was marked on the picture, to draw over it.
+    lines: list[ScanLine] = Field(default_factory=list)
 
 
 class ImportPreviewOut(_Out):

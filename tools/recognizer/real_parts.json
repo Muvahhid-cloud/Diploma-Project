@@ -1,0 +1,1148 @@
+{
+"about": "Corrections by eye of what guess.py says about the training photos: skip = leave the photo out, drop = parts it wrongly sees there, areas = [part, x0, y0, x1, y1] as fractions (never over a marked opening).",
+"photos": {
+"00fe64cf0eedb1cb": {
+"drop": [
+"vehicle"
+]
+},
+"05758addf1bf4dcf": {
+"skip": true,
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"078fd9c0bc511fea": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.625,
+0.0,
+1,
+0.387
+]
+]
+},
+"07b3a3344f93d5fe": {
+"drop": [
+"vehicle"
+]
+},
+"0826a39ed3c7229a": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.933,
+1,
+1
+]
+]
+},
+"10b4f4896683c33d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"115ef722923602a8": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"140e0627fe51d0f8": {
+"drop": [
+"neighbour",
+"porch",
+"vehicle"
+]
+},
+"16dea452e4584690": {
+"drop": [
+"porch"
+]
+},
+"19f5c3b3a490beff": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.778,
+1,
+1
+]
+]
+},
+"1e34f92f5ea27d83": {
+"drop": [
+"vehicle"
+]
+},
+"1fc6d80f8cb3494a": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"269191f83be6c348": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"3f3c878a57393259": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.661,
+1,
+0.999
+]
+]
+},
+"45fc396755bccbfc": {
+"drop": [
+"vehicle"
+]
+},
+"46d92c63bac4fbb3": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"49a173e5ea8e08ee": {
+"drop": [
+"chimney",
+"porch",
+"vehicle"
+]
+},
+"4d1dfc65ed11ff55": {
+"drop": [
+"vehicle"
+]
+},
+"4dcbea7a792e8d6c": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.408,
+0.389,
+0.467,
+0.639
+]
+]
+},
+"4f6f8ef2f63c5e57": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"52adcabd1615814d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"554e2ce74443f55b": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"5711198e8b0bad28": {
+"drop": [
+"roof",
+"porch",
+"vehicle"
+]
+},
+"58b3906f2adfe7a1": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"5923c522139e1159": {
+"drop": [
+"vehicle"
+]
+},
+"74fda9f7b64734dd": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"785a44eac82a8969": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"person",
+0.325,
+0.528,
+0.375,
+0.778
+]
+]
+},
+"796cd93ac50fee9d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"7b25926948b1a8bc": {
+"drop": [
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.312,
+0.375,
+0.4,
+0.687
+]
+]
+},
+"7e413f9aa1554a6c": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.125,
+0.845,
+0.792,
+1
+]
+]
+},
+"85f5cf4451545d98": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.771,
+0.687,
+1,
+0.968
+]
+]
+},
+"8f963d22c8f81d10": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"person",
+0.65,
+0.528,
+0.742,
+0.944
+]
+]
+},
+"93d0c28ab2d680b2": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.813,
+0.792,
+0.999
+]
+]
+},
+"946ae6cd596aa4b1": {
+"drop": [
+"fence",
+"vehicle"
+]
+},
+"9c94b069c2e745d5": {
+"drop": [
+"vehicle"
+]
+},
+"9cccdbd43e0ee94a": {
+"drop": [
+"vehicle"
+]
+},
+"9f19bba1dc1cd49e": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"9f7f9572a18c47c3": {
+"drop": [
+"chimney",
+"porch",
+"vehicle"
+]
+},
+"a1a2902a397ee73c": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.292,
+0.222,
+0.792,
+0.472
+],
+[
+"ground",
+0.0,
+0.694,
+1,
+0.889
+]
+]
+},
+"afa42fe3fe473456": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"b91dfaaa4182d2a4": {
+"drop": [
+"porch"
+]
+},
+"ba17560bba84a94f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"bd110920b718e0ee": {
+"skip": true,
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"be44a92a7acd06fa": {
+"drop": [
+"porch"
+]
+},
+"d166d711bcc3229c": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"d2d0d757e74efb28": {
+"drop": [
+"vehicle"
+]
+},
+"d754114af3532e5b": {
+"drop": [
+"vehicle"
+],
+"areas": [
+[
+"chimney",
+0.463,
+0.056,
+0.521,
+0.333
+],
+[
+"unknown",
+0.208,
+0.278,
+0.458,
+0.611
+],
+[
+"unknown",
+0.525,
+0.278,
+0.708,
+0.611
+]
+]
+},
+"d7de52702ab35e30": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"chimney",
+0.467,
+0.101,
+0.592,
+0.486
+],
+[
+"chimney",
+0.158,
+0.419,
+0.233,
+0.641
+],
+[
+"unknown",
+0.0,
+0.608,
+0.25,
+0.999
+]
+]
+},
+"d8518955bf6a1750": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"da25ed0c6a979cbf": {
+"skip": true,
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"ec16a295469c90d9": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"f865b4c9162f2bc5": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"ffe5bc91bfb1dc0d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-00a25fee25a1": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-014d738f6885": {
+"drop": [
+"vehicle"
+]
+},
+"wm-033b19ad3ab3": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-05e9878906b9": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-06f48d1c29b6": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.771,
+1,
+0.998
+]
+]
+},
+"wm-18dd2d260069": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-1902d4903fd2": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-1c4de1f944a3": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"vehicle",
+0.183,
+0.623,
+0.283,
+0.694
+]
+]
+},
+"wm-1d5c242aa290": {
+"drop": [
+"chimney",
+"porch",
+"vehicle"
+]
+},
+"wm-1e68734e9517": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.0,
+0.776,
+1,
+0.993
+]
+]
+},
+"wm-1e8ac72823cb": {
+"drop": [
+"vehicle"
+]
+},
+"wm-207e8922d5ef": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-229a80fcb414": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.844,
+1,
+1
+]
+]
+},
+"wm-24ba5301798a": {
+"drop": [],
+"areas": [
+[
+"vehicle",
+0.0,
+0.83,
+0.117,
+0.97
+]
+]
+},
+"wm-292fafbfca69": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-29492748dc5f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-2a0f1bca689f": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.887,
+1,
+0.995
+]
+]
+},
+"wm-3a09a5965e13": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.737,
+1,
+0.998
+]
+]
+},
+"wm-44cb44bb5e52": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.861,
+1,
+1
+]
+]
+},
+"wm-49e992cedd12": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"roof",
+0.342,
+0.259,
+0.642,
+0.518
+]
+]
+},
+"wm-4d5ae62c1ce7": {
+"drop": [
+"vehicle"
+]
+},
+"wm-4dbdfbdbdf15": {
+"drop": [
+"vehicle"
+]
+},
+"wm-56b5331c290f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-59f53e7f7284": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-60c4c8f9c2fa": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-63ff97e19d60": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-657df69034ed": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-67922a9dee20": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.25,
+0.611,
+1,
+0.972
+]
+]
+},
+"wm-685d5146ac37": {
+"drop": [
+"vehicle"
+]
+},
+"wm-686439bd78ad": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-6a2d23b060dd": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"ground",
+0.25,
+0.82,
+1,
+0.993
+],
+[
+"vehicle",
+0.167,
+0.589,
+0.396,
+0.779
+]
+]
+},
+"wm-7124b130ed61": {
+"drop": [
+"vehicle"
+]
+},
+"wm-7394d61857c6": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-760d8f1742ed": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-77712e5af4e9": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.694,
+1,
+0.989
+]
+]
+},
+"wm-7a5e39560389": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.842,
+0.51,
+1,
+0.867
+]
+]
+},
+"wm-7fbb800ad7ad": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-8086688c1d17": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-827315b2a3fb": {
+"drop": [
+"vehicle"
+]
+},
+"wm-865b6be7466d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-8ae93b5fa7b5": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.0,
+0.375,
+0.312,
+0.563
+]
+]
+},
+"wm-8be477ae56a2": {
+"drop": [
+"vehicle"
+]
+},
+"wm-8d98a3897dd0": {
+"drop": [
+"vehicle"
+]
+},
+"wm-91c6233c727b": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-9229c8076d4a": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-9630b561b1b5": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-97be1c9c45d7": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-9bbac15e845d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-9c5049f2f155": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"vehicle",
+0.292,
+0.806,
+0.375,
+0.9
+]
+]
+},
+"wm-9cede00433de": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-a4368bb1e9ae": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-a8e9329cd23f": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"unknown",
+0.51,
+0.51,
+0.655,
+0.867
+]
+]
+},
+"wm-aa1ba59db48d": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-aa771c584984": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-ac14a48553a5": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-ad4f86a88048": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-ae97871a7ae4": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.893,
+1,
+0.999
+]
+]
+},
+"wm-b2c77ec64693": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-b35516f6db3e": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-b6a73930740a": {
+"drop": [
+"vehicle"
+]
+},
+"wm-baba27dbf6dd": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.956,
+0.792,
+1
+]
+]
+},
+"wm-c4f212389514": {
+"drop": [
+"vehicle"
+]
+},
+"wm-c5f13d6f65a5": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"vehicle",
+0.125,
+0.847,
+0.229,
+0.891
+]
+]
+},
+"wm-c6fdd9713aa1": {
+"drop": [
+"vehicle"
+]
+},
+"wm-c7b5a22299c7": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-c8b359973c1f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-cab972a25648": {
+"drop": [
+"porch"
+]
+},
+"wm-ce5f7733f5d2": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-cf313eb75164": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.896,
+1,
+1
+]
+]
+},
+"wm-d01cd5574ca5": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-d364dd500343": {
+"drop": [
+"porch",
+"vehicle"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.733,
+1,
+0.996
+]
+]
+},
+"wm-d45576592e8a": {
+"drop": [
+"porch"
+],
+"areas": [
+[
+"ground",
+0.0,
+0.906,
+0.625,
+1
+],
+[
+"vehicle",
+0.708,
+0.778,
+0.833,
+0.878
+]
+]
+},
+"wm-d6599a92a45f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-d8b5f6a040eb": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-f281a51924c5": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-f50e5a93000e": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-f669be73b79f": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-f6ab4c1fc3d4": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-f9d6cfd450c6": {
+"drop": [
+"porch",
+"vehicle"
+]
+},
+"wm-fd8b918c2e30": {
+"drop": [
+"porch",
+"vehicle"
+]
+}
+}
+}

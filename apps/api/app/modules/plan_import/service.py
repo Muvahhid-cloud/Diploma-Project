@@ -20,12 +20,14 @@ has no errors.
 import asyncio
 import math
 import uuid
-from dataclasses import dataclass
-from pathlib import PurePath
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path, PurePath
 from typing import Any, Literal
 
 from fastapi import status
 from pydantic import ValidationError
+from shapely.geometry import Polygon
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -44,10 +46,10 @@ from app.modules.building.elements import Door, Roof, Room, Wall, Window
 from app.modules.building.enums import RoofType, RoomType
 from app.modules.building.issues import Issue
 from app.modules.building.model import BuildingModel
-from app.modules.building.specification import Composition, Shell
+from app.modules.building.specification import Composition, Shell, Targets
 from app.modules.building.validation import validate_model
 from app.modules.layout.compose import Compass, compose_existing
-from app.modules.layout.config import DEFAULT_CONFIG
+from app.modules.layout.config import DEFAULT_CONFIG, LayoutConfig
 from app.modules.layout.engine import LayoutError, generate_layout
 from app.modules.plan_import.adapters.dxf import DxfReadError, read_dxf
 from app.modules.plan_import.adapters.image import (
@@ -57,6 +59,18 @@ from app.modules.plan_import.adapters.image import (
     crop_aspect,
     crop_plan_image,
     load_plan_image,
+)
+from app.modules.plan_import.adapters.plan_text import read_plan
+from app.modules.plan_import.adapters.recognizer import (
+    THINGS_SIDES,
+    RecognizerUnavailableError,
+    grey_of,
+    load_model,
+    load_models,
+    names_of,
+    numbers_of,
+    page_of,
+    photo_of,
 )
 from app.modules.plan_import.domain.build import BuildOptions, build_model
 from app.modules.plan_import.domain.complete import CompleteOptions, complete_building
@@ -68,7 +82,13 @@ from app.modules.plan_import.domain.elevations import (
     appearance,
     build_hints,
 )
-from app.modules.plan_import.domain.fit import apply_room_types, fit_reading
+from app.modules.plan_import.domain.fit import (
+    FitConfig,
+    FitResult,
+    GarageHint,
+    apply_room_types,
+    fit_reading,
+)
 from app.modules.plan_import.domain.from_picture import (
     PlanProgram,
     apply_look,
@@ -77,7 +97,20 @@ from app.modules.plan_import.domain.from_picture import (
     spec_from_pictures,
     spec_from_shell,
 )
+from app.modules.plan_import.domain.hidden import complete_hidden_sides
+from app.modules.plan_import.domain.marks import measure_shell
 from app.modules.plan_import.domain.massing import Massing, labelled, read_massing
+from app.modules.plan_import.domain.own_reading import (
+    has_furniture,
+    one_scale,
+    plan_of,
+    reading_of,
+    wall_config,
+)
+from app.modules.plan_import.domain.photo_look import PhotoLook, look_of, pictures_on
+from app.modules.plan_import.domain.plan_map import Fractions
+from app.modules.plan_import.domain.plan_page import plans_on
+from app.modules.plan_import.domain.plan_texts import floor_written
 from app.modules.plan_import.domain.reading import Box, PlanReading
 from app.modules.plan_import.domain.recognize import (
     ImportedPlan,
@@ -85,14 +118,28 @@ from app.modules.plan_import.domain.recognize import (
     RecognizeConfig,
     recognize,
 )
+from app.modules.plan_import.domain.scan import ScannedSide, scan_lines, scan_sides
 from app.modules.plan_import.domain.sheet import (
     ImportReading,
     SheetChoices,
+    SheetPlan,
     SheetReading,
     sheet_choices,
     sheet_summary,
 )
+from app.modules.plan_import.domain.stack import (
+    Bounds,
+    PlanShape,
+    Storey,
+    facades,
+    line_up,
+    moved,
+    outline_of,
+    shifted,
+    stack_storeys,
+)
 from app.modules.plan_import.domain.stretch import stretch_to
+from app.modules.plan_import.domain.things import place_things
 from app.modules.plan_import.schemas import (
     ImportCounts,
     ImportOptions,
@@ -116,6 +163,12 @@ RASTER = {".pdf", *IMAGE_SUFFIXES}
 SUPPORTED = {".dxf", *RASTER}
 #: Layout seed for houses designed from pictures (fixed: preview and import build the same).
 PICTURE_SEED = 1
+#: Our own reader finds rooms by their walls, so a narrow one (a WC) is real, not a misread box.
+OWN_FIT = FitConfig(min_room=0.6, snap_m=0.02)
+#: The fitter draws walls of two known thicknesses; two walls close together are not a thick one.
+OWN_WALLS = RecognizeConfig(
+    empty_gaps_are_doors=False, max_thickness=DEFAULT_CONFIG.exterior_wall_thickness + 0.02
+)
 
 
 class ImportFormatUnsupportedError(AppError):
@@ -196,6 +249,26 @@ def check_upload(file_name: str, size: int) -> None:
         )
 
 
+def _own_fit(config: LayoutConfig) -> FitConfig:
+    """How a plan of our own reader is fitted: openings stay clear of outer walls this thick."""
+    more = max(0.0, config.exterior_wall_thickness - DEFAULT_CONFIG.exterior_wall_thickness) / 2
+    return replace(
+        OWN_FIT,
+        margin=OWN_FIT.margin + more,
+        corner_door_margin=OWN_FIT.corner_door_margin + more,
+    )
+
+
+def _as_thick(plan: ImportedPlan, config: LayoutConfig) -> ImportedPlan:
+    """The outer walls as thick as they are drawn. The plan is recognised with the usual walls
+    first: lines further apart would be taken for two walls, or two walls for one."""
+    walls = [
+        replace(w, thickness=config.exterior_wall_thickness) if w.exterior else w
+        for w in plan.walls
+    ]
+    return replace(plan, walls=walls)
+
+
 def _model_and_checks(
     plan: ImportedPlan,
     options: ImportOptions,
@@ -229,6 +302,9 @@ def _completed_and_checks(
     choices: SheetChoices,
     hints: BuildHints,
     look: Appearance,
+    *,
+    furnish: bool = True,
+    config: LayoutConfig = DEFAULT_CONFIG,
 ) -> tuple[BuildingModel | None, list[Issue], list[str]]:
     """The whole building the sheet shows (storeys, garage, elevation windows, roofs,
     furniture). If that model has errors the plan alone is shown, and the review says so."""
@@ -261,8 +337,10 @@ def _completed_and_checks(
                 facade_color=look.facade_color,
                 roof_material_id=look.roof_material_id,
                 frame_material_id=look.frame_material_id,
+                furnish=furnish,
             ),
             profile,
+            config,
         )
     except (ValueError, ArithmeticError) as exc:  # a reading the completion cannot handle
         model, issues = _model_and_checks(plan, options, project, name, choices)
@@ -282,6 +360,223 @@ def _completed_and_checks(
         issues,
         [f"The full building could not be completed ({reason}); the plan is shown as one storey."],
     )
+
+
+def _fitted_plan(
+    p: SheetPlan,
+    image: PlanImage,
+    garage: GarageHint | None,
+    project: Project,
+    config: LayoutConfig,
+) -> tuple[FitResult, ImportedPlan, SheetPlan, LayoutConfig]:
+    """The plan to build. Our own reader measures its size from doors, a few percent off: when a
+    wall ends up inside a room at that size, sizes close to it are tried before giving up, then
+    walls of the usual thickness. The plan comes back with the size and the walls used."""
+    tries: list[tuple[FitResult, ImportedPlan, SheetPlan, LayoutConfig]] = []
+    ways = [(size, config) for size in (OWN_SIZES if p.openings and p.width_m else (1.0,))]
+    if config != DEFAULT_CONFIG:
+        ways.append((1.0, DEFAULT_CONFIG))
+    for size, walls in ways:
+        sized = p.model_copy(update={"width_m": p.width_m * size}) if p.width_m else p
+        fit = fit_reading(
+            p.reading,
+            aspect=crop_aspect(image, _box(p.crop)),
+            cfg=_own_fit(walls) if p.openings else None,
+            garage=garage,
+            parts=p.more_boxes,
+            spots=p.spots(),
+            picture_width_m=sized.width_m,
+        )
+        plan = recognize(
+            fit.drawing,
+            OWN_WALLS if p.openings else RecognizeConfig(empty_gaps_are_doors=False),
+        )
+        if p.openings:
+            plan = _as_thick(plan, walls)
+        apply_room_types(plan, fit.room_types)
+        tries.append((fit, plan, sized, walls))
+        if not p.openings or not (plan.walls and plan.rooms):
+            break
+        model = build_model(plan, BuildOptions(id_namespace=project.id))
+        materials = material_ids(get_settings().data_dir)
+        if not any(i.severity == "error" for i in validate_model(model, material_ids=materials)):
+            return fit, plan, sized, walls
+    return tries[0]
+
+
+@dataclass(frozen=True)
+class _Upper:
+    storey: Storey
+    outline: Polygon  # at its place on the house
+    notes: list[str]
+
+
+OWN_SIZES = (1.0, 1.03, 0.97)
+#: Sizes tried for an upper plan, and whether its walls are put on the facades below. A size
+#: measured from doors is a few percent off; the first plan without an error is taken.
+_UPPER_TRIES = ((1.0, True), (1.0, False), (1.03, True), (0.97, True), (1.03, False), (0.97, False))
+
+
+def _stairs_drawn(p: SheetPlan, image: PlanImage, width: float | None) -> tuple[Bounds, ...]:
+    """The stairs of a plan in its own metres (y up)."""
+    wide = width or 0.0
+    high = crop_aspect(image, _box(p.crop)) * wide
+    return tuple((b.x0 * wide, (1 - b.y1) * high, b.x1 * wide, (1 - b.y0) * high) for b in p.stairs)
+
+
+def _on_page(
+    p: SheetPlan, ground: SheetPlan, image: PlanImage, width: float | None
+) -> tuple[float | None, float | None]:
+    """The shift of a plan onto the ground plan as they stand on the page: x when one is drawn
+    above the other, y when they are drawn side by side."""
+    if width is None:
+        return None, None
+    a, b = p.crop, ground.crop
+    page = width / (a.x1 - a.x0)  # the page's width in metres
+    if min(a.x1, b.x1) - max(a.x0, b.x0) > 0.5 * min(a.x1 - a.x0, b.x1 - b.x0):
+        return (a.x0 - b.x0) * page, None
+    return None, (b.y1 - a.y1) * page * image.aspect
+
+
+def _upper_floor(
+    p: SheetPlan,
+    image: PlanImage,
+    under: PlanShape,
+    ground: SheetPlan,
+    config: LayoutConfig,
+    built: Callable[[ImportedPlan], BuildingModel],
+) -> _Upper | None:
+    """An upper plan fitted, laid over the storey below and built; None when it has no rooms."""
+    entered = {
+        r.ref
+        for r in p.reading.rooms
+        for b in [r.box, *p.more_boxes.get(r.ref, [])]
+        for s in p.stairs[:1]
+        if b.x0 <= (s.x0 + s.x1) / 2 <= b.x1 and b.y0 <= (s.y0 + s.y1) / 2 <= b.y1
+    }
+    first: _Upper | None = None
+    fitting = _own_fit(config)
+    for size, on_facades in _UPPER_TRIES:
+        width = p.width_m * size if p.width_m else None
+        stairs = _stairs_drawn(p, image, width)
+        lines: tuple[list[float], list[float]] | None = None
+        shift = (0.0, 0.0)
+        for last in (False, True):  # laid over the storey below, then put on its facades
+            fit = fit_reading(
+                p.reading,
+                aspect=crop_aspect(image, _box(p.crop)),
+                cfg=fitting,
+                parts=p.more_boxes,
+                spots=p.spots(),
+                picture_width_m=width,
+                facades=lines,
+                entered=entered,
+            )
+            plan = _as_thick(recognize(fit.drawing, OWN_WALLS), config)
+            apply_room_types(plan, fit.room_types)
+            outline = outline_of([r.polygon for r in plan.rooms])
+            if outline is None or not plan.walls:
+                break
+            if not last:
+                shift = line_up(
+                    PlanShape(outline, stairs), under, _on_page(p, ground, image, width)
+                )
+                xs, ys = facades(under.outline)
+                lines = [x - shift[0] for x in xs], [y - shift[1] for y in ys]
+            if not on_facades:
+                break
+        if outline is None or not plan.walls:
+            continue
+        model = built(plan)
+        upper = _Upper(Storey(model, shift, stairs), moved(outline, shift), fit.notes)
+        materials = material_ids(get_settings().data_dir)
+        if not any(i.severity == "error" for i in validate_model(model, material_ids=materials)):
+            return upper
+        first = first or upper
+    return first
+
+
+def _stacked(
+    reading: ImportReading,
+    ground: SheetPlan,
+    image: PlanImage,
+    ground_plan: ImportedPlan,
+    project: Project,
+    name: str,
+    choices: SheetChoices,
+    look: Appearance,
+    config: LayoutConfig,
+) -> tuple[BuildingModel, list[Issue], list[str]] | str | None:
+    """The whole house from the floor plans of our own reader, when the plan to build is its
+    ground floor; None when there is no other floor, and why when the floors do not make a valid
+    house."""
+    order = [v.ref for v in reading.sheet.floor_plans()]
+    plans = sorted(
+        (p for p in reading.plans if p.reading.rooms and p.view in order),
+        key=lambda p: order.index(p.view),
+    )[:3]
+    if len(plans) < 2 or plans[0].view != ground.view or not all(p.openings for p in plans):
+        return None
+    data_dir = get_settings().data_dir
+    profile = rules_profile(data_dir, project.rules_profile_id)
+
+    def built(plan: ImportedPlan) -> BuildingModel:
+        return build_model(
+            plan,
+            BuildOptions(
+                id_namespace=project.id,
+                name=name,
+                storey_height=choices.storey_height,
+                with_roof=False,
+            ),
+        )
+
+    outline = outline_of([r.polygon for r in ground_plan.rooms])
+    if outline is None:
+        return "the ground floor has no closed rooms"
+    below = outline
+    storeys = [Storey(built(ground_plan), stairs=_stairs_drawn(ground, image, ground.width_m))]
+    notes: list[str] = []
+    try:
+        for p in plans[1:]:
+            under = PlanShape(
+                below, tuple(shifted(b, storeys[-1].shift) for b in storeys[-1].stairs)
+            )
+            found = _upper_floor(p, image, under, ground, config, built)
+            if found is None:
+                return "an upper floor has no closed rooms"
+            storeys.append(found.storey)
+            below = found.outline
+            notes += [f"Upper floor: {n}" for n in found.notes if " added " in n]
+        options = CompleteOptions(
+            id_namespace=project.id,
+            roof_type=choices.roof_type,
+            roof_pitch_deg=choices.roof_pitch_deg,
+            facade_material_id=look.facade_material_id,
+            facade_finish_id=look.facade_finish_id,
+            facade_color=look.facade_color,
+            roof_material_id=look.roof_material_id,
+            frame_material_id=look.frame_material_id,
+        )
+        for with_stairs in (True, False):
+            done = stack_storeys(storeys, options, profile, config, with_stairs=with_stairs)
+            issues = list(validate_model(done.model, material_ids=material_ids(data_dir)))
+            if not any(i.severity == "error" for i in issues):
+                break
+        else:
+            return "; ".join([i.message for i in issues if i.severity == "error"][:2])
+    except (ValueError, ArithmeticError) as exc:  # plans the stacker cannot handle
+        return str(exc)
+    model = done.model
+    issues += check_model(model, profile)
+    said = [f"{len(plans)} floor plans built as one house, each floor with its own rooms."]
+    if not with_stairs:
+        said.append("The stair does not fit between the floors as they are drawn: left out.")
+    for level, p in zip(model.levels, plans, strict=True):
+        if has_furniture(p):
+            model, issues, furnished = _furnished(model, issues, p, project, level.id)
+            said += [f"{level.name}: {n}" for n in furnished]
+    return model, issues, [*said, *done.notes, *notes]
 
 
 def _from_dxf(data: bytes, options: ImportOptions, project: Project, name: str) -> _Result:
@@ -315,11 +610,17 @@ def _from_reading(
     if image.pages > 1:
         notes.insert(0, f"The PDF has {image.pages} pages; the first page was read.")
     applied: list[str] = []
+    sides: list[ScannedSide] = []
     plan = ImportedPlan()
     model: BuildingModel | None = None
     issues: list[Issue] = []
     if chosen is None and shows_the_house(sheet):
-        model, issues, applied = _designed_from_pictures(sheet, options, project, name)
+        sheet, measured, sides = _measured(reading, image, options)
+        arranged = reading.marks is not None and reading.marks.placed
+        model, issues, applied = _designed_from_pictures(
+            sheet, options, project, name, arranged=arranged
+        )
+        applied = [*measured, *applied]
         notes = [*sheet.notes, *notes]
         if model is None:
             plan.warnings.append(PlanWarning("NO_FLOOR_PLAN", applied[-1]))
@@ -336,19 +637,36 @@ def _from_reading(
         look, look_used = appearance(
             sheet, material_palette(get_settings().data_dir), DEFAULT_CONFIG
         )
-        fit = fit_reading(
-            chosen.reading, aspect=crop_aspect(image, _box(chosen.crop)), garage=hints.garage
-        )
-        plan = recognize(fit.drawing, RecognizeConfig(empty_gaps_are_doors=False))
-        apply_room_types(plan, fit.room_types)
+        rules = rules_profile(get_settings().data_dir, project.rules_profile_id).walls
+        config = DEFAULT_CONFIG
+        if chosen.openings and rules is not None:  # the plan to build first, then the others
+            drawn = [chosen, *(p for p in reading.plans if p is not chosen)]
+            thick = rules.exterior_thickness_m
+            config = wall_config(drawn, thick.min, thick.max, config)
+        fit, plan, chosen, config = _fitted_plan(chosen, image, hints.garage, project, config)
         choices = sheet_choices(
             sheet.building,
             user_storey_height=options.storey_height_m,
             floor_slab_thickness=DEFAULT_CONFIG.floor_slab_thickness,
         )
-        model, issues, built = _completed_and_checks(
-            plan, options, project, name, choices, hints, look
+        house = _stacked(reading, chosen, image, plan, project, name, choices, look, config)
+        stacked = house if isinstance(house, tuple) else None
+        model, issues, built = stacked or _completed_and_checks(
+            plan,
+            options,
+            project,
+            name,
+            choices,
+            hints,
+            look,
+            furnish=not has_furniture(chosen),
+            config=config,
         )
+        if isinstance(house, str):
+            built.insert(0, f"The floors could not be built as one house ({house}): one is built.")
+        if stacked is None and model is not None and has_furniture(chosen):
+            model, issues, furnished = _furnished(model, issues, chosen, project)
+            built += furnished
         if model is not None and sheet.building.composition is not None:
             # The look the render shows (N4 step 2): volumes, skins, glazing, roof edge.
             model, issues, composed = _composed(
@@ -390,7 +708,8 @@ def _from_reading(
                 *built,
             ]
         )
-        applied += _storey_notes(reading, chosen.view)
+        if model is None or len(model.levels) < len(reading.plans):
+            applied += _storey_notes(reading, chosen.view)
         notes = [*fit.notes, *chosen.reading.notes, *sheet.notes, *notes]
     readable = {p.view for p in reading.plans}
     sheet_out = SheetOut(
@@ -411,6 +730,8 @@ def _from_reading(
         building=sheet.building,
         plan_view=chosen.view if chosen else None,
         applied=applied,
+        sides=sides,
+        lines=scan_lines(reading.marks) if sides else [],
     )
     return _Result("m", notes, plan, model, issues, "ai_reading", reading, ai_model, sheet_out)
 
@@ -440,6 +761,42 @@ def _composed(
     return done.model, issues, notes
 
 
+def _measured(
+    reading: ImportReading, image: PlanImage, options: ImportOptions
+) -> tuple[SheetReading, list[str], list[ScannedSide]]:
+    """The sheet with its shell's sizes and openings measured from the marks on the picture
+    (decision 26), the sides no picture shows completed (hidden.py), and how each side is known."""
+    sheet, b = reading.sheet, reading.sheet.building
+    if b.shell is None:
+        return sheet, [], []
+    if reading.marks is None or image.height <= 0:
+        full = complete_hidden_sides(b.shell, set())
+        sides = scan_sides(full.shell, None, full.guessed)
+        return _with_shell(sheet, full.shell), full.notes, sides
+    slab = DEFAULT_CONFIG.floor_slab_thickness
+    storey = sheet_choices(
+        b, user_storey_height=options.storey_height_m, floor_slab_thickness=slab
+    ).storey_height
+    done = measure_shell(
+        b.shell,
+        reading.marks,
+        aspect=image.width / image.height,
+        storey_height=storey or Targets(storeys=1).floor_to_floor_height_m,
+        slab=slab,
+    )
+    full = complete_hidden_sides(done.shell, reading.marks.facades)
+    update: dict[str, object] = {"shell": full.shell}
+    if b.porch is not None and done.porch_width_m is not None:
+        update["porch"] = b.porch.model_copy(update={"width_m": done.porch_width_m})
+    sides = scan_sides(full.shell, reading.marks, full.guessed)
+    measured = sheet.model_copy(update={"building": b.model_copy(update=update)})
+    return measured, [*done.notes, *full.notes], sides
+
+
+def _with_shell(sheet: SheetReading, shell: Shell) -> SheetReading:
+    return sheet.model_copy(update={"building": sheet.building.model_copy(update={"shell": shell})})
+
+
 def _with_plan_size(sheet: SheetReading, plan: PlanReading) -> SheetReading:
     """The sheet with the drawn plan's overall size as the house's estimated size."""
     if plan.overall_width_m is None or plan.overall_depth_m is None:
@@ -460,10 +817,12 @@ def _designed_from_pictures(
     name: str,
     *,
     plan: PlanProgram | None = None,
+    arranged: bool = False,
 ) -> tuple[BuildingModel | None, list[Issue], list[str]]:
     """No floor plan, only pictures of the house: the facts read become a specification and the
     layout engine designs the plan (§6.6). Tried strictest first; every attempt is pure and
-    seeded, so the import builds exactly what was previewed."""
+    seeded, so the import builds exactly what was previewed. `arranged`: the user placed the parts
+    of the house (§6.20); if they cannot be built it says why, and never designs another house."""
     data_dir = get_settings().data_dir
     profile = rules_profile(data_dir, project.rules_profile_id)
     materials = material_ids(data_dir)
@@ -499,6 +858,10 @@ def _designed_from_pictures(
             )
         except LayoutError as exc:
             why = "; ".join(i.message for i in exc.issues[:2]) or exc.message
+            if arranged:
+                raise ImportReadingInvalidError(
+                    f"The house cannot be built with these parts: {why}."
+                ) from exc
             shell_notes.append(
                 f"The shell read from the pictures could not be built ({why}); the house was "
                 "designed from the facts read instead."
@@ -514,6 +877,11 @@ def _designed_from_pictures(
                     *built.notes,
                 ]
                 return model, issues + built.warnings + check_model(model, profile), applied
+            if arranged:
+                raise ImportReadingInvalidError(
+                    "The house cannot be built with these parts: "
+                    + "; ".join(i.message for i in issues if i.severity == "error")[:200]
+                )
             shell_notes.append(
                 "The shell read from the pictures did not make a valid house ("
                 + "; ".join(i.message for i in issues if i.severity == "error")[:200]
@@ -571,6 +939,36 @@ def _designed_from_pictures(
         + "). Upload a floor plan, or describe the house with AI."
     )
     return None, [], applied
+
+
+def _furnished(
+    model: BuildingModel,
+    issues: list[Issue],
+    plan: SheetPlan,
+    project: Project,
+    level_id: uuid.UUID | None = None,
+) -> tuple[BuildingModel, list[Issue], list[str]]:
+    """The furniture drawn on the plan, each piece where it stands there. Kept only when it adds
+    no model error; otherwise the rooms stay empty and the review says so."""
+    data_dir = get_settings().data_dir
+    pieces, notes = place_things(
+        model,
+        level_id or model.levels[0].id,
+        plan.reading,
+        plan.seen,
+        lambda key: uuid.uuid5(project.id, key),
+        plan.more_boxes,
+    )
+    if not pieces:
+        return model, issues, notes
+    full = model.model_copy(update={"elements": [*model.elements, *pieces]})
+    found = list(validate_model(full, material_ids=material_ids(data_dir)))
+    before = {(i.code, i.path) for i in issues if i.severity == "error"}
+    new = [i for i in found if i.severity == "error" and (i.code, i.path) not in before]
+    if new:
+        return model, issues, [f"The drawn furniture was left out ({new[0].message})."]
+    found += check_model(full, rules_profile(data_dir, project.rules_profile_id))
+    return full, found, [f"{len(pieces)} pieces of furniture placed as drawn.", *notes]
 
 
 def _fitted(
@@ -724,6 +1122,78 @@ def _image(data: bytes, file_name: str) -> PlanImage:
         raise ImportFileUnreadableError(str(exc)) from exc
 
 
+MOST_PHOTOS = 3  # looked at on one page, the largest first
+OWN_READER = "buildai-plan-reader"  # what the web shows as our own reader, not an AI service
+
+
+def _photo_look(image: PlanImage, pictures: Sequence[Fractions], folder: Path) -> PhotoLook | None:
+    """The roof and the colours of the house on the photos of a page; None without photos, or
+    where the two models for them are not installed."""
+    if not pictures or not all((folder / f"{n}.onnx").is_file() for n in ("house", "roof")):
+        return None
+    house, roof = load_model(folder / "house.onnx"), load_model(folder / "roof.onnx")
+    return look_of(
+        [photo_of(house, roof, crop_plan_image(image, b).png) for b in pictures[:MOST_PHOTOS]]
+    )
+
+
+def _read_with_own(image: PlanImage) -> tuple[ImportReading, str]:
+    """The floor plans on a page, read by our own trained models (CPU work, in a worker thread)."""
+    folder = get_settings().recognizer_dir
+    try:
+        plan, things = load_models(folder, "plan"), load_models(folder, "things")
+        areas_on, walls, grey = page_of(load_models(folder, "sheet"), plan, image.png)
+        found = plans_on(areas_on, walls, grey)
+        look = _photo_look(image, pictures_on(areas_on, found) if found else [], folder)
+    except RecognizerUnavailableError as exc:
+        raise ImportAIUnavailableError(
+            "BuildAI's own plan reader is not installed on this server."
+        ) from exc
+    plans, written, areas = [], {}, {}
+    for n, box in enumerate([(0.0, 0.0, 1.0, 1.0)] if found is None else found, 1):
+        png = image.png if found is None else crop_plan_image(image, box).png
+        parts = names_of(plan, png)
+        texts = read_plan(png)
+        written[f"V{n}"] = floor_written(texts)
+        areas[f"V{n}"] = len({t.box for t in texts if t.area_m2 is not None})
+        plans.append(
+            plan_of(
+                parts,
+                names_of(things, png, THINGS_SIDES),
+                texts,
+                grey_of(png, parts.shape),
+                numbers_of(png, get_settings().data_dir),
+                view=f"V{n}",
+                crop=Box(x0=box[0], y0=box[1], x1=box[2], y1=box[3]),
+            )
+        )
+    reading = reading_of(one_scale(plans, areas), written, image.height / image.width)
+    if not reading.sheet.is_architectural:
+        raise ImportNotAPlanError(
+            "No floor plan was found on this picture. BuildAI's own reader reads floor plans only "
+            "for now."
+        )
+    if look is not None:
+        facts = reading.sheet.building.model_copy(
+            update={
+                "roof_type": look.roof,
+                "roof_color": look.roof_color,
+                "facade_color": look.wall_color,
+            }
+        )
+        reading = reading.model_copy(
+            update={
+                "sheet": reading.sheet.model_copy(update={"building": facts}),
+                "notes": [
+                    *reading.notes,
+                    f"The photo on the page seems to show a {look.roof.value} roof; its kind and "
+                    "the colours are taken from there. Check them.",
+                ],
+            }
+        )
+    return reading, OWN_READER
+
+
 async def _read_with_ai(image: PlanImage) -> tuple[ImportReading, str]:
     settings = get_settings()
 
@@ -746,8 +1216,8 @@ async def _read_with_ai(image: PlanImage) -> tuple[ImportReading, str]:
             ),
             # Two rounds of calls (the sheet, then its floor plans in parallel), each may
             # need one repair.
-            # (pictures only: the votes in parallel, then the openings: three rounds).
-            timeout=settings.ai_drawing_timeout_seconds * (3 + 2 * settings.ai_max_repairs),
+            # (pictures only: the votes, the marks per view, at times the openings: four rounds).
+            timeout=settings.ai_drawing_timeout_seconds * (4 + 2 * settings.ai_max_repairs),
         )
     except (AIConfigurationError, AIProviderError) as exc:
         raise ImportAIUnavailableError(exc.user_message) from exc
@@ -815,7 +1285,11 @@ class PlanImportService:
             return await asyncio.to_thread(_from_dxf, data, options, project, name)
         image = await asyncio.to_thread(_image, data, file_name)
         if options.reading is not None:
-            reading, ai_model = options.reading, None
+            reading = options.reading
+            # Only our own reader says where the openings of a plan are drawn.
+            ai_model = OWN_READER if any(p.openings for p in reading.plans) else None
+        elif allow_ai and get_settings().plan_reader == "own":
+            reading, ai_model = await asyncio.to_thread(_read_with_own, image)
         elif allow_ai:
             reading, ai_model = await _read_with_ai(image)
         else:

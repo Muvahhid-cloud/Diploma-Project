@@ -7,7 +7,8 @@ any change; update deliberately (and say why in the commit) with:  pnpm golden
 
 It also writes data/fixtures/generated-house.model.json (reference spec 01, seed 0) and
 generated-l-house.model.json (reference spec 11, the L-shaped footprint) and
-generated-t-house.model.json (reference spec 12, the T-shaped footprint), the shared fixtures
+generated-t-house.model.json (reference spec 12, the T-shaped footprint) and
+generated-shell-house.model.json (reference shell 08, low eaves and dormers), the shared fixtures
 the web tests use to check that generated models render through the 3D engine.
 """
 
@@ -36,6 +37,9 @@ GENERATED_L_FIXTURE = "generated-l-house.model.json"
 GENERATED_L_FIXTURE_SPEC = "11-l-shaped-bungalow-160.spec.json"
 GENERATED_T_FIXTURE = "generated-t-house.model.json"
 GENERATED_T_FIXTURE_SPEC = "12-t-shaped-bungalow-170.spec.json"
+# A shell with low eaves, dormers and an opened roof (1.7.0), for the web roof builder.
+GENERATED_SHELL_FIXTURE = "generated-shell-house.model.json"
+GENERATED_SHELL_FIXTURE_SPEC = "08-low-eaves-dormers.spec.json"
 
 
 def generate_reference(
@@ -113,6 +117,12 @@ def main() -> None:
                 result.model.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n"
             )
         print(f"{spec_path.name}: {result.model.engine_version} ok")
+    shell = generate_reference(
+        data_dir, data_dir / "fixtures" / "shells" / GENERATED_SHELL_FIXTURE_SPEC
+    )
+    (data_dir / "fixtures" / GENERATED_SHELL_FIXTURE).write_text(
+        shell.model.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 if __name__ == "__main__":

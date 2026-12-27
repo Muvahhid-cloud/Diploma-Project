@@ -380,7 +380,8 @@ A geometric constraint never contains a dimensional requirement (no minimum pier
 |---|---|---|---|
 | `host.exists` | `HOST_NOT_FOUND` | error | A door/window has a `hosted_by` relationship to an existing element |
 | `host.unique` | `HOST_AMBIGUOUS` | error | … exactly one |
-| `host.is_wall` | `HOST_INCOMPATIBLE` | error | … and it is a wall |
+| `host.is_wall` | `HOST_INCOMPATIBLE` | error | … and it is a wall, or a roof for a window in its gable |
+| `window.in_gable` | `OPENING_OUTSIDE_WALL` | error | A window hosted by a roof (`gable_end`, 1.7.0) is in the triangle of that gable: above the wall, under both slopes, on the roof's level, clear of the other windows there |
 | `host.same_level` | `OPENING_LEVEL` | error | The opening is on its host's level |
 | `host.local_position` | `INVALID_HOST_POSITION` | error | Host-wall coordinates: `position.y = 0`, no rotation; doors stand on the wall base (`z = 0`) |
 | `opening.within_length` | `OPENING_OUTSIDE_WALL` | error | `0 ≤ offset` and `offset + width ≤ wall length` |
@@ -388,8 +389,8 @@ A geometric constraint never contains a dimensional requirement (no minimum pier
 | `opening.within_height` | `OPENING_TOO_TALL` | error | `sill + height ≤ wall height` |
 | `opening.clear_of_junctions` | `OPENING_IN_WALL_JUNCTION` | error | The opening does not reach into the body of a wall that joins or crosses its host (L-corner, T-junction, crossing; the zone is the other wall's thickness around the meeting point) |
 | `opening.within_thickness` | `OPENING_THICKER_THAN_WALL` | error | A door leaf is not thicker than its wall |
-| `opening.no_overlap` | `OPENINGS_OVERLAP` | error | Openings in one wall do not overlap along it (every pair is checked) |
-| `wall.within_level_height` | `WALL_TOO_TALL` | error | Wall height ≤ floor-to-floor height |
+| `opening.no_overlap` | `OPENINGS_OVERLAP` | error | Openings in one wall do not overlap (every pair is checked); one may be right above another (a window over a sunken garage door, 1.7.0) |
+| `wall.within_level_height` | `WALL_TOO_TALL` | error | The wall ends at or below the next floor (`position.z` + height ≤ floor-to-floor height; a sunken garage's walls start lower, 1.7.0) |
 | `wall.orientation` | `INVALID_WALL_GEOMETRY` | error | Untilted and axis-aligned (v1 is rectilinear) |
 | `wall.no_overlap` | `WALLS_OVERLAP` | error | Walls on one level and coordination axis do not overlap |
 | `wall.connected` | `WALL_UNCONNECTED` | error | Both ends of an exterior wall meet another wall's body (closed envelope) |
@@ -406,11 +407,13 @@ A geometric constraint never contains a dimensional requirement (no minimum pier
 | `stair.clear_of_walls` | `STAIR_INTERSECTS_WALL` | error | The flight does not intersect a wall of its starting level |
 | `stair.access` | `STAIR_ACCESS_INVALID` | error | It starts from a room and arrives in a room of the arrival level |
 | `stair.slab_opening` | `STAIR_SLAB_CONFLICT` | error | Where treads rise above the arrival slab's underside, they pass through a slab opening |
+| `stair.outside` | `STAIR_LEVELS` | error | An outside stair (`outside`, 1.7.0) climbs from the ground to the edge of a ground slab with a base: as high as the base, outside the walls and the slabs. The other stair checks do not apply to it |
+| `slab.base` | `SLAB_BASE_INVALID` | error | Only a ground slab at floor level has a `base` (1.7.0), and all bases reach the same ground |
 | `slab.no_overlap` | `SLABS_OVERLAP` | error | Slabs of one level do not overlap (canopies hang above and are exempt) |
 | `slab.canopy` | `CANOPY_PLACEMENT_INVALID` | error | An entrance canopy (1.3.0) hangs from the outer face of an exterior wall of its level over an entrance door: outside the walls, spanning the door, underside above the door head, top below the next level |
-| `support.slab` | `SLAB_RELATIONSHIP_INVALID` | error | A wall that `supports` a slab lies under it and its top meets the slab's underside |
-| `roof.shape` | `ROOF_GEOMETRY_INVALID` | error | Flat: no pitch; pitched: a pitch and no parapet; untilted; a shed has a high side along its ridge axis; only a hip has a `gable_end` (1.6.0), and its ridge runs to it |
-| `roof.covers_supports` | `ROOF_FOOTPRINT_INVALID` | error | The outline covers the walls that support the roof |
+| `support.slab` | `SLAB_RELATIONSHIP_INVALID` | error | A wall that `supports` a slab lies under it (a part that carries something else, such as the front of a garage partly under the house, lies under that) and its top meets the slab's underside |
+| `roof.shape` | `ROOF_GEOMETRY_INVALID` | error | Flat: no pitch; pitched: a pitch and no parapet; untilted; a shed has a high side along its ridge axis; only a hip has a `gable_end` (1.6.0), and its ridge runs to it; `notches` (1.7.0) only on a pitched roof, inside its outline, with an area |
+| `roof.covers_supports` | `ROOF_FOOTPRINT_INVALID` | error | The outline covers the walls that support the roof (but for a part of a wall that carries something else) |
 | `roof.overhang` | `ROOF_OVERHANG_MISMATCH` | error | The outline extends exactly `overhang` beyond the supporting walls and columns, on every side — except a side running along a wall that does not support it (a terrace or wing roof against the house, 1.4.0): there the roof meets the wall — and a side that runs into or against another roof's outline over at least half its length (a join of two roofs of one height, 1.6.0) |
 | `support.roof` | `ROOF_SUPPORT_INVALID` | error | The underside meets the supporting walls' and columns' tops (no floating) and never cuts into them |
 | `roof.supported` | `ROOF_UNSUPPORTED` | warning | Some wall or column supports each roof |
@@ -419,6 +422,10 @@ A geometric constraint never contains a dimensional requirement (no minimum pier
 | `type.fits_storey` | `TYPE_GEOMETRY_MISMATCH` | error | Before generation: the fixed door sizes the building needs (from its types, or the engine defaults the generic types mirror) fit the storey's walls — else `LAYOUT_INFEASIBLE` with path `/targets/floor_to_floor_height_m` and a suggestion |
 
 Compatibility: existing codes keep their names (`OPENING_OUTSIDE_WALL`, `OPENING_TOO_TALL`, `OPENINGS_OVERLAP`, `OPENING_LEVEL`, `WALL_TOO_TALL`, and the §4 codes `ROOMS_OVERLAP`, `ROOM_UNREACHABLE`, `STAIR_LEVELS`, …). The catch-all `OPENING_HOST` is replaced by `HOST_NOT_FOUND` / `HOST_AMBIGUOUS` / `HOST_INCOMPATIBLE`. Findings are computed on read, so no stored data changes; 1.0.0 fixtures and the demo house have no findings. "A valid type is not enough": `type.fits_host` and the placement checks apply to the element as placed — a 2.4 m window type must also find 2.4 m of free wall between junctions and other openings.
+
+**Raised houses (1.7.0).** Level 0 stays at elevation 0; a house that stands above the ground has a **lower ground**. Its ground slabs carry `properties.base {height, material_id, color}`: a closed base from under the slab down to the ground, `height` below the floor (`geometry.ground_depth` = the web's `groundDepth`; null = the slab lies on the ground, as in every older model). A garage under or beside it stays on the ground: its walls, room and own slab have `position.z = -height`, it has no door into the house and counts as reachable through its garage door. An outside stair is a `stair` with `outside: true`, `from_level_id` = `to_level_id`, starting at `position.z = -height`. Both fields are left out of the geometry fingerprint while unset.
+
+**Windows in a gable and shutters (1.7.0).** The triangle of a gable is derived from its roof, so a window in it is `hosted_by` the gable **roof**: `properties.gable_end` (N/S/E/W) names the end, `position.x` = offset from the end's left corner on the outline as seen from outside, `position.z` = sill above the roof's `position.z` (`geometry.gable_end` is the shared arithmetic). It lights no room, is not on the floor plan, and is removed but not moved or resized by plan editing. `Window.properties.shutter_color` = open shutters beside a window in that colour; their width is not stored, it follows from the free wall (`hosting.shutter_width`, the viewer's `shutters.ts` is the same rule).
 
 **Host-relative representation.** Doors and windows already are host-relative (§3.3): `hosted_by` = host id, `position.x` = offset along the host axis, `width`, `position.z` = sill, `height`. K2.5 keeps this representation (no schema change, no migration): it is exactly `(host_id, offset_along_host, width, sill, height)`, moving a wall moves its openings, and `building/hosting.py` works on it directly. `host.local_position` rejects anything that would make it ambiguous.
 
@@ -479,6 +486,8 @@ applies per storey.
   walls crossing it → `WALL_CROSSED`.
 - Every room boundary edge along the wall moves with it (partly overlapping edges step); area and
   perimeter are recomputed; a room that would close or fold → `ROOM_WOULD_COLLAPSE`.
+  An interior wall beside a stair opening is not moved when floor would end up in no room →
+  `WALL_BESIDE_OPENING`.
 - Openings of a wall whose start moves keep their plan position (offsets adjust). Furniture within
   10 cm of either face, along the wall, moves with it. `bounds` and `adjacent_to` are recomputed for
   the level from the geometry (the layout engine writes exactly these sets).
@@ -850,21 +859,22 @@ The house described as its outside shell (what a picture shows) and built from t
 | Field | Meaning |
 |---|---|
 | `volumes [{key, x_m, y_m, width_m, depth_m, storeys, base_storey, roof, garage}]` (1-8) | boxes in the street frame: `x_m` along the street facade from the left (as seen from the street), `y_m` back from the street (the first volume's front-left corner is usually 0, 0); sizes are wall axes (2-40 m); `storeys` 1-3 standing on `base_storey` (0 = the ground; higher = resting on, or projecting beyond, the storey below; ends by the third storey); `garage` = a garage box (on the ground) |
-| `volumes[].roof {type, pitch_deg, ridge, high_side, overhang_m, covering}` | the box's own roof: flat/gable/hip/shed; `ridge` `along_street`/`across_street`; `high_side` the facade a shed rises toward; `overhang_m` 0-1.5 (a flat roof with an overhang has a fascia instead of a parapet); null = the style's or engine's |
+| `volumes[].roof {type, pitch_deg, ridge, high_side, overhang_m, covering}` | the box's own roof: flat/gable/hip/shed; `ridge` `along_street`/`across_street`; `high_side` the facade a shed rises toward; `eaves_m` 0-2.5 (1.7.0): the wall height under the eaves on the top storey, for a storey partly inside the roof; null = full walls; `overhang_m` 0-1.5 (a flat roof with an overhang has a fascia instead of a parapet); null = the style's or engine's |
 | `bands [{volume, facades, storey, depth_m, pitch_deg, covering}]` | a roof band (skirt roof) along the facades of a volume (empty = all) at the top of storey 0 or 1, 0.3-1.5 m deep |
 | `faces [{volume, facades, storeys, skin, openings}]` | skin (`FacadeFinish`) and opening pattern (`punched`, `ribbon`, `glass_wall`, `solid`) per volume (null = all), facade and storey band (`all`/`ground`/`upper`); later entries win |
-| `gables [{volume, facade, center, width_m, pitch_deg, skin}]` (at most 8) | cross gables: a gable rising from a facade into the volume's gable or hip roof (a wall dormer); `center` 0-1 along the facade as seen from outside; `skin` clads its triangle |
+| `gables [{volume, facade, type, center, width_m, pitch_deg, skin}]` (at most 8) | cross gables: a gable rising from a facade into the volume's gable or hip roof (a wall dormer); `center` 0-1 along the facade as seen from outside; `skin` clads its triangle; `type` (1.7.0) `gable` or `shed` (a lean-to dormer, only with `eaves_m`) |
 | `chimneys [{volume, facade, center, skin}]` (at most 3) | a chimney stack outside a facade, from the ground up past the highest roof (default stone) |
 | `faces[].color` | display colour of those faces (palette name or hex); None = the house's facade colour on plaster/boards |
-| `openings [{volume, facade, storey, center, width_m, height_m, sill_m, kind}]` (at most 80) | windows, glass doors and the entrance where a picture shows them; they replace the face pattern on that facade and storey (S4) |
+| `raised_m` (0.5-2.5; null = on the ground) | how far the ground floor stands above the ground (1.7.0) | base, decks, outside stairs and railings, garages at ground level (3d-engine.md §16.27, 6d) |
+| `openings [{volume, facade, storey, center, width_m, height_m, sill_m, kind, shutters}]` (at most 80; `shutters`: their colour, null = none; a `sill_m` above the walls = a window in the gable triangle) | windows, glass doors, the entrance and (`garage_door`, on a garage volume) garage doors where a picture shows them; windows and glass doors replace the face pattern on that facade and storey (S4) |
 | `plinth {height_m, skin, facades}` | a stone or brick base course at the foot of the ground storey |
 | `entrance` | the volume with the entrance door (null = the first non-garage volume) |
 
 Schema checks: unique volume keys; bands, faces and the entrance name existing volumes; at least
 one volume is not a garage; the entrance is not in a garage. Tier 2 (`rules/spec_checks.py`):
 `SPEC_SHELL_STOREYS`: `targets.storeys` must be the shell's storeys, and no room on a storey
-above it. The rooms of the spec are the program fitted into the shell (S3); until then the shell
-has open floors. The existing `features.porch`, `design.frame_finish`, `composition.plinth` and
+above it. The rooms of the spec are the program fitted into the shell (S3, 3d-engine.md §16.28): one
+with no good place is left out and named, and without any fitting plan the floors stay open. The existing `features.porch`, `design.frame_finish`, `composition.plinth` and
 `composition.gable_skin` apply to a shell as before; parts that describe the outside another
 way (`composition.upper/projections/roofs/faces/main`, `design.massing`) and balconies/terraces
 are reported as not used yet (`LAYOUT_SHELL_PART_SKIPPED`).
@@ -875,3 +885,11 @@ walls, no supports, checked by `roof.band` instead of the bearing checks) and
 `Roof.properties.gable_end` (hip roofs: the side that is a gable end against a taller wall, the
 ridge running to it; `roof.shape` checks the pairing; `roof_underside` drops that side's eave).
 The migration 1.5.0 -> 1.6.0 changes only the version.
+
+**BuildingModel 1.7.0 additions (optional, empty/null = absent, left out of the geometry
+fingerprint; the migration changes only the version):** `Roof.properties.notches [{x0, y0, x1, y1}]`
+(at most 12): rectangles in the roof's own plan frame where the roof is open because a gable or
+dormer rises through it. `Roof.properties.cheeks {front, height, depth}`: the roof is a dormer's;
+its side walls are triangles `height` high at the `front` side and `depth` deep, derived by the
+renderers. Rules: `walls.min_eaves_height_m` (0.3 in `generic-residential@1`) is the lowest
+exterior wall that carries a pitched roof; other walls keep `walls.min_height_m`.

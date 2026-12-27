@@ -25,6 +25,9 @@ dependencies = [
     "python-multipart>=0.0.18",
     "pillow>=11",
     "pypdfium2>=4.30",
+    # Runs our own trained floor-plan reader (docs/recognizer.md, R4); imported only by
+    # app/modules/plan_import/adapters/recognizer.py, when a plan is read.
+    "onnxruntime>=1.32",
 ]
 
 [dependency-groups]
@@ -71,7 +74,7 @@ warn_unreachable = true
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["pgserver.*", "asyncpg.*", "pypdfium2.*"]
+module = ["pgserver.*", "asyncpg.*", "pypdfium2.*", "onnxruntime.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

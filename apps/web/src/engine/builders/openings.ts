@@ -6,6 +6,8 @@ import { openingMatrix } from "../math/transform";
 import type { Door, Wall, Window } from "../model/types";
 import { coloredMaterialKey } from "../materials/material-cache";
 import { contentKey, part } from "./common";
+import { gableHost } from "./roof";
+import { shutterWidth } from "./shutters";
 import {
   assertDimensions,
   type BuildContext,
@@ -35,6 +37,11 @@ export function windowFrameV(thickness: number, exterior: boolean): number {
 }
 const DOOR_FRAME = 0.05;
 const HANDLE_Z = 1.0;
+const SHUTTER_T = 0.035;
+const SHUTTER_FRAME = 0.05; // stiles and rails around the louvres
+const LOUVRE = 0.07; // height of one louvre with its gap
+/** Matte painted wood; shutters take only their colour from the model. */
+const SHUTTER_MATERIAL = "cabinet";
 
 function hostOf(el: Door | Window, ctx: BuildContext): Wall {
   const host = ctx.index.hostOf.get(el.id);
@@ -42,26 +49,39 @@ function hostOf(el: Door | Window, ctx: BuildContext): Wall {
   return host;
 }
 
-export function buildWindow(win: Window, ctx: BuildContext): RenderDescriptor[] {
-  assertDimensions(win);
+/** What a window is set in: a wall, or the derived end wall of a gable (`gable_end`, 1.7.0). */
+function settingOf(win: Window, ctx: BuildContext) {
+  if (win.properties.gable_end) {
+    const gable = gableHost(win, ctx.index);
+    if (!gable) throw new InvalidElementError(win, "no gable to stand in");
+    const { thickness, matrix, inner, outer } = gable;
+    return { t: thickness, matrix, exterior: true, inner, outer, shutter: null };
+  }
   const host = hostOf(win, ctx);
-  const { width: w, height: h } = win.dimensions;
-  const t = host.dimensions.thickness;
-  const frame = win.properties.frame_material_id ?? win.material_id ?? "__missing__";
-  const glass = win.material_id ?? "__missing__";
   const exterior = host.properties.wall_kind === "exterior";
-  const matrix = openingMatrix(win, host, ctx.index);
   // Reveal linings take the host's face finishes (+v = left face, -v = right face), so window
   // reveals read as plaster/render instead of the raw wall core.
   const core = host.material_id ?? "__missing__";
-  const liningIn = coloredMaterialKey(
-    host.properties.finish_left_id ?? core,
-    host.properties.finish_left_color,
-  );
-  const liningOut = coloredMaterialKey(
-    host.properties.finish_right_id ?? core,
-    host.properties.finish_right_color,
-  );
+  const { finish_left_id, finish_left_color, finish_right_id, finish_right_color } =
+    host.properties;
+  return {
+    t: host.dimensions.thickness,
+    matrix: openingMatrix(win, host, ctx.index),
+    exterior,
+    inner: coloredMaterialKey(finish_left_id ?? core, finish_left_color),
+    outer: coloredMaterialKey(finish_right_id ?? core, finish_right_color),
+    shutter: exterior
+      ? shutterWidth(win, ctx.index.hostedOpenings.get(host.id) ?? [], host.dimensions.length)
+      : null,
+  };
+}
+
+export function buildWindow(win: Window, ctx: BuildContext): RenderDescriptor[] {
+  assertDimensions(win);
+  const { t, matrix, exterior, inner: liningIn, outer: liningOut, shutter } = settingOf(win, ctx);
+  const { width: w, height: h } = win.dimensions;
+  const frame = win.properties.frame_material_id ?? win.material_id ?? "__missing__";
+  const glass = win.material_id ?? "__missing__";
   const key = contentKey(
     "window",
     win.dimensions,
@@ -71,6 +91,7 @@ export function buildWindow(win: Window, ctx: BuildContext): RenderDescriptor[] 
     exterior,
     liningIn,
     liningOut,
+    shutter,
   );
 
   const vc = windowFrameV(t, exterior);
@@ -106,6 +127,11 @@ export function buildWindow(win: Window, ctx: BuildContext): RenderDescriptor[] 
       const vOuter = -t / 2 - 0.05;
       const vInner = vc - FRAME_DEPTH / 2;
       mb.box([w + 0.1, vInner - vOuter, 0.03], [w / 2, (vInner + vOuter) / 2, -0.015], frame);
+      if (shutter !== null) {
+        const m = coloredMaterialKey(SHUTTER_MATERIAL, win.properties.shutter_color);
+        louvredShutter(mb, -shutter, shutter, h, -t / 2, m);
+        louvredShutter(mb, w, shutter, h, -t / 2, m);
+      }
     }
   });
   const pane = part(ctx, win, "glass", `${key}:glass`, matrix, (mb) => {
@@ -176,6 +202,32 @@ function sashRing(
   mb.box([pw, SASH_DEPTH, SASH], [u0 + pw / 2, v, z0 + ph - SASH / 2], m);
   mb.box([SASH, SASH_DEPTH, ph - 2 * SASH], [u0 + SASH / 2, v, z0 + ph / 2], m);
   mb.box([SASH, SASH_DEPTH, ph - 2 * SASH], [u0 + pw - SASH / 2, v, z0 + ph / 2], m);
+}
+
+/** One open shutter flat on the facade (`face` = the wall's outer face): a frame of stiles and
+ * rails with louvres set a little behind it. */
+function louvredShutter(
+  mb: MeshBuilder,
+  u0: number,
+  sw: number,
+  h: number,
+  face: number,
+  m: string,
+) {
+  const v = face - SHUTTER_T / 2;
+  const f = SHUTTER_FRAME;
+  mb.box([f, SHUTTER_T, h], [u0 + f / 2, v, h / 2], m);
+  mb.box([f, SHUTTER_T, h], [u0 + sw - f / 2, v, h / 2], m);
+  for (const z of [f / 2, h / 2, h - f / 2]) {
+    mb.box([sw - 2 * f, SHUTTER_T, f], [u0 + sw / 2, v, z], m);
+  }
+  const back = SHUTTER_T * 0.5;
+  mb.box([sw - 2 * f, back, h - 2 * f], [u0 + sw / 2, face - back / 2, h / 2], m);
+  const n = Math.floor((h - 2 * f) / LOUVRE);
+  for (let i = 0; i < n; i++) {
+    const z = f + ((i + 0.5) * (h - 2 * f)) / n;
+    mb.box([sw - 2 * f, back * 0.6, LOUVRE * 0.6], [u0 + sw / 2, face - back * 1.3, z], m);
+  }
 }
 
 /** Thin lining on the jambs, head and sill of the reveal between v0 and v1. */

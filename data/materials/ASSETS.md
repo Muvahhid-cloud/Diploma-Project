@@ -41,7 +41,7 @@ Downloaded 2026-11-01. Licence of every asset: **CC0 1.0** (https://polyhaven.co
 | `textures/facade_panels/` | concrete_panel_graphite (N4, 2026-12-16) | Rectangular Facade Tiles (Charlotte Baglioni) | https://polyhaven.com/a/rectangular_facade_tiles | 2.00 m | albedo, normal, roughness (tint `#7c8088` toward graphite) | CC0 |
 | `textures/metal_profile/` | cladding_metal_dark (N4) | Box Profile Metal Sheet (Amal Kumar) | https://polyhaven.com/a/box_profile_metal_sheet | 2.00 m | normal, roughness (no albedo: the sheet is painted red; the flat dark colour stays) | CC0 |
 | `textures/stone_blocks/` | cladding_stone (N4) | Large Sandstone Blocks (Rob Tuytel) | https://polyhaven.com/a/large_sandstone_blocks | 3.00 m | albedo, normal, roughness | CC0 |
-| `textures/cladding_cedar/` | cladding_timber (N4; vertical boards, was the hinoki planks) | Japanese Cedar Planks (Charlotte Baglioni, Rico Cilliers) | https://polyhaven.com/a/japanese_cedar_planks | 1.13 m | albedo, normal, roughness (tint `#e9d2bc` softens its orange) | CC0 |
+| `textures/cladding_cedar/` | cladding_timber (N4; vertical boards, was the hinoki planks) | Japanese Cedar Planks (Charlotte Baglioni, Rico Cilliers) | https://polyhaven.com/a/japanese_cedar_planks | 1.13 m | albedo, normal, roughness (tint `#e9d2bc` softens its orange); `albedo_neutral.jpg` is the same map as luminance only (derived 2026-12-23), used when the boards are painted | CC0 |
 
 Scale check (2026-11-01): the repeat period measured on the albedo maps at these tile sizes is
 ≈ 70 mm brick courses (139 mm per two-course bond repeat), 300 mm floor tiles, 136 mm slate

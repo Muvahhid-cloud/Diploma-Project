@@ -50,6 +50,8 @@ from app.modules.building.geometry import (
     Point,
     WallFrame,
     abutting_sides,
+    gable_end,
+    ground_depth,
     is_axis_aligned,
     is_untilted,
     polygon_edges,
@@ -69,7 +71,7 @@ from app.modules.building.geometry import (
 from app.modules.building.hosting import junction_zones, opening_rise, opening_span, overlap
 from app.modules.building.issues import Issue, Measure
 from app.modules.building.model import BuildingModel, Level
-from app.modules.building.primitives import EPS, Vec2
+from app.modules.building.primitives import EPS, Rotation, Vec2
 from app.modules.building.types import DoorTypeParams
 
 DOOR_SIDE_PROBE = 0.01  # m off the wall axis: which room lies on each side of a door
@@ -78,7 +80,7 @@ STAIR_END_PROBE = 0.1  # m beyond each end of a flight: where it is entered and 
 # kind -> (allowed source element types, allowed target element types); docs/building-model.md
 # §3.4. MEP kinds are reserved until their element types exist (Phase 6).
 RELATIONSHIP_ENDS: dict[RelationshipKind, tuple[frozenset[str], frozenset[str]]] = {
-    RelationshipKind.HOSTED_BY: (frozenset({"door", "window"}), frozenset({"wall"})),
+    RelationshipKind.HOSTED_BY: (frozenset({"door", "window"}), frozenset({"wall", "roof"})),
     RelationshipKind.BOUNDS: (frozenset({"wall"}), frozenset({"room"})),
     RelationshipKind.ADJACENT_TO: (frozenset({"room"}), frozenset({"room"})),
     RelationshipKind.CONNECTS: (frozenset({"door"}), frozenset({"room"})),
@@ -229,6 +231,9 @@ class _GeometryChecker:
                     path=self.path(el, "/relationships"),
                 )
                 continue
+            if isinstance(el, Window) and isinstance(host, Roof):
+                self._in_gable(el, host)
+                continue
             if not isinstance(host, Wall):
                 self.add(
                     "host.is_wall",
@@ -240,6 +245,14 @@ class _GeometryChecker:
                 continue
             by_host[host.id].append(el)
             self._placement(el, host)
+            if isinstance(el, Window) and el.properties.gable_end is not None:
+                self.add(
+                    "window.in_gable",
+                    el,
+                    f"{el.name} names a gable but is hosted by {host.name}, a wall",
+                    path=self.path(el, "/properties/gable_end"),
+                    related=[host.id],
+                )
             if host.id not in zones:
                 frame = self.frames[host.id]
                 zones[host.id] = junction_zones(
@@ -273,7 +286,7 @@ class _GeometryChecker:
             items.sort(key=lambda o: (o.position.x, str(o.id)))
             for a, b in itertools.combinations(items, 2):
                 shared = overlap(opening_span(a), opening_span(b))
-                if shared > EPS:
+                if shared > EPS and overlap(opening_rise(a), opening_rise(b)) > EPS:
                     self.add(
                         "opening.no_overlap",
                         b,
@@ -285,6 +298,40 @@ class _GeometryChecker:
                             quantity="opening_overlap", actual=round(shared, 4), limit=0.0, unit="m"
                         ),
                     )
+
+    def _in_gable(self, win: Window, roof: Roof) -> None:
+        end = win.properties.gable_end
+        gable = gable_end(roof, end) if end is not None else None
+        a, b = opening_span(win)
+        low, high = opening_rise(win)
+        why = None
+        if gable is None:
+            why = "names no gable of it"
+        elif (
+            win.level_id != roof.level_id or abs(win.position.y) > EPS or win.rotation != Rotation()
+        ):
+            why = "is not placed in the gable's plane"
+        elif low < gable.headroom(gable.overhang) - EPS:
+            why = "starts below the gable, in the wall"
+        elif min(gable.headroom(a), gable.headroom(b)) < high - EPS:
+            why = "reaches through the roof"
+        elif any(
+            isinstance(o, Window)
+            and o.id != win.id
+            and o.properties.gable_end == end
+            and any(r.target_id == roof.id for r in o.relationships)
+            and overlap((a, b), opening_span(o)) > EPS
+            for o in self.model.elements
+        ):
+            why = "overlaps another window there"
+        if why is not None:
+            self.add(
+                "window.in_gable",
+                win,
+                f"{win.name}, hosted by {roof.name}, {why}",
+                path=self.path(win, "/position"),
+                related=[roof.id],
+            )
 
     def _placement(self, el: Door | Window, host: Wall) -> None:
         length, height = host.dimensions.length, host.dimensions.height
@@ -390,16 +437,16 @@ class _GeometryChecker:
     def walls(self) -> None:
         for w in self.all_walls:
             level = self.levels.get(w.level_id) if w.level_id else None
-            if level and w.dimensions.height > level.height + EPS:
+            top = w.position.z + w.dimensions.height  # a sunken garage's walls start lower
+            if level and top > level.height + EPS:
                 self.add(
                     "wall.within_level_height",
                     w,
-                    f"{w.name} is {w.dimensions.height:.3f} m high, taller than its level "
-                    f"({level.height:.3f} m)",
+                    f"{w.name} reaches {top:.3f} m, higher than its level ({level.height:.3f} m)",
                     path=self.path(w, "/dimensions/height"),
                     measure=Measure(
                         quantity="wall_height",
-                        actual=w.dimensions.height,
+                        actual=top,
                         limit=level.height,
                         unit="m",
                     ),
@@ -696,6 +743,31 @@ class _GeometryChecker:
             if isinstance(el, Stair):
                 self._stair(el)
 
+    def _outside_stair(self, stair: Stair, region: ShapelyPolygon) -> None:
+        depth = ground_depth(self.model.elements)
+        on = ShapelyPoint(stair_arrival(stair, STAIR_END_PROBE))
+        slabs = self.slabs_on(stair.level_id)
+        why = None
+        if stair.properties.from_level_id != stair.properties.to_level_id:
+            why = "names two levels"
+        elif abs(stair.dimensions.rise_total - depth) > DERIVED_TOLERANCE or (
+            abs(stair.position.z + depth) > DERIVED_TOLERANCE
+        ):
+            why = f"does not climb from the ground, {depth:.2f} m below the floor"
+        elif not any(s.properties.base is not None and p.covers(on) for s, p in slabs):
+            why = "arrives on no ground slab with a base"
+        elif sum(region.intersection(p).area for _, p in slabs) > OVERLAP_AREA_TOLERANCE:
+            why = "runs into a ground slab"
+        elif (
+            sum(region.intersection(self.bodies[w.id]).area for w in self.walls_on(stair.level_id))
+            > OVERLAP_AREA_TOLERANCE
+        ):
+            why = "runs into a wall"
+        if why is not None:
+            self.add(
+                "stair.outside", stair, f"{stair.name} {why}", path=self.path(stair, "/position")
+            )
+
     def _stair(self, stair: Stair) -> None:
         if not is_untilted(stair.rotation) or not is_axis_aligned(stair.rotation.z):
             self.add(
@@ -706,6 +778,9 @@ class _GeometryChecker:
             )
             return
         region = ShapelyPolygon(stair_region(stair))
+        if stair.properties.outside:
+            self._outside_stair(stair, region)
+            return
         rooms = self.rooms_on(stair.level_id)
         outside = region.difference(unary_union([p for _, p in rooms]).buffer(EPS)).area
         if outside > OVERLAP_AREA_TOLERANCE:
@@ -773,10 +848,43 @@ class _GeometryChecker:
 
     # --- 5. slabs and roofs ---------------------------------------------------------------
 
+    def _also_carried(self, w: Wall | Column, target: Element) -> BaseGeometry:
+        """What else `w` carries, seen from above. A wall partly under an upper storey and partly
+        under a lower roof (the front of a garage that reaches under the house, 1.7.0) carries
+        both: each lies over its own part of the wall, and no part is left uncovered."""
+        shapes: list[BaseGeometry] = []
+        for rel in w.relationships:
+            other = self.by_id.get(rel.target_id)
+            if rel.kind != RelationshipKind.SUPPORTS or other is None or other.id == target.id:
+                continue
+            if isinstance(other, Slab) and other.id in self.slab_polys:
+                shapes.append(ShapelyPolygon(self.slab_polys[other.id][1].exterior))
+            elif isinstance(other, Roof):
+                outline = _poly(
+                    to_absolute(other.properties.outline, other.position, other.rotation)
+                )
+                if outline is not None:
+                    shapes.append(outline)
+        return unary_union(shapes)
+
     def slabs(self) -> None:
         by_level: dict[uuid.UUID | None, list[tuple[Slab, ShapelyPolygon]]] = defaultdict(list)
         for slab, poly in self.slab_polys.values():
             by_level[slab.level_id].append((slab, poly))
+        depth = ground_depth(self.model.elements)
+        for slab, _ in self.slab_polys.values():
+            base = slab.properties.base
+            if base is None:
+                continue
+            ground = slab.properties.slab_kind == SlabKind.GROUND and abs(slab.position.z) <= EPS
+            if not ground or abs(base.height - depth) > DERIVED_TOLERANCE:
+                self.add(
+                    "slab.base",
+                    slab,
+                    f"{slab.name} has a base of {base.height:.2f} m; the ground is "
+                    f"{depth:.2f} m below the floor",
+                    path=self.path(slab, "/properties/base"),
+                )
         for items in by_level.values():
             for (a, pa), (b, pb) in itertools.combinations(items, 2):
                 shared = pa.intersection(pb).area
@@ -801,7 +909,8 @@ class _GeometryChecker:
                 if entry is None or top is None or slab_z is None:
                     continue
                 shell = ShapelyPolygon(entry[1].exterior)
-                outside = self.bodies[w.id].difference(shell).area
+                body = self.bodies[w.id].difference(self._also_carried(w, target))
+                outside = body.difference(shell).area
                 if outside > OVERLAP_AREA_TOLERANCE:
                     self.add(
                         "support.slab",
@@ -1001,6 +1110,20 @@ class _GeometryChecker:
             along_x = pr.high_side in ("N", "S")
             if along_x != (pr.ridge_axis == "x"):
                 problems.append("the high side must run along the ridge axis")
+        if pr.notches:
+            xs, ys = [p.x for p in pr.outline], [p.y for p in pr.outline]
+            if flat:
+                problems.append("only pitched roofs are cut open for a gable or dormer")
+            for n in pr.notches:
+                if n.x0 >= n.x1 or n.y0 >= n.y1:
+                    problems.append("a notch has no area")
+                elif (
+                    n.x0 < min(xs) - EPS
+                    or n.y0 < min(ys) - EPS
+                    or n.x1 > max(xs) + EPS
+                    or n.y1 > max(ys) + EPS
+                ):
+                    problems.append("a notch reaches outside the outline")
         for problem in problems:
             self.add(
                 "roof.shape", roof, f"{roof.name}: {problem}", path=self.path(roof, "/properties")
@@ -1013,8 +1136,9 @@ class _GeometryChecker:
         if outline is None or level_z is None:
             return
         ids = [w.id for w in walls]
+        borne = {w.id: self.bodies[w.id].difference(self._also_carried(w, roof)) for w in walls}
         for w in walls:
-            outside = self.bodies[w.id].difference(outline).area
+            outside = borne[w.id].difference(outline).area
             if outside > OVERLAP_AREA_TOLERANCE:
                 self.add(
                     "roof.covers_supports",
@@ -1024,7 +1148,7 @@ class _GeometryChecker:
                     related=[w.id],
                 )
         # Overhang: outline bounds minus the supporting walls' outer bounds, per side.
-        bx0, by0, bx1, by1 = unary_union([self.bodies[i] for i in ids]).bounds
+        bx0, by0, bx1, by1 = unary_union([borne[i] for i in ids]).bounds
         ox0, oy0, ox1, oy1 = outline.bounds
         over = roof.dimensions.overhang
         abutting = self._abutting_sides(roof, outline, set(ids))
@@ -1057,7 +1181,10 @@ class _GeometryChecker:
             top = self._support_top(w)
             if top is None:
                 continue
-            corners = list(self.bodies[w.id].exterior.coords)[:-1]
+            part = borne[w.id]
+            if not isinstance(part, ShapelyPolygon) or part.is_empty:
+                part = self.bodies[w.id]
+            corners = list(part.exterior.coords)[:-1]
             under = level_z + min(roof_underside(roof, (x, y)) for x, y in corners)
             gap = under - top
             lowest = gap if lowest is None else min(lowest, gap)

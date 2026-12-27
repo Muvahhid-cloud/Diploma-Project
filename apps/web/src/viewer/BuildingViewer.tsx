@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { ACESFilmicToneMapping } from "three";
 
 import type { SceneGraph } from "@/engine/scene/build-scene";
+import { groundDepth } from "@/engine/scene/site";
 import { useSelectionStore } from "@/stores/selection-store";
 
 import { CameraGuard } from "./CameraGuard";
@@ -57,7 +58,7 @@ export function BuildingViewer({ scene }: { scene: SceneGraph | null }) {
     >
       <color attach="background" args={[RENDER.sky.horizon]} />
       <MaterialTextures />
-      <SceneEnvironment bounds={bounds} />
+      <SceneEnvironment bounds={bounds} depth={scene ? groundDepth(scene.index) : 0} />
       {scene && <ModelRoot scene={scene} />}
       {scene && <SiteLayer scene={scene} />}
       <CameraRig bounds={bounds} index={scene?.index ?? null} />

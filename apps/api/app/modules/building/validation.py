@@ -359,6 +359,8 @@ class _Checker:
                     el.id,
                 )
                 continue
+            if el.properties.outside:
+                continue  # geometry check stair.outside
             if el.level_id != lo.id or hi.index != lo.index + 1:
                 self.add(
                     "error",
@@ -403,6 +405,8 @@ class _Checker:
 
         entries: set[uuid.UUID] = set()
         exterior_doors: set[uuid.UUID] = set()
+        # A garage at ground level under a raised house (1.7.0) is entered by its own door.
+        sunken: set[uuid.UUID] = set()
         for el in self.model.elements:
             if not isinstance(el, Door):
                 continue
@@ -420,6 +424,8 @@ class _Checker:
                 exterior_doors.add(touching[0])
                 if el.properties.door_kind == DoorKind.ENTRANCE:
                     entries.add(touching[0])
+                elif el.properties.door_kind == DoorKind.GARAGE and host.position.z < -EPS:
+                    sunken.add(touching[0])
 
         walls_by_level: dict[uuid.UUID | None, list[tuple[Point2, Point2]]] = defaultdict(list)
         for el in self.model.elements:
@@ -464,7 +470,7 @@ class _Checker:
                     seen.add(nxt)
                     queue.append(nxt)
         for r in rooms:
-            if r.id not in seen:
+            if r.id not in seen and r.id not in sunken:
                 self.add(
                     "warning",
                     "ROOM_UNREACHABLE",

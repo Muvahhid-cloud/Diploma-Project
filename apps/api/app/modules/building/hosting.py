@@ -105,3 +105,28 @@ def junction_zones(
 def overlapping(intervals: Sequence[Interval], candidate: Interval) -> list[int]:
     """Indices of `intervals` that overlap `candidate` by more than EPS."""
     return [i for i, iv in enumerate(intervals) if overlap(iv, candidate) > EPS]
+
+
+SHUTTER_WIDTH = (0.25, 0.6)  # an open shutter covers half its window, within these limits
+SHUTTER_GAP = 0.03  # left free beside a shutter
+SHUTTER_LEAST = 0.18  # narrower than this there is no room for shutters
+
+
+def shutter_width(window: Window, hosted: Iterable[Door | Window], length: float) -> float | None:
+    """Width of each shutter beside `window`, from the free wall next to it: they never reach
+    another opening, its shutters or the end of the wall. None: no shutters, or no room. The
+    viewer uses the same rule (`engine/builders/shutters.ts`)."""
+    if window.properties.shutter_color is None:
+        return None
+    a, b = opening_span(window)
+    room = min(a, length - b)
+    for other in hosted:
+        if other.id == window.id:
+            continue
+        lo, hi = opening_span(other)
+        gap = lo - b if lo >= b else a - hi
+        shared = isinstance(other, Window) and other.properties.shutter_color is not None
+        room = min(room, gap / 2 if shared else gap)
+    low, high = SHUTTER_WIDTH
+    width = min(max(window.dimensions.width / 2, low), high, room - SHUTTER_GAP)
+    return round(width, 3) if width >= SHUTTER_LEAST else None

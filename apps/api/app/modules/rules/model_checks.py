@@ -14,8 +14,24 @@ from shapely import Point as ShapelyPoint
 from shapely import Polygon as ShapelyPolygon
 from shapely import box
 
-from app.modules.building.elements import Door, Element, Railing, Room, Stair, Wall, Window
-from app.modules.building.enums import DoorKind, RelationshipKind, RoomType, WallKind, Zone
+from app.modules.building.elements import (
+    Door,
+    Element,
+    Railing,
+    Roof,
+    Room,
+    Stair,
+    Wall,
+    Window,
+)
+from app.modules.building.enums import (
+    DoorKind,
+    RelationshipKind,
+    RoofType,
+    RoomType,
+    WallKind,
+    Zone,
+)
 from app.modules.building.geometry import Point, flight_risers, to_absolute, wall_axis
 from app.modules.building.issues import Issue
 from app.modules.building.model import BuildingModel
@@ -325,6 +341,11 @@ class _Evaluator:
         rules = self.profile.walls
         if rules is None:
             return
+        pitched = {
+            el.id
+            for el in self.model.elements
+            if isinstance(el, Roof) and el.properties.roof_type != RoofType.FLAT
+        }
         for el in self.model.elements:
             if not isinstance(el, Wall):
                 continue
@@ -342,14 +363,17 @@ class _Evaluator:
                     f"{limits.min:.2f} to {limits.max:.2f} m",
                     ref,
                 )
-            if el.dimensions.height + TOLERANCE < rules.min_height_m:
+            under_eaves = exterior and any(r.target_id in pitched for r in el.relationships)
+            field = "min_eaves_height_m" if under_eaves else "min_height_m"
+            lowest = (rules.min_eaves_height_m if under_eaves else None) or rules.min_height_m
+            if el.dimensions.height + TOLERANCE < lowest:
                 self.warn(
                     el,
                     "RULE_WALL_HEIGHT",
                     "/dimensions/height",
                     f"{el.name}: {el.dimensions.height:.2f} m high, at least "
-                    f"{rules.min_height_m:.2f} m required",
-                    "walls.min_height_m",
+                    f"{lowest:.2f} m required",
+                    f"walls.{field}",
                 )
 
     def railings(self) -> None:

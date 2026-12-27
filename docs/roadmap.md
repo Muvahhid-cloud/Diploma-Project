@@ -358,7 +358,7 @@ Each step is usable on its own and measured on the picture test set.
 |---|---|---|---|
 | S1 | Shell language + builder | `BuildingSpecification.shell`: volumes (position, size, storeys, roof per volume: type, pitch, ridge, overhang), attached parts (roof bands / skirts, porches, balconies, garage door), skins and window patterns per face; deterministic builder: volumes -> storey outlines, exterior walls, slabs, roofs (joins between roofs), validated; shown as the outside shell before rooms | ☑ 2026-12-22 |
 | S2 | Shell reading | sheet reading and the text prompt answer with a shell (every view, the aerial view for roofs); seen / estimated / guessed per part; one known size (optional) scales it | ◐ 2026-12-23 |
-| S3 | Rooms inside any outline | a planner for any rectilinear storey outline (not only rect / L / T): zones, corridor, stair, rooms on the requested program, reaching every room; the existing engine stays for plain rectangles | ☐ |
+| S3 | Rooms inside any outline | a planner for any rectilinear storey outline (not only rect / L / T): zones, corridor, stair, rooms on the requested program, reaching every room; the existing engine stays for plain rectangles. Done for one and two storeys, with a straight or half-turn stair (3d-engine.md §16.28); open: three storeys, balconies | ◐ 2026-12-24 |
 | S4 | Openings from the picture | windows and doors placed where the picture shows them on each facade (fractions of the facade), adjusted only for the rooms behind | ◐ 2026-12-23 |
 | S5 | Render and compare | render the shell from the picture's camera angle; a deterministic silhouette / edge score; the AI corrects the shell, kept only when the score rises (2–3 rounds) | ◐ 2026-12-23 |
 | S6 | Fidelity test set | the user's pictures with checklists and the score, run after every step (manual, paid AI) | ◐ tooling 2026-12-23 |
@@ -378,7 +378,7 @@ reuse the existing steps. Six reference shells (`data/fixtures/shells`) build va
 and rules-clean; a Hypothesis property over random multi-box shells (stacked, cantilevered,
 garages, bands) never yields an invalid model. Not in S1: balconies (they attach to rooms, S3),
 cladding of a gable triangle alone (a face skin on the top storey carries up into its gable),
-dormers / roof windows, courtyards, half-turn stairs in a shell.
+dormers / roof windows, courtyards (half-turn stairs in a shell came with S3).
 
 **S6 tooling (2026-12-23):** checklists version 2 (`apps/api/evals/checklist.py`: storeys,
 footprint, size, main roof and ridge, roof types and volumes, roof bands, garage (under the upper
@@ -389,6 +389,27 @@ measure_house`), never on the reading. `evals/picture_batch.py read` (paid, refu
 `--yes`) saves each reading; `replay` (free) rebuilds from the saved readings with the current
 engine — run after every step; `history.jsonl` keeps every run. Open: the user's pictures and
 their checklists (`apps/api/evals/pictures/README.md`), then the first paid read = the baseline.
+
+**S6 score version 2 (2026-12-23):** the checklist score was too kind: it asks whether parts exist,
+not whether they are the right size and in the right place (the Tudor house scored 96 with its
+front gable far too small). Every elevation of 11 pictures is now traced (`<name>.trace.json`)
+and `evals/shape.py` compares outline, visible roof surfaces and openings with the built model;
+the headline is the mean of both scores (docs/plan-import.md §6.16). Baseline on the saved voted
+and refined readings: **68.6** (parts 93.3, shape 43.8). Scores before this date are checklist
+only and do not compare.
+
+**Richer roofs (2026-12-23, `shell@2`, spec and BuildingModel 1.7.0; docs/3d-engine.md §16.27, 6a-7a):**
+low eaves (a storey partly inside the roof), full-height gables that open the main roof, gabled and
+lean-to dormers, in the engine, the web viewer and the comparison sheet; the reading and the
+self-check ask for them (`sheet-reading@17`, `shell-check@4`, not yet tried on a real AI). Not yet:
+dormers on a one-storey garage roof, timber framing.
+
+**House scan (2026-12-23, docs/plan-import.md §6.17-6.18):** sizes measured from the AI's marks, walls
+photographed at an angle, unseen sides designed to match, a review that tells measured from guessed,
+and a guard that rebuilds every test house in each test run. The user corrects the marks on
+the picture (wall corners, windows, roof type, floors) and rebuilds without AI (§6.19). Parts of
+the house are added, removed, moved and resized on its plan (§6.20). Next: CAD export, then a full
+reading on a stronger paid model.
 
 **S2 (2026-12-23, `sheet-reading@12`):** for sheets without a floor plan the reading answers
 `building.shell` (volumes in metres in the street frame, a roof each, bands, faces, cross gables,
@@ -452,6 +473,7 @@ IFC export · GLB fixture catalog · multiple cost regions & user-editable catal
 | 23 | 2026-12-15 | Product direction: self-design with AI help; next features design options → drawing set → export (see "Next"); no architect marketplace for now | User decision |
 | 24 | 2026-12-15 | Open design language (N4): **the AI may give building volume sizes and offsets in metres** (and per-face skins, opening patterns, roof edges, attachments) — a scoped exception to rule 2, like decision 21. The engine still owns every wall, opening, stair and room geometry and every check; an impossible composition is built as the closest valid one and every change is reported | User decision |
 | 25 | 2026-12-22 | **Shell-first from pictures** (S1–S6): the outside shape read from a picture decides the house and the rooms are fitted inside it (was: rooms first, the look added on top and refused when the plan did not allow it). **The AI may also give each volume's position in metres** (plus its size, storeys and roof) — a scoped extension of decision 24. The engine still places every wall, opening, stair and room, validates everything, and a shell part it cannot build is reported, never silently dropped. Progress is measured on a picture test set with a fidelity score, not by eye | User decision |
+| 26 | 2026-12-23 | **AI marks, code measures** (pictures of a house): the AI marks where walls, eaves, roofs, windows and doors are on each facade view (image positions, never metres); `plan_import/domain/marks.py` measures the sizes from them (plan-import.md §6.17). Extends decisions 21/22/25: structure is still read by the AI, sizes no longer judged by eye |
 | 13 | Default model suggestion (2026-09-28) | `.env.example` suggests `claude-opus-5`; any model is a configuration change, never a code change |
 
 ## Open decisions

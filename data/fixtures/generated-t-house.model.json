@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.6.0",
+  "schema_version": "1.7.0",
   "id": "2d9c2530-8d73-5426-8270-a67494f1b003",
   "building": {
     "name": "T-shaped garden bungalow",
@@ -2692,7 +2692,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2731,7 +2733,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2770,7 +2774,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2809,7 +2815,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2848,7 +2856,9 @@
         "frame_material_id": "window_frame",
         "mullions": 2,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2887,7 +2897,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2926,7 +2938,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -2965,7 +2979,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3004,7 +3020,9 @@
         "frame_material_id": "window_frame",
         "mullions": 1,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3043,7 +3061,9 @@
         "frame_material_id": "window_frame",
         "mullions": 2,
         "size_class": "standard",
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3082,7 +3102,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3121,7 +3143,9 @@
         "frame_material_id": "window_frame",
         "mullions": 0,
         "size_class": null,
-        "guard": null
+        "guard": null,
+        "shutter_color": null,
+        "gable_end": null
       }
     },
     {
@@ -3194,7 +3218,8 @@
             "y": 8.7
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {
@@ -3243,7 +3268,8 @@
             "y": 2.85
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {
@@ -3299,7 +3325,9 @@
         "fascia_material_id": null,
         "gable_material_id": null,
         "role": null,
-        "gable_end": null
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
       }
     },
     {
@@ -3355,7 +3383,9 @@
         "fascia_material_id": null,
         "gable_material_id": null,
         "role": null,
-        "gable_end": null
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
       }
     },
     {
@@ -3411,7 +3441,9 @@
         "fascia_material_id": null,
         "gable_material_id": null,
         "role": null,
-        "gable_end": null
+        "gable_end": null,
+        "notches": [],
+        "cheeks": null
       }
     },
     {
@@ -3460,7 +3492,8 @@
             "y": 1.2
           }
         ],
-        "holes": []
+        "holes": [],
+        "base": null
       }
     },
     {

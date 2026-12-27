@@ -15,7 +15,8 @@ from app.modules.building.enums import RoofType
 from app.modules.building.specification import RoofCovering, Shell
 from app.modules.plan_import.domain.compare import ShellCheck
 
-SHELL_CHECK_PROMPT_VERSION = "shell-check@3"  # @3: openings
+SHELL_CHECK_PROMPT_VERSION = "shell-check@4"  # @4: low eaves, dormers
+# @3: openings
 # @2: faces[].color, plinth
 OUTPUT_NAME = "shell_check"
 OUTPUT_DESCRIPTION = "How close the 3D house is, what differs, and the corrected shell."
@@ -40,7 +41,10 @@ def shell_check_system_prompt() -> str:
             "  house's left end as seen from the street, y_m back from the frontmost wall.",
             "- volumes [{key, x_m, y_m, width_m, depth_m, storeys, base_storey, garage,",
             f"  roof {{type: {roofs}; pitch_deg; ridge: along_street|across_street;",
-            f"  high_side; overhang_m; covering: {coverings}}}}}]: one box per mass;",
+            f"  high_side; overhang_m; eaves_m; covering: {coverings}}}}}]: one box per mass;",
+            "  eaves_m: null = the roof starts above the top storey's windows; 0.3-1.0 when it",
+            "  comes down to about the ground storey's ceiling and the upper windows are in",
+            "  dormers or gables (that storey still counts in storeys);",
             "  boxes on one storey touch but never overlap; a shallow forward bay is a box",
             "  0.6-2 m deep; an upper box that sits back or overhangs has base_storey 1; a",
             "  garage under the upper storey is a garage box with storeys 2.",
@@ -52,8 +56,9 @@ def shell_check_system_prompt() -> str:
             "  light_oak_cladding, timber_cladding (boards or lap siding of any colour), brick,",
             "  dark_metal, stone).",
             "- plinth {height_m, skin, facades}: a stone or brick base course (wainscot).",
-            "- gables [{volume, facade, center 0-1 from the facade's left as seen from",
-            "  outside, width_m, pitch_deg, skin}]: cross gables rising from a facade.",
+            "- gables [{volume, facade, type: gable|shed (a dormer with one gentle slope, only",
+            "  with eaves_m), center 0-1 from the facade's left as seen from",
+            "  outside, width_m, pitch_deg, skin}]: cross gables and dormers rising from a facade.",
             "- chimneys [{volume, facade, center, skin}]; entrance: the front-door box key.",
             "- openings [{volume, facade, storey, center, width_m, height_m, kind: window|",
             "  glass_door|entrance}]: every window and door where the picture shows it (center",

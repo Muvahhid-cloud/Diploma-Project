@@ -899,22 +899,60 @@ reference shell twice).
    (3 m) in the style's preset (upper sills at least the profile's guard sill), `ribbon` and
    `glass_wall` as the room glazing treatments (glass walls on upper storeys with a glass guard),
    `solid` none. Skins set the exterior finish (`facade_zone_finishes`).
-7. **Inside until S3.** One open room per storey (`room:shell:L<s>`, hall/circulation, "Ground
+7. **Open floors.** The rooms are planned inside the finished outside (§16.28). Without a room plan
+   (a third storey, no fit, `shell_rooms = False`): one open room per storey (`room:shell:L<s>`, hall/circulation, "Ground
    floor (open)"), a garage room per garage box, and a straight flight per storey
    (`design_stair`): along the inside of a wall the storey above continues, with a landing
    before it on the lower and after it on the upper storey, clear of doors, garages, windows and
    the opening below; if no wall takes it, it stands free on a `shell_stair_grid` (0.5 m) grid
    as near the middle of the upper storey as fits, and the upper floor splits into two open rooms
    around its opening (`:west` / `:east`). No fit -> `LAYOUT_INFEASIBLE` saying the space needed.
-7a. **Cross gables and chimneys.** A cross gable splits its facade wall (its own facade and top storey only) at its edges; the wall under it carries a gable roof (`roof:gable:<box>:<side>[:n]`) with the main roof's eaves and overhang, its ridge running back from the facade into the main roof until it is under the main slope (half its span + overhang, scaled by the pitches, + 0.5 m, at most to the main ridge), its triangle clad with `skin` (`gable_material_id`). Not on a flat or shed roof, nor on a facade that is already a gable end (reported). A chimney (`chimney:shell:<box>:<side>`, 1.0 x 0.6 m) stands outside its facade, its stretch kept free of doors and windows on every storey, 0.6 m above the highest roof; not where another volume stands. If gables or chimneys would make the model invalid, the shell is built without them and that is reported.
+6b. **A garage under the house** (`shell@3`). A one-storey garage box may overlap a house box (step 1
+   refuses every other overlap): its ground storey takes that part of the house's, which goes on
+   above it. Its front is one wall, so its door may stand across the line of the house's side wall
+   above; that wall `supports` both the slab and the roof (`support.slab`, `roof.covers_supports`
+   and `roof.overhang` judge each part by what stands on it). Interior walls close it off from the
+   rooms. Its roof covers only what is not under the house: beside the house in its own type, in
+   front of the house a lean-to with the same slope and eaves, so the two lie in one plane. When
+   such a house is not valid the garage is cut back to stand beside it, and that is reported.
+   Listed garage doors (`kind: garage_door`) are built where and as wide as listed.
+6c. **Windows in a gable.** A listed window whose middle is above its wall is placed in the gable
+   triangle over that wall (main roof, garage or cross gable), at its height, up to 45 % narrower
+   or lower where the slopes leave less room, and is hosted by that roof (building-model.md §4.1).
+   Without a gable there, or without room, it stays in the wall as high as the wall goes. The
+   viewer leaves the opening out of the derived end wall (`roof.ts gableEnds`, `gableHost`).
+6d. **Raised houses** (`shell@4`, spec 1.7.0 `raised_m`; `layout/raised.py`). The floor stays at 0
+   and the ground is lower (building-model.md §4.1). Garages keep their floor on the ground: their
+   outside walls start there, they lie on slabs of their own, and a window of the house may stand
+   above the garage door. After the porch is built, the ground slabs get a base in the plinth's or
+   the wall's material; the entrance and the widest garden glass door each get a deck (the porch if
+   there is one), a straight stair to the ground (risers of at most 17.5 cm, treads by the
+   profile's comfort rule) and railings; other glazing down to the floor gets a guard. A stair that
+   does not fit is tried at the minimum width, then left out and reported; a house that cannot be
+   built raised is built on the ground and that is reported. Viewer: `slab.ts` draws the base,
+   `site.ts groundDepth` moves ground, paving and plants down, the path starts at the stair's foot,
+   `wallPanels` handles openings above one another; `views.py` draws the same.
+6e. **Gable fronts beside a taller house** (`shell@5`, `layout/street_gables.py`). A low volume beside a
+   taller one cannot have its ridge across the street (an eave would drain against the house wall).
+   Its ridge runs along the street and its front gets a cross gable as wide as the facade allows,
+   with the slope of its own roof, unless the shell lists a gable there. The marks use the same
+   rule before measuring, so the slope is taken over the depth. Any cross gable keeps its eaves inside
+   the corners of its box, so they never stick out of a side wall.
+6a. **Low eaves** (`shell@2`, spec 1.7.0). With `roof.eaves_m` the walls of the box's top storey
+   under its eaves are only that high (at least the profile's `walls.min_eaves_height_m`), so the
+   storey is partly inside the roof. A gable end keeps a full-height part in its middle, as wide
+   as the slope leaves room for, so it can have windows. No roof band where the roof comes down;
+   the stair must arrive with the profile's headroom under the slope. If the house is not valid
+   that way it is built with full walls and that is reported. A flat roof ignores it (reported).
+7a. **Cross gables and chimneys.** A cross gable splits its facade wall (its own facade and top storey only) at its edges; the wall under it carries a gable roof (`roof:gable:<box>:<side>[:n]`) with the main roof's eaves and overhang, its ridge running back from the facade into the main roof until it is under the main slope (half its span + overhang, scaled by the pitches, + 0.5 m, at most to the main ridge), its triangle clad with `skin` (`gable_material_id`). Not on a flat or shed roof, nor on a facade that is already a gable end (reported). Since `shell@2` the main roof is **opened** where a gable rises through it (`Roof.properties.notches`), so the gable's wall is in front, not behind the eaves; a gable estimated slightly higher than the main ridge ends at it. On a box with low eaves a gable or `type: shed` entry is a **dormer**: its full-height front wall stands on the facade line, the main roof continues below it, and its triangular side walls are derived from `cheeks {front, height, depth}`; a shed dormer rises toward the ridge at `shell_dormer_pitch_deg` (12 deg) and needs low eaves (else reported). A chimney (`chimney:shell:<box>:<side>`, 1.0 x 0.6 m) stands outside its facade, its stretch kept free of doors and windows on every storey, 0.6 m above the highest roof; not where another volume stands. If gables or chimneys would make the model invalid, the shell is built without them and that is reported.
 8. **Post-steps** that already exist run on the shell, each kept only if valid: the porch and
    frames (`treatments`), the base band and gable cladding (`details`). Composition parts that
    describe the outside another way (`upper`, `projections`, `roofs`, `faces`, `main`, the 1.3.0
-   massing) and the balconies/terrace (they attach to rooms, S3) are reported as not used yet.
+   massing) and the balconies/terrace are reported as not used yet.
 
 The built model must pass `validate_model` (else `LAYOUT_INVALID`); rules findings (e.g. a garage
 box below the profile's minimum area) are reported by the pipeline like any other. The first note
-says it was built shell-first and that the rooms come next. Reference shells:
+says it was built shell-first and how many rooms were planned. Reference shells:
 `data/fixtures/shells` (gable + roof band, hipped house + hipped garage, L of two gabled wings,
 set-back upper storey, cantilever, lean-to annex). Tests: `tests/layout/test_shell.py` (every
 reference shell valid, reachable, rules-clean and built as asked; determinism; each exterior wall
@@ -922,7 +960,46 @@ carries one slab or roof; joins, gable ends, bands, set-back, cantilever, free-s
 alignment, refusals; a Hypothesis property over random two- and three-box shells with stacked,
 cantilevered and garage boxes and bands: valid or refused with a reason, never invalid). Web:
 `roof.test.ts` (a hip with a gable end). Limits (S1): rectilinear boxes only; no courtyards; one
-straight flight per storey (no half turn yet); balconies and dormers later.
+straight or half-turn stair per storey; balconies later.
+
+### 16.28 Rooms inside a shell (S3, shell@7, 2026-12-24)
+
+`layout/interior.py` (pure) divides the storeys of a shell-first house into rooms. **The outside is
+given**: outline, windows, outside doors and garages never change for a room (test: the same outside with
+and without rooms). `shell.py _with_rooms` builds the house with open floors first, then tries the
+planner's plans best first and keeps the first one that is valid and reachable. Otherwise the floors stay
+open and `LAYOUT_SHELL_ROOM_SKIPPED` says why. `LayoutConfig.shell_rooms = False` keeps them open.
+
+1. **Hall.** A strip (`HALL_WIDTH`) across the house in either direction, the stair beside it (the same
+   flight on both storeys), and a lobby to the entrance door. Positions are tried on a coarse grid.
+   A house whose only entrance is in its garage should have its hall at the garage door.
+1a. **A stair that turns** (`shell@7`). Only while a room of the program (more than a store) finds no place with
+   the straight flight, a half turn is tried too, across the hall with its open side facing it (about
+   2.0 x 2.9 m instead of 1.0 x 3.7 m and a landing at each end) or along it; the cheaper plan wins. Where it
+   stands best can hardly be guessed in a small house, so `_scouted` takes a quick look (`ROUGH`) at both
+   storeys, first far apart, then around the best places, and only those are planned in full. Open floors
+   turn their stair too where no straight flight fits.
+1b. **Railings upstairs** (`railing:stair_void:*`): along every open side of the stair opening except where
+   the stair arrives.
+2. **Rooms.** What is left on both sides and past the ends is cut into rooms by a small dynamic program: a
+   cut never meets a window or an outside door, every room touches the hall over enough straight wall
+   for its door, and areas and widths keep the rules profile. Preferred areas are design taste
+   (`TASTE`), never limits. Small leftovers join the hall; the hall ends early where a room can
+   have the window at its end, but never gives away the entrance door.
+3. **The program.** The rooms of the spec; kitchen, dining and living may be joined into one. A room with no
+   good place is left out and **named** in a warning, never squeezed in. A plan without any kitchen,
+   bedroom or bathroom that was asked for is refused.
+4. **Building.** Interior walls, doors (a garage door opens into the hall or a room beside it), the glazing
+   counted for the rooms behind it, and furniture by the usual templates.
+
+Only daylight may stay under the profile's ratio (`RULE_GLAZING_RATIO`, reported): the windows are the
+picture's. Measured on the 11 test houses: all get rooms, none changes its picture score. The half turn is used in
+houses 01 (3 of 4 bedrooms and a WC, before 2 and none), 03 (living room, kitchen, 2 of 4 bedrooms, before one
+bedroom and no living room) and 09 (a separate living room). Random shells: about 95 % get rooms, the others stay
+open with the reason, none is invalid. 1.5-13 s per house.
+Limits: one or two storeys; rooms are not moved to other storeys; the second flight of a half turn is
+always on the left; no railing beside the flight itself.
+Tests: `tests/layout/test_interior.py`; `test_shell.py` builds open floors, as it is about the outside.
 
 ## 17. MEP generator (schematic) — Phase 6
 
@@ -1349,6 +1426,12 @@ Model and layout parts: §16.13 and building-model.md (schema 1.3.0). Renderer p
 
 ### 23.1 Roofs
 
+- **Openings in a pitched roof** (BuildingModel 1.7.0, `roof.ts openPolygon`): each roof plane is cut
+  into convex pieces around its `notches` (no CSG) with closed edges; a dormer's side walls come
+  from `cheeks`. `plan_import/domain/views.py` draws the same for the comparison sheet and the
+  shape score. The gable infill starts above a gable wall that is higher than the eaves.
+- **Wall ends:** the free ends of an exterior wall take its outer finish (they show at corners and
+  dormers); opening reveals and interior walls keep the core material.
 - **Gable-end infill** (`roof.ts gableEnds`): the triangle between the gable wall's top and the
   roof underside, at the wall's outer face (the verge overhangs it by `overhang`), as thick as
   the wall, in the finishes of the roof's supporting walls (`roofEnclosure`: exterior walls with
