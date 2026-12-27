@@ -930,6 +930,14 @@ def _square(x: float, y: float, half: float) -> list[Point]:
     return [(x - half, y - half), (x + half, y - half), (x + half, y + half), (x - half, y + half)]
 
 
+def _font(name: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """The named font, or the one that comes with Pillow where it is not installed (Linux, CI)."""
+    try:
+        return ImageFont.truetype(name, size)
+    except OSError:
+        return ImageFont.load_default(size)
+
+
 def _texts(
     sheet: _Sheet,
     rooms: list[Room],
@@ -940,7 +948,7 @@ def _texts(
 ) -> None:
     """Room names and areas inside; sizes, axis circles and a title on the paper around."""
     size = (rng.uniform(14, 26) if rng.random() < 0.25 else rng.uniform(8, 13)) * FINE
-    font = ImageFont.truetype(rng.choice(("arial.ttf", "arialbd.ttf", "calibri.ttf")), round(size))
+    font = _font(rng.choice(("arial.ttf", "arialbd.ttf", "calibri.ttf")), round(size))
     language, loud = rng.randrange(5), rng.random() < 0.35
     look = rng.choice(("name", "name", "name+area", "number", "none"))
     for i, r in enumerate(rooms):

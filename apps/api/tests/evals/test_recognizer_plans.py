@@ -14,6 +14,7 @@ from evals.recognizer.plans import (
     THING_OF,
     WALL,
     WINDOW,
+    _font,
     plan_picture,
     random_plan_house,
 )
@@ -106,3 +107,8 @@ def test_a_tower_opens_to_its_room_and_closes_to_the_garden(houses: list[Buildin
         rows = np.flatnonzero((a == WALL).any(1))
         towers += bool((a[rows[0]] == WALL).sum() < 0.3 * (a == WALL).any(0).sum())
     assert towers
+
+
+def test_a_missing_font_does_not_stop_the_drawing() -> None:
+    """Linux has no Arial: the first run on GitHub would have failed here."""
+    assert _font("no-such-font.ttf", 20).getlength("Kitchen") > 0

@@ -33,7 +33,7 @@ def read_texts(
 ) -> list[PlanText]:
     """Every line of text on the picture (or a part of it), once per language, placed on the
     whole picture; empty when nothing can read it."""
-    if sys.platform != "win32":
+    if not _on_windows():
         return []
     with tempfile.TemporaryDirectory(prefix="plan-text-") as folder:
         picture, out = Path(folder) / "plan.png", Path(folder) / "texts.json"
@@ -59,6 +59,11 @@ def read_texts(
             return []  # the plan can be built without its texts
     rows = rows if isinstance(rows, list) else [rows]
     return [_placed(_line(r), region) for r in rows if r]
+
+
+def _on_windows() -> bool:
+    """A function, so that the type check reads the code below on every system."""
+    return sys.platform == "win32"
 
 
 def _placed(t: PlanText, region: tuple[float, float, float, float]) -> PlanText:

@@ -4,6 +4,7 @@ for by the names the plan was drawn with, so everything after them is what is te
 import base64
 import io
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, get_args
@@ -167,7 +168,7 @@ def test_every_furniture_model_in_the_folder_is_used(
     for name in ("plan.onnx", "things.onnx", "things-2.onnx"):
         (tmp_path / name).touch()
     monkeypatch.setattr(recognizer, "load_model", lambda path: path.name)
-    assert recognizer.load_models(tmp_path, "plan") == ["plan.onnx"]
+    assert list(map(str, recognizer.load_models(tmp_path, "plan"))) == ["plan.onnx"]
     assert sorted(map(str, recognizer.load_models(tmp_path, "things"))) == [
         "things-2.onnx",
         "things.onnx",
@@ -423,7 +424,9 @@ def test_badly_read_words_of_room_names_are_put_right(read: str, right: str) -> 
     assert put_right(read) == right
 
 
-def _floor(view: str, rooms: list[tuple[str, str | None, list[Seen]]], guessed: list[str]) -> Any:
+def _floor(
+    view: str, rooms: Sequence[tuple[str, str | None, list[Seen]]], guessed: list[str]
+) -> Any:
     """A 10 m wide plan with rooms side by side; things are placed inside their room."""
     each = 1 / len(rooms)
     return SheetPlan.model_validate(

@@ -13,6 +13,7 @@ from shapely.geometry import box as shapely_box
 
 from app.modules.building.elements import Door, Railing, Roof, Room, Slab, Stair, Wall
 from app.modules.building.geometry import railing_line, stair_region, to_absolute, wall_frame
+from app.modules.building.validation import validate_model
 from app.modules.layout.config import DEFAULT_CONFIG
 from app.modules.plan_import import service
 from app.modules.plan_import.adapters.image import PlanImage
@@ -338,7 +339,7 @@ def test_a_plan_that_fails_at_its_size_is_tried_a_little_larger(
     plan = plan_of(_drawn(2.2), None, view="V1", crop=Box(x0=0, y0=0, x1=1, y1=1))
     plan = plan.model_copy(update={"width_m": 12.0})
     image = PlanImage(b"", 600, 500)
-    right = service.validate_model
+    right = validate_model
     calls: list[int] = []
 
     def fails_once(model: Any, **more: Any) -> Any:
