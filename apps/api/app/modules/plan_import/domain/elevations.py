@@ -48,9 +48,24 @@ def nearest(palette: Palette, category: str, color: str, ids: tuple[str, ...] = 
     )[0]
 
 
-#: Pitched roof coverings (tiles) the colour may choose from.
+#: Pitched roof coverings the colour may choose from.
 TILES = ("roof", "roof_brown", "roof_terracotta")
+METAL_ROOFS = ("roof_metal_seam", "roof_metal_seam_black", "roof_metal_seam_light")
+GREY = 24  # largest difference between a grey's red, green and blue
 FRAMES = ("window_frame", "window_frame_white", "window_frame_brown")
+
+
+def roof_covering(palette: Palette, color: str, material: str | None) -> str | None:
+    """The library covering closest to a roof as read: metal for a roof described as metal, and
+    never a red or brown tile for a grey roof (light grey is "near" terracotta by distance)."""
+    said = (material or "").lower()
+    if any(word in said for word in ("metal", "seam", "steel", "zinc")):
+        found = nearest(palette, "roofing", color, METAL_ROOFS)
+        if found is not None:
+            return found
+    rgb = _rgb(color)
+    grey = max(rgb) - min(rgb) <= GREY
+    return nearest(palette, "roofing", color, TILES[:1] if grey else TILES)
 
 
 def appearance(
@@ -69,7 +84,9 @@ def appearance(
         )
     elif facts.facade_color:
         used.append(f"Facade colour {facts.facade_color}.")
-    roof = nearest(palette, "roofing", facts.roof_color, TILES) if facts.roof_color else None
+    roof = (
+        roof_covering(palette, facts.roof_color, facts.roof_material) if facts.roof_color else None
+    )
     if roof:
         used.append(f"Roof covering: {roof.replace('_', ' ')} (closest to {facts.roof_color}).")
     frame = (

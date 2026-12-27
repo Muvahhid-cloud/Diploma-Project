@@ -175,6 +175,21 @@ describe("PlanImportPanel", () => {
     expect(screen.getByRole("button", { name: "Import as a new version" })).toBeDisabled();
   });
 
+  it("does not call our own reader an AI", async () => {
+    const reading = { is_floor_plan: true, rooms: [] };
+    preview.mockResolvedValue({
+      ...PREVIEW,
+      source: "ai_reading",
+      reading,
+      ai_model: "buildai-plan-reader",
+    });
+    setup();
+    const png = new File([new Uint8Array([137, 80, 78, 71])], "plan.png", { type: "image/png" });
+    await userEvent.upload(screen.getByLabelText("Floor-plan drawing"), png);
+    expect(await screen.findByText("Read by BuildAI")).toBeInTheDocument();
+    expect(screen.queryByText("Read by AI")).not.toBeInTheDocument();
+  });
+
   it("sends an AI reading back with the import of an image", async () => {
     const reading = { is_floor_plan: true, rooms: [] };
     preview.mockResolvedValue({ ...PREVIEW, source: "ai_reading", reading, ai_model: "m" });
@@ -243,6 +258,21 @@ describe("PlanImportPanel", () => {
       },
       plan_view: "V1",
       applied: ["Hip roof from the elevations, 22.5° as written."],
+      sides: [
+        { facade: "front", basis: "measured", windows: 5, doors: 1 },
+        { facade: "rear", basis: "guessed", windows: 4, doors: 1 },
+      ],
+      lines: [
+        {
+          kind: "wall",
+          points: [
+            [0.1, 0.2],
+            [0.4, 0.2],
+            [0.4, 0.6],
+            [0.1, 0.6],
+          ],
+        },
+      ],
     };
     const first = { ...PREVIEW, source: "ai_reading" as const, reading, ai_model: "m", sheet };
     preview.mockResolvedValueOnce(first);
@@ -257,6 +287,11 @@ describe("PlanImportPanel", () => {
     ).toBeInTheDocument();
     const drawings = screen.getByRole("list", { name: "Drawings found" });
     expect(drawings).toHaveTextContent("Front");
+    // What was seen and what was guessed are told apart, and the marks lie over the picture.
+    const sides = screen.getByRole("list", { name: "Sides of the house" });
+    expect(sides).toHaveTextContent("FrontMeasured5 windows, 1 door");
+    expect(sides).toHaveTextContent("BackGuessed4 windows, 1 door");
+    expect(screen.getByRole("img", { name: /found on the picture/ })).toBeInTheDocument();
     expect(screen.getByText("Hip · 22.5°")).toBeInTheDocument();
     expect(screen.getByText("Colorbond garage door")).toBeInTheDocument();
     expect(screen.getByText(/Hip roof from the elevations/)).toBeInTheDocument();

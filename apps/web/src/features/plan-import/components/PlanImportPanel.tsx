@@ -8,6 +8,7 @@ import {
   FileText,
   FileUp,
   Layers,
+  PencilRuler,
   ScanEye,
   X,
 } from "lucide-react";
@@ -24,8 +25,13 @@ import type { ImportPreview, ImportUnit } from "@/lib/api/schemas";
 import { cn } from "@/lib/cn";
 
 import { createImport, type ImportOptions, previewImport, refineImport } from "../api";
+import { type EditableReading, parseReading } from "../marks-edit";
 import { snapshotModel } from "../snapshot";
+import { PhotoEditor } from "./PhotoEditor";
 import { SheetOverview } from "./SheetOverview";
+
+/** `ai_model` of a page read by our own reader (docs/recognizer.md), not by an AI service. */
+const OWN_READER = "buildai-plan-reader";
 
 const ACCEPT = ".dxf,.pdf,.png,.jpg,.jpeg,.webp";
 
@@ -157,6 +163,18 @@ export function PlanImportPanel({
         : { f: file },
     );
   };
+  // The scanner's lines put right by hand (§6.19): the corrected reading is built again, no AI.
+  const [correcting, setCorrecting] = useState(false);
+  const editable = useMemo(() => parseReading(result?.reading), [result?.reading]);
+  const rebuild = (reading: EditableReading) => {
+    if (!file) return;
+    create.reset();
+    setDifferences(null);
+    preview.mutate(
+      { f: file, reuse: { reading, plan: result?.sheet?.plan_view ?? null } },
+      { onSuccess: () => setCorrecting(false) },
+    );
+  };
   const clear = () => {
     setFile(null);
     setResult(null);
@@ -195,9 +213,9 @@ export function PlanImportPanel({
           <Layers size={18} />
         </span>
         <div>
-          <h2 className="text-base font-semibold text-fg">Import a floor plan</h2>
+          <h2 className="text-base font-semibold text-fg">Import a floor plan or photo</h2>
           <p className="text-sm text-fg-muted">
-            Upload a plan as a CAD file (DXF), a PDF or an image. Walls, doors, windows and rooms
+            Upload a plan (DXF, PDF or image) or a photo of a house. Its walls, doors and windows
             are recognised, and you review the result before it becomes a version.
           </p>
         </div>
@@ -358,6 +376,30 @@ export function PlanImportPanel({
         />
       )}
 
+      {original && editable && result?.sheet && !result.sheet.plan_view && (
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" onClick={() => setCorrecting(true)}>
+            <PencilRuler className="size-4" aria-hidden />
+            Correct the photo
+          </Button>
+          <p className="text-xs text-fg-muted">
+            Is a wall, window or roof wrong, or a garage missing? Put it right on your photo and the
+            house is rebuilt. Free, no AI.
+          </p>
+        </div>
+      )}
+      {correcting && original && editable && result?.sheet && (
+        <PhotoEditor
+          image={original}
+          sheet={result.sheet}
+          reading={editable}
+          busy={preview.isPending}
+          error={preview.isError ? message(preview.error) : null}
+          onBuild={rebuild}
+          onClose={() => setCorrecting(false)}
+        />
+      )}
+
       {result && result.source === "ai_reading" && Boolean(result.model) && hasPicture && (
         <div className="flex flex-col gap-2" aria-label="Compare with the picture">
           <Button
@@ -458,15 +500,18 @@ function PreviewResult({
           {result.can_import ? "Building recognised" : "Not ready to import"}
         </span>
         {result.source === "ai_reading" ? (
-          <Badge tone="accent">Read by AI</Badge>
+          <Badge tone="accent">
+            {result.ai_model === OWN_READER ? "Read by BuildAI" : "Read by AI"}
+          </Badge>
         ) : (
           <Badge tone="neutral">{result.unit}</Badge>
         )}
       </div>
       {result.source === "ai_reading" && (
         <p className="text-xs text-fg-subtle">
-          The AI read every drawing on the sheet, the rooms and sizes written on the floor plan,
-          doors, windows and the building facts; the geometry is computed and checked by BuildAI.
+          {result.ai_model === OWN_READER
+            ? "BuildAI’s own reader read the floor plans on this page: rooms, walls, doors, windows, stairs and furniture. From a photo beside them it takes only the kind of roof and the colours."
+            : "The AI read every drawing on the sheet, the rooms and sizes written on the floor plan, doors, windows and the building facts; the geometry is computed and checked by BuildAI."}{" "}
           Compare it with your drawing before importing.
         </p>
       )}

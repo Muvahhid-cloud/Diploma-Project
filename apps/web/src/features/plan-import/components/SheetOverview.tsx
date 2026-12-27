@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui";
 import type { ImportSheet } from "@/lib/api/schemas";
 import { cn } from "@/lib/cn";
 
+import { HouseScan, ScanLines } from "./HouseScan";
+
 const KIND: Record<string, string> = {
   floor_plan: "Floor plan",
   elevation: "Elevation",
@@ -122,8 +124,10 @@ export function SheetOverview({
               </span>
             </span>
           ))}
+          <ScanLines lines={sheet.lines ?? []} />
         </div>
       )}
+      <HouseScan sides={sheet.sides ?? []} />
 
       <ul className="flex flex-col gap-1.5" aria-label="Drawings found">
         {sheet.views.map((v) => {

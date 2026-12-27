@@ -1,5 +1,6 @@
 """The deterministic fitter: an AI plan reading → geometry (roadmap decision 21)."""
 
+import math
 import uuid
 from pathlib import Path
 
@@ -10,8 +11,13 @@ from app.modules.building.validation import validate_model
 from app.modules.plan_import.adapters.image import PlanImage, crop_aspect
 from app.modules.plan_import.domain.build import BuildOptions, build_model
 from app.modules.plan_import.domain.fit import FitResult, apply_room_types, fit_reading
-from app.modules.plan_import.domain.reading import PlanReading
-from app.modules.plan_import.domain.recognize import ImportedPlan, RecognizeConfig, recognize
+from app.modules.plan_import.domain.reading import Box, PlanReading
+from app.modules.plan_import.domain.recognize import (
+    ImportedPlan,
+    RecognizeConfig,
+    RecognizedOpening,
+    recognize,
+)
 from app.modules.plan_import.domain.sheet import ImportReading, sheet_summary
 from app.shared.data_files import material_ids
 from tests.plan_import.readings import UPPER_FLOOR_ASPECT, small_house, upper_floor
@@ -172,6 +178,96 @@ def test_a_plan_without_doors_gets_an_entrance_and_a_way_into_every_room() -> No
     assert "ROOM_UNREACHABLE" not in codes and "NO_ENTRANCE" not in codes
 
 
+def test_the_entrance_takes_the_place_of_a_hall_window_when_there_is_no_gap() -> None:
+    """A small hall with a window in the middle of both its outer walls (2026-12-27)."""
+
+    def room(ref: str, kind: str, x0: float, y0: float, x1: float, y1: float) -> dict[str, object]:
+        box = {"x0": x0, "y0": y0, "x1": x1, "y1": y1}
+        return {"ref": ref, "name": ref, "room_type": kind, "box": box}
+
+    reading = PlanReading.model_validate(
+        {
+            "is_floor_plan": True,
+            "overall_width_m": 8.0,
+            "rooms": [
+                room("R1", "bedroom", 0, 0, 1, 0.65),
+                room("R2", "hall", 0, 0.65, 0.27, 1),
+                room("R3", "bedroom", 0.27, 0.65, 1, 1),
+            ],
+            "doors": [{"a": "R2", "b": "R1"}, {"a": "R2", "b": "R3"}],
+            "windows": [{"room": "R2", "side": "left"}, {"room": "R2", "side": "bottom"}],
+        }
+    )
+    fit = fit_reading(reading, aspect=0.75)
+    assert "Entrance added to R2 in the place of a window: none was drawn." in fit.notes
+    plan = recognize(fit.drawing, RecognizeConfig(empty_gaps_are_doors=False))
+    apply_room_types(plan, fit.room_types)
+    model = build_model(plan, BuildOptions(id_namespace=NS))
+    issues = validate_model(model, material_ids=material_ids(DATA))
+    assert not [i for i in issues if i.severity == "error" or i.code == "NO_ENTRANCE"]
+
+
 def test_an_upper_floor_plan_with_a_stair_gets_no_front_door() -> None:
     fit, _ = _plan()  # the upper floor: reached by its stair
     assert not any(n.startswith("Entrance added") for n in fit.notes)
+
+
+def test_an_angled_room_is_one_room_without_a_wall_in_its_middle() -> None:
+    data = {
+        "is_floor_plan": True,
+        "overall_width_m": 10.0,
+        "rooms": [
+            {"ref": "R1", "name": "Living", "box": {"x0": 0, "y0": 0, "x1": 1, "y1": 0.5}},
+            {"ref": "R2", "name": "Bedroom", "box": {"x0": 0.5, "y0": 0.5, "x1": 1, "y1": 1}},
+        ],
+        "doors": [{"a": "R1", "b": "R2"}, {"a": "R1", "b": "outside"}],
+        "windows": [{"room": "R1", "side": "left"}, {"room": "R2", "side": "right"}],
+    }
+    corner = {"R1": [Box(x0=0, y0=0.5, x1=0.5, y1=1)]}
+    fit = fit_reading(PlanReading.model_validate(data), aspect=1.0, parts=corner)
+    plan = recognize(fit.drawing, RecognizeConfig(empty_gaps_are_doors=False))
+    assert {r.name for r in plan.rooms} == {"Living", "Bedroom"}
+    living = next(Polygon(r.polygon) for r in plan.rooms if r.name == "Living")
+    bedroom = next(Polygon(r.polygon) for r in plan.rooms if r.name == "Bedroom")
+    assert abs(living.area / bedroom.area - 3) < 0.4
+    model = build_model(plan, BuildOptions(id_namespace=NS))
+    assert not [
+        i for i in validate_model(model, material_ids=material_ids(DATA)) if i.severity == "error"
+    ]
+
+
+def test_openings_stand_where_they_are_drawn() -> None:
+    data = {
+        "is_floor_plan": True,
+        "overall_width_m": 10.3,
+        "rooms": [
+            {"ref": "R1", "name": "Left", "box": {"x0": 0, "y0": 0, "x1": 0.5, "y1": 1}},
+            {"ref": "R2", "name": "Right", "box": {"x0": 0.5, "y0": 0, "x1": 1, "y1": 1}},
+        ],
+        "doors": [{"a": "R1", "b": "R2"}, {"a": "R2", "b": "outside"}],
+        "windows": [{"room": "R1", "side": "top"}],
+    }
+    spots = {
+        ("R1", "R2"): [(0.5, 0.8, 0.18)],
+        ("R1", "top"): [(0.1, 0.0, 0.08), (0.35, 0.0, 0.2)],  # two windows on one side
+    }
+    fit = fit_reading(PlanReading.model_validate(data), aspect=0.5, spots=spots)
+    plan = recognize(fit.drawing, RecognizeConfig(empty_gaps_are_doors=False))
+    walls = {w.key: w for w in plan.walls}
+
+    def centre(o: RecognizedOpening) -> tuple[float, float]:
+        w = walls[o.wall_key]
+        length = math.dist(w.start, w.end)
+        t = (o.offset + o.width / 2) / length
+        return (
+            w.start[0] + (w.end[0] - w.start[0]) * t,
+            w.start[1] + (w.end[1] - w.start[1]) * t,
+        )
+
+    top = [o for o in plan.openings if o.kind == "window" and abs(centre(o)[1] - 5) < 0.2]
+    assert sorted((round(centre(o)[0], 1), round(o.width, 1)) for o in top) == [
+        (1.0, 0.8),
+        (3.5, 2.0),
+    ]
+    inner = [centre(o) for o in plan.openings if o.kind == "door" and abs(centre(o)[0] - 5) < 0.1]
+    assert len(inner) == 1 and abs(inner[0][1] - 1.0) < 0.15

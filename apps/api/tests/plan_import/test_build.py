@@ -1,5 +1,6 @@
 import math
 import uuid
+from dataclasses import replace
 from pathlib import Path
 
 from app.modules.building.elements import Door, Roof, Room, Slab, Wall, Window
@@ -75,3 +76,16 @@ def test_exterior_walls_run_counter_clockwise_and_openings_follow_the_flip() -> 
 
 def test_deterministic_ids() -> None:
     assert _model() == _model()
+
+
+def test_a_slightly_thicker_wall_leaves_no_bump_in_the_roof() -> None:
+    """Regression (2026-12-26, the user's plan): a wall 6 mm thicker than its neighbours reached
+    3 mm past the corner, and the roof with it."""
+    plan = recognize(sample_house())
+    first = next(w for w in plan.walls if w.exterior)
+    plan.walls = [
+        replace(w, thickness=round(w.thickness + 0.006, 3)) if w is first else w for w in plan.walls
+    ]
+    model = build_model(plan, BuildOptions(id_namespace=NS, name="Test house"))
+    issues = validate_model(model, material_ids=material_ids(DATA))
+    assert [i.message for i in issues if i.severity == "error"] == []

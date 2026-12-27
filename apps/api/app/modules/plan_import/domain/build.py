@@ -348,12 +348,7 @@ def build_model(
     if outline is not None:
         # The rooms plus every wall's footprint: each wall stands on the slab and under the
         # roof by construction (a buffered room outline can miss corners by millimetres).
-        footprints = [
-            LineString([w.start, w.end]).buffer(
-                w.thickness / 2, cap_style="square", join_style="mitre"
-            )
-            for w in walls.values()
-        ]
+        footprints = [_reaching(w, list(walls.values())) for w in walls.values()]
         merged_outer = unary_union([outline, *footprints])
         outer = (
             Polygon(merged_outer.exterior).simplify(0.0005)
@@ -433,6 +428,28 @@ def build_model(
             )
 
     return _model(options, uid, level, elements)
+
+
+def _reaching(wall: RecognizedWall, walls: list[RecognizedWall]) -> Polygon:
+    """A wall's footprint with its ends out to the far face of the walls it meets there (not by
+    its own half thickness: a slightly thicker wall would stand out past the corner)."""
+    (x0, y0), (x1, y1) = wall.start, wall.end
+    long = math.dist(wall.start, wall.end)
+    ux, uy = (x1 - x0) / long, (y1 - y0) / long
+
+    def reach(x: float, y: float) -> float:
+        met = [
+            o.thickness / 2
+            for o in walls
+            if o is not wall
+            and LineString([o.start, o.end]).distance(ShapelyPoint(x, y)) < 0.002
+            and abs(ux * (o.end[0] - o.start[0]) + uy * (o.end[1] - o.start[1])) < 0.001
+        ]
+        return max(met, default=wall.thickness / 2)
+
+    a, b, half = reach(x0, y0), reach(x1, y1), wall.thickness / 2
+    line = LineString([(x0 - ux * a, y0 - uy * a), (x1 + ux * b, y1 + uy * b)])
+    return line.buffer(half, cap_style="flat", join_style="mitre")
 
 
 def _model(

@@ -214,9 +214,43 @@ export const importSheetSchema = z.object({
     facade_color: z.string().nullable().optional(),
     roof_color: z.string().nullable().optional(),
     window_frame_color: z.string().nullable().optional(),
+    // The parts of the house as measured (docs/plan-import.md §6.20).
+    shell: z
+      .object({
+        volumes: z.array(
+          z.object({
+            key: z.string(),
+            x_m: z.number(),
+            y_m: z.number(),
+            width_m: z.number(),
+            depth_m: z.number(),
+          }),
+        ),
+      })
+      .nullable()
+      .optional(),
   }),
   plan_view: z.string().nullable(),
   applied: z.array(z.string()),
+  // Pictures of a house: how each side is known, and the marks to draw over the picture (§6.18).
+  sides: z
+    .array(
+      z.object({
+        facade: z.enum(["front", "left", "right", "rear"]),
+        basis: z.enum(["measured", "angled", "read", "guessed", "unknown"]),
+        windows: z.number().int(),
+        doors: z.number().int(),
+      }),
+    )
+    .optional(),
+  lines: z
+    .array(
+      z.object({
+        kind: z.enum(["wall", "roof", "opening"]),
+        points: z.array(z.tuple([z.number(), z.number()])),
+      }),
+    )
+    .optional(),
 });
 export type ImportSheet = z.infer<typeof importSheetSchema>;
 

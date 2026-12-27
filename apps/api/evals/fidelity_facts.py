@@ -209,7 +209,12 @@ def measure_house(model: BuildingModel) -> HouseFacts:
 
     ground_index = level_indices[0] if level_indices else 0
     if ground_slab is not None:
-        ground_shape: BaseGeometry = _slab_polygon(ground_slab)
+        sunken = [  # a raised house's garages lie on slabs of their own (1.7.0)
+            _slab_polygon(e)
+            for e in elements
+            if isinstance(e, Slab) and e.semantic_key.startswith("slab:garage:")
+        ]
+        ground_shape: BaseGeometry = unary_union([_slab_polygon(ground_slab), *sunken])
     else:
         ground_shape = unary_union(
             [

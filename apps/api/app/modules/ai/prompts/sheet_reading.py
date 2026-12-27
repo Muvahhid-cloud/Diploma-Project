@@ -14,7 +14,8 @@ from app.modules.building.enums import RoofType
 from app.modules.building.specification import RoofCovering
 from app.modules.plan_import.domain.sheet import SheetReading, ViewKind
 
-SHEET_READING_PROMPT_VERSION = "sheet-reading@16"  # @16: openings in their own call
+SHEET_READING_PROMPT_VERSION = "sheet-reading@17"  # @17: low eaves and dormers
+# @16: openings in their own call
 # (shell-openings@1); the sheet read stays on masses and roofs.
 # @15: shell.openings (S4).
 # @14: shell faces[].color, shell.plinth.
@@ -148,9 +149,17 @@ def sheet_reading_system_prompt() -> str:
             "  the main block, y_m = 0, and the main block then starts at y_m = its depth), an",
             "  upper box that sits back or overhangs (base_storey 1, its own x/y). Boxes on the",
             "  same storey touch but never overlap. key: short (main, garage, wing_l, upper).",
-            "  storeys: full storeys of walls below that box's eaves (rooms in the roof do not",
-            "  count). garage: true for a garage box (on the ground; its door faces the street",
-            "  unless you see otherwise). roof per box: {type, pitch_deg (steep traditional",
+            "  storeys: storeys with rooms, counting a top storey that is partly inside the roof",
+            "  when it has dormers, cross gables or gable-end windows (an empty attic does not",
+            "  count). roof.eaves_m: look at the main roof's lower edge. Null when it is above",
+            "  the top storey's windows. When the roof comes down lower - to about the ground",
+            "  storey's ceiling, with the upper windows in dormers or gables that break through",
+            "  the slope - the height of the eaves above the top storey's floor, often 0.3-1.0",
+            "  (a one-and-a-half storey house: craftsman, cape cod, coastal cottage). Such a",
+            "  house has storeys 2 and low eaves, never two full storeys of walls and no band",
+            "  for the part of the roof below the dormers. garage: true for a",
+            "  garage box (on the ground; its door faces the street unless you see otherwise).",
+            "  roof per box: {type, pitch_deg (steep traditional",
             "  35-50, low modern 10-25), ridge: along_street (eaves along the front) or",
             "  across_street (a gable end faces the street), high_side (shed: the facade it",
             "  rises toward), overhang_m (0.3-0.8 typical, 0 for a parapet roof), covering}.",
@@ -171,13 +180,17 @@ def sheet_reading_system_prompt() -> str:
             "  skin timber_cladding with color '#8a9a7b'; give a colour for every painted face):",
             "  the main skin first, then every zone that differs (a stone ground floor, clad",
             "  gables, a glazed upper box). skin and openings as in composition.faces.",
-            "  gables: [{volume, facade, center, width_m, pitch_deg, skin}] for every gable that",
+            "  gables: [{volume, facade, type, center, width_m, pitch_deg, skin}] for every gable",
+            "  or dormer with a wall that",
             "  rises from a facade into the box's roof (a cross gable or wall dormer: a triangle",
             "  above the wall, its little ridge running back into the main roof) - common on",
             "  craftsman, farmhouse, tudor and colonial houses, often clad differently (skin).",
             "  center: where its middle is along that facade as seen from outside, 0 = the left",
-            "  end, 1 = the right end. A gable that stands forward with its own walls below is",
-            "  a separate box instead.",
+            "  end, 1 = the right end. width_m: its wall, without the overhang; measure it",
+            "  against the facade (a gable over nearly half of a 12 m front is about 5.5 m).",
+            "  type: gable (a triangle), or shed for a dormer whose own roof is one gentle slope",
+            "  (its top edge is level; only on a roof with eaves_m). A gable that stands",
+            "  forward with its own walls below is a separate box instead.",
             "  chimneys: [{volume, facade, center, skin}] for a chimney stack on the outside of a",
             "  wall (stone or brick, from the ground up past the roof). Check every view and the",
             "  aerial view for chimneys: they are easy to miss.",
@@ -185,6 +198,9 @@ def sheet_reading_system_prompt() -> str:
             "  plinth: {height_m, skin, facades} for a stone or brick base course at the foot of",
             "  the walls (wainscot), instead of composition.plinth.",
             "  entrance: the key of the box with the front door.",
+            "  Example (low eaves): roof {type gable, pitch 42, ridge along_street, eaves_m 0.4},",
+            "  storeys 2, gables [{volume main, facade front, type gable, center 0.35, width 5.5},",
+            "  {volume main, facade front, type shed, center 0.8, width 3.5}].",
             "  Example: a 2-storey hipped house 11 x 9 m, a 1-storey gabled garage 6 x 7 m on its",
             "  right, fronts flush, a gabled 2-storey bay 4 m wide standing 1.2 m forward at the",
             "  left of the front -> volumes [{key bay, x 0, y 0, width 4, depth 1.2, storeys 2,",

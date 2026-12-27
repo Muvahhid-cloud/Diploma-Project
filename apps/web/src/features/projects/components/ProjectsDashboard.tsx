@@ -115,9 +115,11 @@ export function ProjectsDashboard() {
               <FileUp size={18} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-fg">Import a floor plan</span>
+              <span className="block text-sm font-medium text-fg">
+                Import a floor plan or photo
+              </span>
               <span className="block text-xs text-fg-subtle">
-                Upload a drawing (DXF, PDF, PNG or JPG) and turn it into a 3D building
+                Upload a drawing or a photo of a house (DXF, PDF, PNG or JPG) and see it in 3D
               </span>
             </span>
             <ArrowRight

@@ -128,7 +128,7 @@ def _simplified(poly: Polygon) -> Polygon:
     return out if isinstance(out, Polygon) else poly
 
 
-def _ring(poly: Polygon) -> list[Point]:
+def clean_ring(poly: Polygon) -> list[Point]:
     """Counter-clockwise vertices without collinear points, rounded to the millimetre."""
     poly = orient(_simplified(poly), sign=1.0)
     pts: list[Point] = []
@@ -191,7 +191,7 @@ def _wall_line(w: Wall) -> tuple[Point, Point]:
     return f.at(0.0, 0.0), f.at(f.length, 0.0)
 
 
-class _Builder:
+class Builder:
     clearance: float
 
     def __init__(
@@ -453,6 +453,9 @@ class _Builder:
 
     # --- roofs --------------------------------------------------------------------------------
 
+    def appearance(self) -> None:
+        _appearance(self)
+
     def roof(
         self,
         key: str,
@@ -550,7 +553,7 @@ def complete_building(
     config: LayoutConfig = DEFAULT_CONFIG,
 ) -> Completion:
     """The one-storey imported model (no roof yet) → the building of the sheet (see module doc)."""
-    b = _Builder(model, options, profile, config)
+    b = Builder(model, options, profile, config)
     level0 = b.level0
     polys = [(r, p) for r, p in b.room_polys() if r.level_id == level0.id]
     ground = _largest(unary_union([p for _, p in polys]))
@@ -595,14 +598,16 @@ def complete_building(
         parts = [geom] if isinstance(geom, Polygon) else list(getattr(geom, "geoms", []))
         parts = [p for p in parts if p.area > 0.5]
         if pitched:
-            roof_parts[k] = [shapely_box(*r) for p in parts for r in rectangles(Polygon(_ring(p)))]
+            roof_parts[k] = [
+                shapely_box(*r) for p in parts for r in rectangles(Polygon(clean_ring(p)))
+            ]
         else:
             roof_parts[k] = parts
     if pitched:
         b.split_walls(level0.id, [rp.bounds for rp in roof_parts.get(0, [])])
 
     # Upper storeys.
-    ring = _ring(house)
+    ring = clean_ring(house)
     upper_rects = [rp.bounds for rp in roof_parts.get(storeys - 1, [])] if pitched else []
     stair = b.stair() if storeys > 1 else None
     flight = b.flight_rect(*stair[:4]) if stair else None
@@ -713,17 +718,12 @@ def complete_building(
 
     update: dict[str, object] = {"levels": levels, "elements": b.els}
     if options.facade_color:
-        # The model's effective facade colour (K3): every exterior face is drawn in it.
-        update["design"] = DesignRecord(
-            design_system=None,
-            facade_color=EffectiveColor(hex=options.facade_color, source="user"),
-            windows=None,
-        )
+        update["design"] = painted(options.facade_color)
     done = model.model_copy(update=update)
     return Completion(done, b.notes)
 
 
-def _terraces(b: _Builder) -> list[Element]:
+def _terraces(b: Builder) -> list[Element]:
     """Covered terraces in the recesses of the outer rectangle under a single roof: ground
     slabs filling the rectangle around the house's ground slab (never overlapping it)."""
     ground = next(
@@ -740,7 +740,7 @@ def _terraces(b: _Builder) -> list[Element]:
         x0, y0, x1, y1 = part.bounds
         if part.area < 1.0 or min(x1 - x0, y1 - y0) < 0.8:
             continue
-        pts = _ring(part)
+        pts = clean_ring(part)
         (ox, oy), rel = _polygon_rel(pts)
         key = f"slab:terrace:{len(out) + 1}"
         out.append(
@@ -764,7 +764,14 @@ def _terraces(b: _Builder) -> list[Element]:
     return out
 
 
-def _appearance(b: _Builder) -> None:
+def painted(color: str) -> DesignRecord:
+    """The model's effective facade colour (K3): every exterior face is drawn in it."""
+    return DesignRecord(
+        design_system=None, facade_color=EffectiveColor(hex=color, source="user"), windows=None
+    )
+
+
+def _appearance(b: Builder) -> None:
     """Facade material/colour on every exterior wall, frame material on every window."""
     o = b.o
     out: list[Element] = []
@@ -791,7 +798,7 @@ def _appearance(b: _Builder) -> None:
     b.els = out
 
 
-def _upper_windows(b: _Builder, levels: list[Level], ground: Polygon) -> None:
+def _upper_windows(b: Builder, levels: list[Level], ground: Polygon) -> None:
     """Upper windows from the elevations; facades without one: above the ground windows."""
     gx0, gy0, gx1, gy1 = ground.bounds
     span = {"south": (gx0, gx1), "north": (gx0, gx1), "east": (gy0, gy1), "west": (gy0, gy1)}
@@ -870,7 +877,7 @@ def _upper_windows(b: _Builder, levels: list[Level], ground: Polygon) -> None:
         )
 
 
-def _furniture(b: _Builder, polys: list[tuple[Room, Polygon]]) -> list[Element]:
+def _furniture(b: Builder, polys: list[tuple[Room, Polygon]]) -> list[Element]:
     doors = [e for e in b.els if isinstance(e, Door)]
     walls = {e.id: e for e in b.els if isinstance(e, Wall)}
     zones: list[tuple[Rect, Point]] = []

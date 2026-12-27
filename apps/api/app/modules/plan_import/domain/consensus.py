@@ -40,6 +40,7 @@ def facts_of(shell: Shell) -> dict[str, Hashable]:
         "garage": any(v.garage for v in shell.volumes),
         "main roof": main.roof.type.value,
         "main ridge": main.roof.ridge if main.roof.type.value == "gable" else None,
+        "low eaves": main.roof.eaves_m is not None,
         "roof bands": frozenset(
             f.value for b in shell.bands if b.volume == main.key for f in b.facades
         )
@@ -98,6 +99,9 @@ def vote(sheets: list[SheetReading]) -> Vote:
     ]
     if pitches:
         roof["pitch_deg"] = round(median(pitches), 1)
+    # Low eaves (1.7.0) as the majority saw them, at their median height.
+    low: list[float] = [e for sh in shells if (e := _main(sh).roof.eaves_m) is not None]
+    roof["eaves_m"] = round(median(low), 2) if agreed["low eaves"][0] and low else None
     volumes = [
         v.model_copy(update={"roof": v.roof.model_copy(update=roof)}) if v is main else v
         for v in shell.volumes

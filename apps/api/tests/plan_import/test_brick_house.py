@@ -17,7 +17,12 @@ from app.modules.layout.config import DEFAULT_CONFIG
 from app.modules.plan_import.adapters.image import PlanImage, crop_aspect
 from app.modules.plan_import.domain.build import BuildOptions, build_model
 from app.modules.plan_import.domain.complete import CompleteOptions, complete_building
-from app.modules.plan_import.domain.elevations import appearance, build_hints, nearest
+from app.modules.plan_import.domain.elevations import (
+    appearance,
+    build_hints,
+    nearest,
+    roof_covering,
+)
 from app.modules.plan_import.domain.fit import FitResult, apply_room_types, fit_reading
 from app.modules.plan_import.domain.recognize import RecognizeConfig, recognize
 from app.modules.plan_import.domain.sheet import ImportReading
@@ -152,3 +157,11 @@ def test_colours_choose_the_closest_library_material() -> None:
         "roof_terracotta"
     )
     assert nearest(palette, "frames", "#fafafa") == "window_frame_white"
+
+
+def test_a_grey_or_metal_roof_never_becomes_red_tiles() -> None:
+    palette = material_palette(DATA)
+    assert roof_covering(palette, "#c7cdd0", "standing-seam metal") == "roof_metal_seam_light"
+    assert roof_covering(palette, "#33363a", "Metal, standing seam") == "roof_metal_seam"
+    assert roof_covering(palette, "#c7cdd0", None) == "roof"
+    assert roof_covering(palette, "#b35a3a", "Clay tiles") == "roof_terracotta"

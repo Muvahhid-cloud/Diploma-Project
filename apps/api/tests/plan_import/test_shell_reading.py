@@ -17,7 +17,7 @@ from app.modules.plan_import.adapters.image import PlanImage
 from app.modules.plan_import.domain.from_picture import spec_from_shell
 from app.modules.plan_import.domain.sheet import ImportReading, SheetReading
 from app.modules.plan_import.schemas import ImportOptions
-from app.modules.plan_import.service import _from_reading
+from app.modules.plan_import.service import ImportReadingInvalidError, _from_reading
 from app.shared.data_files import material_ids
 
 PROJECT = SimpleNamespace(id=uuid.UUID(int=7), rules_profile_id="generic-residential@1")
@@ -33,6 +33,16 @@ SHELL: dict[str, Any] = {
     "faces": [{"volume": "main", "storeys": "ground", "skin": "stone"}],
     "entrance": "main",
 }  # fmt: skip
+
+
+def _angled(sheet: dict[str, Any]) -> dict[str, Any]:
+    """The sheet as one photo of a corner: its walls are marked (NO_WALLS: none could be, so the
+    openings are read by eye)."""
+    sheet["views"][0]["title"] = "PERSPECTIVE VIEW"
+    return sheet
+
+
+NO_WALLS: dict[str, Any] = {"walls": []}
 
 
 def _sheet(shell: dict[str, Any] | None, **building: Any) -> dict[str, Any]:
@@ -127,6 +137,23 @@ def test_a_shell_that_cannot_be_built_falls_back_to_the_designed_house() -> None
     assert result.model is not None
     assert not any(e.semantic_key.startswith("roof:shell") for e in result.model.elements)
     assert any("could not be built" in a and "overlap" in a for a in result.sheet.applied)
+
+
+def test_parts_the_user_placed_are_never_replaced_by_another_house() -> None:
+    apart = json.loads(json.dumps(SHELL))
+    apart["volumes"][1]["x_m"] = 30  # the garage stands loose
+    reading = ImportReading.model_validate(
+        {"sheet": _sheet(apart), "marks": {"views": [], "placed": True}}
+    )
+    with pytest.raises(ImportReadingInvalidError, match="do not join into one building"):
+        _from_reading(
+            reading,
+            PlanImage(b"", 800, 500),
+            ImportOptions(),
+            PROJECT,  # type: ignore[arg-type]
+            "House",
+            None,
+        )
 
 
 def test_without_a_shell_the_pictures_path_is_unchanged() -> None:
@@ -263,8 +290,12 @@ def test_a_pictures_only_read_gets_its_openings_in_a_second_call() -> None:
             {"volume": "main", "facade": "rear", "center": 1.7, "width_m": 1.0},
         ]
     }  # fmt: skip
-    reading, tasks = _read(_sheet(SHELL), openings)
-    assert tasks == [AITask.READ_DRAWING_SHEET, AITask.READ_SHELL_OPENINGS]
+    reading, tasks = _read(_angled(_sheet(SHELL)), NO_WALLS, openings)
+    assert tasks == [
+        AITask.READ_DRAWING_SHEET,
+        AITask.MARK_PICTURE,
+        AITask.READ_SHELL_OPENINGS,
+    ]
     b = reading.sheet.building
     assert b.shell is not None
     assert [(o.kind, o.center) for o in b.shell.openings] == [("window", 0.3), ("entrance", 0.5)]
@@ -284,7 +315,7 @@ def test_a_pictures_only_read_gets_its_openings_in_a_second_call() -> None:
 
 
 def test_failed_openings_read_keeps_the_shell_and_says_so() -> None:
-    reading, _ = _read(_sheet(SHELL), None, None)
+    reading, _ = _read(_angled(_sheet(SHELL)), NO_WALLS, None, None)
     assert reading.sheet.building.shell is not None
     assert reading.sheet.building.shell.openings == []
     assert any("spaced evenly" in n for n in reading.notes)
@@ -362,7 +393,7 @@ def test_a_pictures_only_sheet_is_read_three_times_then_its_openings() -> None:
     from tests.ai.helpers import ScriptedAIProvider
 
     provider = ScriptedAIProvider(
-        _variant("gable"), _variant("hip"), _variant("hip"), {"openings": []}
+        *(_angled(_variant(roof)) for roof in ("gable", "hip", "hip")), NO_WALLS, {"openings": []}
     )
     png = AIImage(media_type="image/png", data=b"\x89PNG fake")
     result = asyncio.run(
@@ -376,6 +407,23 @@ def test_a_pictures_only_sheet_is_read_three_times_then_its_openings() -> None:
     assert any(n.startswith("Read 3 times") for n in result.reading.notes)
 
 
+def test_low_eaves_are_voted_with_their_median_height() -> None:
+    from app.modules.plan_import.domain.consensus import vote
+
+    def read(*eaves: float | None) -> float | None:
+        sheets = []
+        for value in eaves:
+            raw = _variant("gable")
+            raw["building"]["shell"]["volumes"][0]["roof"]["eaves_m"] = value
+            sheets.append(SheetReading.model_validate(raw))
+        shell = vote(sheets).sheet.building.shell
+        assert shell is not None
+        return shell.volumes[0].roof.eaves_m
+
+    assert read(None, 0.4, 0.8) == 0.6  # two of three saw them
+    assert read(0.4, None, None) is None  # one of three did not convince
+
+
 def test_a_failed_extra_read_is_left_out_of_the_vote() -> None:
     import asyncio
 
@@ -383,7 +431,9 @@ def test_a_failed_extra_read_is_left_out_of_the_vote() -> None:
     from app.modules.ai.structured import AIImage
     from tests.ai.helpers import ScriptedAIProvider
 
-    provider = ScriptedAIProvider(_variant("hip"), _variant("gable"), None, None, {"openings": []})
+    provider = ScriptedAIProvider(
+        _angled(_variant("hip")), _angled(_variant("gable")), None, None, NO_WALLS, {"openings": []}
+    )
     png = AIImage(media_type="image/png", data=b"\x89PNG fake")
     result = asyncio.run(
         read_sheet(provider, png, lambda box: png, max_tokens=4000, max_repairs=1, picture_reads=3)
@@ -432,3 +482,89 @@ def test_refine_keeps_the_facts_the_readings_voted_on(monkeypatch: pytest.Monkey
     assert [v.key for v in shell.volumes] == ["main", "garage"]  # the voted garage stays
     assert {f.value for f in shell.bands[0].facades} == {"front", "left"}  # bands corrected
     assert any("garage" in (r.rejected or "") for r in out.rounds)
+
+
+def test_each_facade_view_is_marked_and_the_house_is_built_to_the_measured_size() -> None:
+    from app.modules.ai.structured import AITask
+
+    sheet = _sheet(SHELL)
+    half = {"x0": 0.0, "y0": 0.0, "x1": 0.5, "y1": 1.0}
+    sheet["views"] = [
+        {**sheet["views"][0], "ref": "V1", "title": "FRONT VIEW", "box": half},
+        {**sheet["views"][0], "ref": "V2", "title": "TOP VIEW (AERIAL)",
+         "box": {**half, "x0": 0.5, "x1": 1.0}},
+    ]  # fmt: skip
+    # On the front crop (400 x 500 pixels) the main box is 5.8 m high over 200 grid steps of
+    # 0.5 pixel; 450 steps of 0.4 pixel across are 10.44 m.
+    marks = {
+        "facade": "rear",  # the written title wins
+        "ground_y": 800,
+        "boxes": [{"volume": "main", "x0": 100, "x1": 550, "eaves_y": 600, "top_y": 520}],
+        "openings": [{"kind": "window", "x0": 200, "x1": 260, "y0": 620, "y1": 660}],
+    }
+    reading, tasks = _read(sheet, marks)
+    assert tasks == [AITask.READ_DRAWING_SHEET, AITask.MARK_PICTURE]
+    assert [v.facade for v in reading.marks.views] == ["front"]
+    result = _from_reading(
+        ImportReading.model_validate_json(reading.model_dump_json()),  # as sent back
+        PlanImage(b"", 800, 500),
+        ImportOptions(),
+        PROJECT,  # type: ignore[arg-type]
+        "House",
+        None,
+    )
+    assert result.model is not None and result.can_import
+    assert result.sheet is not None
+    assert any("main 10.4 x" in a and "front view" in a for a in result.sheet.applied)
+
+
+def test_a_side_seen_at_an_angle_is_marked_as_a_wall_and_unseen_sides_are_guessed() -> None:
+    from app.modules.ai.structured import AITask
+
+    sheet = _sheet(SHELL)
+    view = sheet["views"][0]
+    half = {"x0": 0.0, "y0": 0.0, "x1": 0.5, "y1": 1.0}
+    sheet["views"] = [
+        {**view, "ref": "V1", "title": "FRONT VIEW", "box": half},
+        {**view, "ref": "V2", "title": "LEFT VIEW", "box": {**half, "x0": 0.5, "x1": 1.0}},
+    ]
+    front = {
+        "facade": "front",
+        "ground_y": 800,
+        "boxes": [{"volume": "main", "x0": 100, "x1": 550, "eaves_y": 600, "top_y": 520}],
+        "openings": [{"kind": "window", "x0": 200, "x1": 260, "y0": 620, "y1": 660}],
+    }
+    corner = {"facade": None, "straight": False, "ground_y": 800}  # no facade straight on
+    walls = {
+        "walls": [
+            {
+                "volume": "main",
+                "facade": "right",  # the title says left
+                "left_x": 300, "left_top_y": 450, "left_bottom_y": 750,
+                "right_x": 800, "right_top_y": 380, "right_bottom_y": 780,
+                "openings": [{"kind": "window", "x0": 500, "x1": 560, "y0": 460, "y1": 540}],
+            }
+        ]
+    }  # fmt: skip
+    reading, tasks = _read(sheet, front, corner, walls)
+    assert tasks == [AITask.READ_DRAWING_SHEET, *[AITask.MARK_PICTURE] * 3]
+    assert [v.facade for v in reading.marks.views] == ["front"]
+    assert [w.facade for a in reading.marks.angled for w in a.walls] == ["left"]
+    result = _from_reading(
+        ImportReading.model_validate_json(reading.model_dump_json()),  # as sent back
+        PlanImage(b"", 800, 500),
+        ImportOptions(),
+        PROJECT,  # type: ignore[arg-type]
+        "House",
+        None,
+    )
+    assert result.model is not None and result.can_import
+    assert result.sheet is not None
+    assert {s.facade: s.basis for s in result.sheet.sides} == {
+        "front": "measured",
+        "left": "angled",
+        "right": "guessed",
+        "rear": "guessed",
+    }
+    assert {line.kind for line in result.sheet.lines} == {"wall", "roof", "opening"}
+    assert any(a.startswith("Not seen on the pictures") for a in result.sheet.applied)

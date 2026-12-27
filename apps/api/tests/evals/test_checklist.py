@@ -120,6 +120,10 @@ def test_size_tolerance_is_relative() -> None:
     assert near.score == 100.0 and far.score < 100.0
 
 
-@pytest.mark.parametrize("path", sorted(PICTURES.glob("*.json")), ids=lambda p: p.stem)
+@pytest.mark.parametrize(
+    "path",
+    sorted(p for p in PICTURES.glob("*.json") if not p.name.endswith(".trace.json")),
+    ids=lambda p: p.stem,
+)
 def test_every_checklist_in_the_set_is_valid(path: Path) -> None:
     Checklist.model_validate(json.loads(path.read_text("utf-8")))

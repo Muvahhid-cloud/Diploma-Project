@@ -34,6 +34,7 @@ class MockAIProvider(AIProvider):
             AITask.READ_FLOOR_PLAN,
             AITask.READ_DRAWING_SHEET,
             AITask.READ_SHELL_OPENINGS,
+            AITask.MARK_PICTURE,
             AITask.CHECK_COMPOSITION,
             AITask.CHECK_SHELL,
         ):

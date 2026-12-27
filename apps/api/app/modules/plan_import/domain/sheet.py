@@ -33,7 +33,9 @@ from app.modules.building.specification import (
     ShellOpening,
     ShellVolume,
 )
+from app.modules.plan_import.domain.marks import PictureMarks
 from app.modules.plan_import.domain.reading import Box, PlanReading
+from app.modules.plan_import.domain.things import Seen
 
 ViewKind = Literal[
     "floor_plan",
@@ -352,12 +354,43 @@ class SheetReading(_Sheet):
         return sorted(plans, key=lambda v: (v.storey_index is None, v.storey_index or 0, v.ref))
 
 
+class DrawnOpening(_Sheet):
+    """A door or window where it is drawn (fractions of the crop), its width along the wall."""
+
+    room: str = Field(pattern=r"^R[1-9][0-9]?$")
+    #: The other room or "outside" (a door), or the room's side (a window).
+    other: str = Field(pattern=r"^(R[1-9][0-9]?|outside|top|bottom|left|right)$")
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    width: float = Field(gt=0, le=1)
+
+
 class SheetPlan(_Sheet):
     """A floor-plan view read on its own, from the crop `crop` of the sheet."""
 
     view: str = Field(pattern=VIEW_REF)
     crop: Box
     reading: PlanReading
+    #: From our own plan reader only (docs/recognizer.md, R4): further boxes of angled rooms, by
+    #: room ref; openings where they are drawn; what stands in the rooms; and how wide the crop
+    #: is as measured from its doors.
+    more_boxes: dict[str, list[Box]] = Field(default_factory=dict, max_length=40)
+    openings: list[DrawnOpening] = Field(default_factory=list, max_length=200)
+    seen: list[Seen] = Field(default_factory=list, max_length=400)
+    width_m: float | None = Field(default=None, gt=1, le=200)
+    #: How thick the outer walls are drawn, as a share of the crop's width.
+    outer_wall: float | None = Field(default=None, gt=0, le=0.2)
+    #: Where stairs are drawn, the largest first.
+    stairs: list[Box] = Field(default_factory=list, max_length=4)
+    #: Rooms (by ref) whose use nobody wrote: it was guessed from the furniture.
+    guessed: list[str] = Field(default_factory=list, max_length=40)
+
+    def spots(self) -> dict[tuple[str, str], list[tuple[float, float, float]]]:
+        """The drawn openings as `fit_reading(spots=...)` takes them."""
+        out: dict[tuple[str, str], list[tuple[float, float, float]]] = {}
+        for o in self.openings:
+            out.setdefault((o.room, o.other), []).append((o.x, o.y, o.width))
+        return out
 
 
 class ImportReading(_Sheet):
@@ -365,6 +398,9 @@ class ImportReading(_Sheet):
 
     sheet: SheetReading
     plans: list[SheetPlan] = Field(default_factory=list, max_length=4)
+    #: Pictures only (decision 26): where the shell's parts are on the picture; its sizes and
+    #: openings are measured from them when the house is built (`marks.measure_shell`).
+    marks: PictureMarks | None = None
     #: How the reading went (e.g. a floor plan that could not be read and was left out).
     notes: list[str] = Field(default_factory=list, max_length=10)
 
@@ -455,7 +491,7 @@ def sheet_choices(
     pitch = facts.roof_pitch_deg if roof != RoofType.FLAT else None
     if facts.roof_type is not None and roof != RoofType.FLAT:
         written_pitch = f", {pitch:g}° as written" if pitch else ""
-        applied.append(f"{roof.value.capitalize()} roof from the elevations{written_pitch}.")
+        applied.append(f"{roof.value.capitalize()} roof from the pictures{written_pitch}.")
     return SheetChoices(height, roof, pitch, applied)
 
 

@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     # the live "Understood so far" facts can be watched without a language model.
     ai_mock_stream_delay_ms: int = Field(default=0, ge=0, le=2000)
 
+    # Who reads an uploaded picture of a floor plan: the AI provider, or our own trained reader
+    # (docs/recognizer.md, R4), which runs on this computer and costs nothing per reading.
+    plan_reader: Literal["ai", "own"] = "ai"
+    recognizer_dir: Path = Path("/recognizer")  # plan, sheet, things*, house, roof .onnx
+
     @field_validator("database_url")
     @classmethod
     def _require_asyncpg(cls, v: PostgresDsn) -> PostgresDsn:

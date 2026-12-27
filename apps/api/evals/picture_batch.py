@@ -1,7 +1,10 @@
 """Picture test set and fidelity score (S6; manual — never in CI).
 
 Every `evals/pictures/<name>.(png|jpg|jpeg|webp|pdf)` with a `<name>.json` checklist (version 2,
-`evals/checklist.py`) is a test picture. Two modes:
+`evals/checklist.py`) is a test picture; its `<name>.trace.json` (`evals/shape.py`) holds what the
+picture's elevations look like. A house gets two scores: `parts` (the checklist: are the right
+parts there) and `shape` (the trace: are outline, roofs and openings the right size and in the
+right place). The headline score is their mean, only for traced pictures. Modes:
 
 - `read`   — PAID: the real AI reads each picture (as the app's import preview does); the reading
              is saved, then built and scored. Prints the number of AI calls and refuses to run
@@ -17,9 +20,10 @@ Usage (apps/api; keep temp files off C:):
     python evals/picture_batch.py read --yes [--parallel=4] [name ...]
 
 Writes to PICTURE_BATCH_OUT (default ../../.tmp/pictures, on the project drive):
-`readings/<name>.json` (the last reading), `<name>.model.json`, `results.json` (this run) and
-appends one line per run to `history.jsonl`; prints each picture's score, what it missed, and the
-change against the previous run.
+`readings/<name>.json` (the last reading), `<name>.model.json`, `<name>.shape.png` (picture
+above, built house below, view by view), `results.json` (this run) and appends one line per run
+to `history.jsonl`; prints each picture's scores, what it missed, and the change against the
+previous run.
 """
 
 import asyncio
@@ -44,11 +48,13 @@ from app.modules.plan_import.service import (
 )
 from evals.checklist import Checklist, Fidelity, score
 from evals.fidelity_facts import measure_house
+from evals.shape import ShapeScore, Trace, draw_comparison, shape_score
 
 PICTURES = Path(__file__).resolve().parent / "pictures"
 OUT = Path(os.environ.get("PICTURE_BATCH_OUT", "../../.tmp/pictures"))
+SCORE_VERSION = 2  # 1: the checklist alone; 2: the mean of checklist and shape
 SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".pdf")
-COST_PER_PICTURE_USD = (0.04, 0.12)  # 3 voted sheet reads + the openings read (estimate)
+COST_PER_PICTURE_USD = (0.05, 0.16)  # 3 voted sheet reads + marks on up to 4 views (estimate)
 REFINE_COST_PER_PICTURE_USD = (0.01, 0.04)  # up to 3 shell checks with two images each
 
 
@@ -65,6 +71,11 @@ def pictures(only: set[str], *, scored: bool) -> list[Path]:
 
 def checklist(path: Path) -> Checklist:
     return Checklist.model_validate_json(path.with_suffix(".json").read_text("utf-8"))
+
+
+def trace(path: Path) -> Trace | None:
+    file = path.with_suffix(".trace.json")
+    return Trace.model_validate_json(file.read_text("utf-8")) if file.exists() else None
 
 
 def _build(path: Path, reading: ImportReading, ai_model: str | None) -> tuple[Any, bool, Any]:
@@ -118,10 +129,19 @@ async def one(path: Path, mode: str) -> dict[str, Any]:
     if not path.with_suffix(".json").exists():
         return {"picture": path.name, "skipped": "read and built; no checklist yet"}
     fidelity: Fidelity = score(facts, importable, checklist(path).expect)
+    traced = trace(path)
+    shape: ShapeScore | None = None
+    if traced is not None:
+        shape = await asyncio.to_thread(shape_score, traced, model)
+        if model is not None:
+            draw_comparison(traced, model, shape).save(OUT / f"{path.stem}.shape.png")
     return {
         "picture": path.name,
         "ai_model": ai_model,
-        "score": fidelity.score,
+        "score": round((fidelity.score + shape.score) / 2, 1) if shape else None,
+        "parts": fidelity.score,
+        "shape": shape.score if shape else None,
+        "shape_views": shape.model_dump()["views"] if shape else {},
         "earned": fidelity.earned,
         "total": fidelity.total,
         "missed": [i.model_dump() for i in fidelity.missed],
@@ -136,10 +156,9 @@ def _previous() -> dict[str, float]:
     history = OUT / "history.jsonl"
     if not history.exists():
         return {}
-    lines = [ln for ln in history.read_text("utf-8").splitlines() if ln.strip()]
-    if not lines:
-        return {}
-    last: dict[str, float] = json.loads(lines[-1])["scores"]
+    entries = [json.loads(ln) for ln in history.read_text("utf-8").splitlines() if ln.strip()]
+    entries = [e for e in entries if e.get("score_version") == SCORE_VERSION]  # comparable only
+    last: dict[str, float] = entries[-1]["scores"] if entries else {}
     return last
 
 
@@ -183,30 +202,44 @@ async def main(argv: list[str]) -> int:
 
     results = list(await asyncio.gather(*(guarded(p) for p in chosen)))
     (OUT / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), "utf-8")
-    scores = {r["picture"]: r["score"] for r in results if "score" in r}
+    scores = {r["picture"]: r["score"] for r in results if r.get("score") is not None}
     for r in results:
         if "skipped" in r:
             print(f"{r['picture']}: skipped ({r['skipped']})")
             for issue in r.get("issues", []):
                 print(f"    {issue}")
             continue
+        missed = ", ".join(f"{m['id']}" for m in r["missed"]) or "-"
+        if r["score"] is None:
+            print(f"{r['picture']}: parts {r['parts']:.1f}, no trace  missed: {missed}")
+            continue
         old = before.get(r["picture"])
         delta = f"  ({r['score'] - old:+.1f})" if old is not None else ""
-        missed = ", ".join(f"{m['id']}" for m in r["missed"]) or "-"
-        print(f"{r['picture']}: {r['score']:.1f}{delta}  missed: {missed}")
+        print(
+            f"{r['picture']}: {r['score']:.1f}{delta}"
+            f"  (parts {r['parts']:.1f}, shape {r['shape']:.1f})  missed: {missed}"
+        )
         if r.get("rounds"):
             print("    AI match per round: " + " -> ".join(str(x["match"]) for x in r["rounds"]))
     if scores:
         mean = round(sum(scores.values()) / len(scores), 1)
         old_mean = round(sum(before.values()) / len(before), 1) if before else None
+        parts = [r["parts"] for r in results if r.get("score") is not None]
+        shapes = [r["shape"] for r in results if r.get("score") is not None]
+        parts_mean = round(sum(parts) / len(parts), 1)
+        shape_mean = round(sum(shapes) / len(shapes), 1)
         trend = f" (was {old_mean})" if old_mean is not None else ""
         print(f"mean fidelity: {mean}{trend} over {len(scores)} picture(s)")
+        print(f"  parts {parts_mean}, shape {shape_mean}")
         entry = {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "mode": mode,
             "engine": ENGINE_VERSION,
             "reading_prompt": SHEET_READING_PROMPT_VERSION,
+            "score_version": SCORE_VERSION,
             "mean": mean,
+            "parts_mean": parts_mean,
+            "shape_mean": shape_mean,
             "scores": scores,
         }
         with (OUT / "history.jsonl").open("a", encoding="utf-8") as f:

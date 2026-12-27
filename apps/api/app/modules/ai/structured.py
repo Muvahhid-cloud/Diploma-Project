@@ -22,6 +22,7 @@ class AITask(StrEnum):
     CHECK_COMPOSITION = "check_composition"  # N4 step 4: our 3D vs the uploaded picture
     CHECK_SHELL = "check_shell"  # S5: our rendered shell vs the uploaded picture
     READ_SHELL_OPENINGS = "read_shell_openings"  # S4: windows/doors of a picture's shell
+    MARK_PICTURE = "mark_picture"  # decision 26: positions the sizes are measured from
 
 
 @dataclass(frozen=True)

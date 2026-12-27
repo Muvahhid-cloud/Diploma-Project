@@ -419,7 +419,8 @@ def spec_from_shell(
         name=name,
         storey_height=storey_height,
         roof_type=main.roof.type,
-        roof_pitch_deg=main.roof.pitch_deg,
+        # The shell has its own, possibly steeper, roof; the spec-wide pitch ends at its limit.
+        roof_pitch_deg=min(main.roof.pitch_deg, 45.0) if main.roof.pitch_deg else None,
         plan=plan,
     )
     base = picture.attempts[-1]  # no size limits: the shell sets the size
@@ -459,7 +460,7 @@ def spec_from_shell(
     ]
     spec = base.model_copy(
         update={
-            "schema_version": "1.6.0",
+            "schema_version": "1.7.0",
             "targets": base.targets.model_copy(
                 update={
                     "storeys": storeys,

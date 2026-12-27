@@ -1,8 +1,11 @@
+import math
+
 from app.modules.building.enums import RoomType
-from app.modules.plan_import.domain.drawing import Drawing, Segment, Text
+from app.modules.plan_import.domain.drawing import Arc, Drawing, Segment, Text
 from app.modules.plan_import.domain.recognize import (
     ImportedPlan,
     Point,
+    RecognizeConfig,
     RecognizedWall,
     recognize,
     room_type_of,
@@ -86,3 +89,21 @@ def test_room_words() -> None:
     assert room_type_of("Санузел") == RoomType.BATHROOM
     assert room_type_of("Garage") == RoomType.GARAGE
     assert room_type_of("12.4") is None
+
+
+def test_a_door_near_a_wall_end_does_not_turn_the_open_stretch_into_a_door() -> None:
+    """Two walls on one line with 2.8 m of open space between them; a 0.9 m door stands on the
+    crossing wall right at the corner. The stretch stays open (no 2.8 m wide door)."""
+    d = Drawing()
+    for y in (-0.15, 0.15):
+        d.segments += [Segment(0, y, 3, y), Segment(5.8, y, 9, y)]
+    d.arcs.append(Arc(3.0, 0.3, 0.9, 0.0, math.pi / 2))
+    plan = recognize(d, RecognizeConfig(empty_gaps_are_doors=False))
+    assert not [o for o in plan.openings if o.width > 2]
+    d.arcs.append(Arc(3.0, 0.0, 2.8, 0.0, math.pi / 2))  # a real one: as wide as the gap
+    plan = recognize(d, RecognizeConfig(empty_gaps_are_doors=False))
+    assert [round(o.width, 1) for o in plan.openings] == [2.8]
+    d.arcs[-1:] = [Arc(3.0, 0.0, 1.4, 0.0, math.pi / 2)]  # one leaf of two is not enough
+    assert not recognize(d, RecognizeConfig(empty_gaps_are_doors=False)).openings
+    d.arcs.append(Arc(5.8, 0.0, 1.4, math.pi / 2, math.pi))
+    assert len(recognize(d, RecognizeConfig(empty_gaps_are_doors=False)).openings) == 1
